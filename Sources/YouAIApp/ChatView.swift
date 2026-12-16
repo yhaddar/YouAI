@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum MascotMood {
+enum MascotMood {
     case greeting, thinking, working, awaitingApproval, success, error, idle
 
     var symbol: String {
@@ -28,7 +28,7 @@ private enum MascotMood {
     }
 }
 
-private struct ChatMessage: Identifiable {
+struct ChatMessage: Identifiable {
     let id = UUID()
     let role: Role
     let text: String
