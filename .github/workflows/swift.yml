@@ -14,8 +14,9 @@ jobs:
     runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
       - name: Swift version
         run: swift --version
       - name: Build
