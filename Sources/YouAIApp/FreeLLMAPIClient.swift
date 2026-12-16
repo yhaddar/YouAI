@@ -1,46 +1,112 @@
 import Foundation
+import Security
 
-struct ProviderMessage: Encodable, Sendable {
-    let role: String
-    let content: String
+struct ProviderMessage: Codable, Sendable {
+    var role: String
+    var content: String?
+    var toolCalls: [ProviderToolCall]?
+    var toolCallID: String?
+
+    enum CodingKeys: String, CodingKey {
+        case role, content
+        case toolCalls = "tool_calls"
+        case toolCallID = "tool_call_id"
+    }
+
+    init(role: String, content: String? = nil, toolCalls: [ProviderToolCall]? = nil, toolCallID: String? = nil) {
+        self.role = role
+        self.content = content
+        self.toolCalls = toolCalls
+        self.toolCallID = toolCallID
+    }
+}
+
+struct ProviderToolCall: Codable, Sendable, Identifiable {
+    struct Function: Codable, Sendable {
+        let name: String
+        let arguments: String
+    }
+    let id: String
+    let type: String
+    let function: Function
 }
 
 struct ProviderSettings: Sendable {
     var endpoint: String
     var model: String
+    var apiKey: String
 }
 
 enum ProviderError: LocalizedError {
     case invalidEndpoint
+    case missingAPIKey
     case http(Int, String)
     case emptyResponse
 
     var errorDescription: String? {
         switch self {
-        case .invalidEndpoint: return "The FreeLLMAPI Responses endpoint is not a valid URL."
+        case .invalidEndpoint: return "The FreeLLMAPI Chat Completions endpoint is not a valid URL."
+        case .missingAPIKey: return "Add your FreeLLMAPI unified API key in Settings."
         case let .http(code, message): return "FreeLLMAPI error (HTTP \(code)): \(message)"
-        case .emptyResponse: return "FreeLLMAPI returned no text."
+        case .emptyResponse: return "FreeLLMAPI returned no response."
         }
     }
 }
 
-/// FreeLLMAPI Desktop exposes a local OpenAI-compatible Responses API.
-/// Authentication is intentionally omitted to match requires_openai_auth=false.
+struct ProviderToolDefinition: Encodable, Sendable {
+    struct Function: Encodable, Sendable {
+        let name: String
+        let description: String
+        let parameters: [String: JSONSchemaValue]
+    }
+    let type = "function"
+    let function: Function
+}
+
+enum JSONSchemaValue: Encodable, Sendable {
+    case string(String)
+    case object([String: JSONSchemaValue])
+    case array([JSONSchemaValue])
+    case bool(Bool)
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case let .string(value): try container.encode(value)
+        case let .object(value): try container.encode(value)
+        case let .array(value): try container.encode(value)
+        case let .bool(value): try container.encode(value)
+        }
+    }
+}
+
 struct FreeLLMAPIClient {
-    func send(messages: [ProviderMessage], settings: ProviderSettings) async throws -> String {
+    func send(
+        messages: [ProviderMessage],
+        settings: ProviderSettings,
+        tools: [ProviderToolDefinition]
+    ) async throws -> ProviderMessage {
         guard let url = URL(string: settings.endpoint),
               ["https", "http"].contains(url.scheme?.lowercased() ?? ""),
               url.host != nil else {
             throw ProviderError.invalidEndpoint
         }
+        guard !settings.apiKey.isEmpty else { throw ProviderError.missingAPIKey }
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 120
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("Bearer \(settings.apiKey)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONEncoder().encode(
-            ResponsesRequest(model: settings.model.isEmpty ? "auto" : settings.model, input: messages)
+            ChatCompletionRequest(
+                model: settings.model.isEmpty ? "auto" : settings.model,
+                messages: messages,
+                tools: tools,
+                toolChoice: "auto",
+                parallelToolCalls: false
+            )
         )
 
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -50,34 +116,65 @@ struct FreeLLMAPIClient {
             throw ProviderError.http(http.statusCode, body)
         }
 
-        let decoded = try JSONDecoder().decode(ResponsesResponse.self, from: data)
-        if let outputText = decoded.outputText, !outputText.isEmpty { return outputText }
-        let pieces = decoded.output.flatMap { $0.content ?? [] }.compactMap { $0.text }
-        let result = pieces.joined(separator: "\n")
-        guard !result.isEmpty else { throw ProviderError.emptyResponse }
-        return result
+        let decoded = try JSONDecoder().decode(ChatCompletionResponse.self, from: data)
+        guard let message = decoded.choices.first?.message else { throw ProviderError.emptyResponse }
+        return message
     }
 }
 
-private struct ResponsesRequest: Encodable {
+private struct ChatCompletionRequest: Encodable {
     let model: String
-    let input: [ProviderMessage]
-}
-
-private struct ResponsesResponse: Decodable {
-    struct OutputItem: Decodable {
-        struct Content: Decodable {
-            let type: String?
-            let text: String?
-        }
-        let content: [Content]?
-    }
-
-    let outputText: String?
-    let output: [OutputItem]
+    let messages: [ProviderMessage]
+    let tools: [ProviderToolDefinition]
+    let toolChoice: String
+    let parallelToolCalls: Bool
 
     enum CodingKeys: String, CodingKey {
-        case outputText = "output_text"
-        case output
+        case model, messages, tools
+        case toolChoice = "tool_choice"
+        case parallelToolCalls = "parallel_tool_calls"
+    }
+}
+
+private struct ChatCompletionResponse: Decodable {
+    struct Choice: Decodable {
+        let message: ProviderMessage
+    }
+    let choices: [Choice]
+}
+
+enum SecureCredentialStore {
+    private static let service = "com.yhaddar.YouAI"
+    private static let account = "freellmapi-unified-key"
+
+    static func read() -> String {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              let value = String(data: data, encoding: .utf8) else { return "" }
+        return value
+    }
+
+    static func save(_ value: String) throws {
+        let base: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(base as CFDictionary)
+        guard !value.isEmpty else { return }
+        var item = base
+        item[kSecValueData as String] = Data(value.utf8)
+        let status = SecItemAdd(item as CFDictionary, nil)
+        guard status == errSecSuccess else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
     }
 }
