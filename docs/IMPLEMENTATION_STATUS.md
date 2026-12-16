@@ -2,29 +2,39 @@
 
 ## Native app foundation branch
 
-Implemented in this slice:
-- SwiftUI chat window hosted in a floating AppKit panel.
-- Basic conversation UI and explicit thinking/ready state.
-- Configurable OpenAI-compatible Chat Completions endpoint and model.
-- API key stored in macOS Keychain (not UserDefaults or source control).
-- Optional launch-at-login registration through SMAppService.
-- macOS 14+ Swift Package executable target.
+Implemented in code:
+- Native SwiftUI/AppKit floating-panel app target, generated with XcodeGen.
+- Mascot badge with greeting, thinking, success and error expressions; working and approval states are reserved for the agent workflow.
+- Text chat with in-memory conversation context.
+- FreeLLMAPI Desktop local Responses API client, defaulting to `http://127.0.0.1:31415/v1/responses` and model `auto`.
+- Push-to-talk speech capture: recording starts only after the microphone button is pressed and stops when pressed again.
+- Visible microphone/recognition status and macOS microphone/speech permission descriptions.
+- Optional launch-at-login registration through `SMAppService`.
+- Core action-risk policy and explicit task state-transition validation.
 
-Not yet implemented:
-- Streaming responses and conversation history persistence.
-- Provider-specific FreeLLMAPI endpoint/model verification.
-- Mascot animation and full expression/state system.
-- Push-to-talk and speech output.
-- Tool registry, local execution and approval workflow UI.
-- Accessibility/Automation permission onboarding.
-- Packaging, signing, notarization and installer.
+Automated verification completed in this environment:
+- 8 `YouAICore` unit tests passed using Swift 6.2.1 on Linux.
+- This verifies the platform-independent policy/state logic only.
+- GitHub Actions runs are currently being cancelled before a runner starts; there is no macOS CI result yet.
 
-## Verification
+Not yet implemented or verified:
+- Live FreeLLMAPI connection and Responses API compatibility on the user's Mac.
+- Responses API function/tool calling and local tool execution.
+- Approval UI wired to real tool execution.
+- App/window/file/browser automation and WhatsApp workflow.
+- Voice transcription quality for Moroccan Darija and spoken responses.
+- Persistent conversation history.
+- macOS Xcode build, microphone prompts, Accessibility/Automation permission flows and floating-window runtime behavior.
+- Code signing, notarization, packaging and installer.
 
-Run on an Apple Silicon Mac with Xcode command-line tools:
+## Local verification
+
+On the target Mac:
 ```sh
+brew install xcodegen
+xcodegen generate
 swift test
-swift build
+xcodebuild -project YouAI.xcodeproj -scheme YouAI -configuration Debug -destination 'platform=macOS' build
 ```
 
-The GitHub Actions workflow is the source of CI verification. Do not mark macOS runtime behavior verified until tested on the target Mac.
+Do not mark macOS runtime behavior verified until it has been tested on the target Apple Silicon Mac.
