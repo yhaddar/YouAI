@@ -44,36 +44,156 @@ final class ChatViewModel: ObservableObject {
     @Published private(set) var isThinking = false
     @Published var errorMessage: String?
     @Published private(set) var mood: MascotMood = .greeting
+    @Published private(set) var pendingAction: PendingLocalAction?
+    @Published private(set) var agentState: AgentState = .idle
 
     private let client = FreeLLMAPIClient()
+    private let executor = LocalToolExecutor()
     private var conversation: [ProviderMessage] = []
+    private var pendingToolCalls: [ProviderToolCall] = []
+    private var pendingToolIndex = 0
+
+    private static let tools: [ProviderToolDefinition] = [
+        ProviderToolDefinition(function: .init(
+            name: "launch_application",
+            description: "Launch an installed macOS application. Always let YouAI request user approval before running this action.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "bundle_identifier": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact bundle identifier of the installed macOS application.")
+                    ])
+                ]),
+                "required": .array([.string("bundle_identifier")]),
+                "additionalProperties": .bool(false)
+            ]
+        )),
+        ProviderToolDefinition(function: .init(
+            name: "open_url",
+            description: "Open a public HTTP or HTTPS URL in the user's default browser. Always let YouAI request user approval before running this action.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "url": .object([
+                        "type": .string("string"),
+                        "description": .string("An absolute HTTP or HTTPS URL.")
+                    ])
+                ]),
+                "required": .array([.string("url")]),
+                "additionalProperties": .bool(false)
+            ]
+        ))
+    ]
 
     func send() { send(text: draft) }
 
     func send(text suppliedText: String) {
         let text = suppliedText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !isThinking else { return }
+        guard !text.isEmpty, !isThinking, pendingAction == nil else { return }
         if suppliedText == draft { draft = "" }
         messages.append(ChatMessage(role: .user, text: text))
         conversation.append(ProviderMessage(role: "user", content: text))
+        transition(to: .planning)
         mood = .thinking
+        Task { await requestAssistantTurn() }
+    }
+
+    func approvePendingAction() {
+        guard let action = pendingAction else { return }
+        pendingAction = nil
+        transition(to: .executing)
+        mood = .working
         isThinking = true
+
         Task {
-            defer { isThinking = false }
             do {
-                let settings = ProviderSettings(
-                    endpoint: UserDefaults.standard.string(forKey: "provider.endpoint") ?? "http://127.0.0.1:31415/v1/responses",
-                    model: UserDefaults.standard.string(forKey: "provider.model") ?? "auto"
-                )
-                let answer = try await client.send(messages: conversation, settings: settings)
-                conversation.append(ProviderMessage(role: "assistant", content: answer))
-                messages.append(ChatMessage(role: .assistant, text: answer))
-                mood = .success
+                let result = try await executor.execute(action)
+                conversation.append(ProviderMessage(role: "tool", content: result, toolCallID: action.call.id))
             } catch {
-                errorMessage = error.localizedDescription
-                messages.append(ChatMessage(role: .error, text: error.localizedDescription))
-                mood = .error
+                conversation.append(ProviderMessage(role: "tool", content: "Action failed: \(error.localizedDescription)", toolCallID: action.call.id))
             }
+            transition(to: .planning)
+            pendingToolIndex += 1
+            await continueToolSequence()
+        }
+    }
+
+    func rejectPendingAction() {
+        guard let action = pendingAction else { return }
+        pendingAction = nil
+        conversation.append(ProviderMessage(role: "tool", content: "The user rejected this action. Do not retry it unless the user explicitly asks again.", toolCallID: action.call.id))
+        transition(to: .planning)
+        pendingToolIndex += 1
+        Task { await continueToolSequence() }
+    }
+
+    private func requestAssistantTurn() async {
+        isThinking = true
+        mood = .thinking
+        do {
+            let settings = ProviderSettings(
+                endpoint: UserDefaults.standard.string(forKey: "provider.endpoint") ?? "http://127.0.0.1:31415/v1/chat/completions",
+                model: UserDefaults.standard.string(forKey: "provider.model") ?? "auto",
+                apiKey: SecureCredentialStore.read()
+            )
+            let response = try await client.send(messages: conversation, settings: settings, tools: Self.tools)
+            conversation.append(response)
+
+            if let calls = response.toolCalls, !calls.isEmpty {
+                pendingToolCalls = calls
+                pendingToolIndex = 0
+                isThinking = false
+                await continueToolSequence()
+                return
+            }
+
+            let answer = response.content?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !answer.isEmpty else { throw ProviderError.emptyResponse }
+            messages.append(ChatMessage(role: .assistant, text: answer))
+            transition(to: .succeeded)
+            mood = .success
+        } catch {
+            errorMessage = error.localizedDescription
+            messages.append(ChatMessage(role: .error, text: error.localizedDescription))
+            transition(to: .failed)
+            mood = .error
+        }
+        isThinking = false
+    }
+
+    private func continueToolSequence() async {
+        guard pendingToolIndex < pendingToolCalls.count else {
+            pendingToolCalls = []
+            pendingToolIndex = 0
+            await requestAssistantTurn()
+            return
+        }
+
+        let call = pendingToolCalls[pendingToolIndex]
+        do {
+            let action = try executor.prepare(call)
+            guard ActionPolicy.decision(for: action.proposal) == .approvalRequired else {
+                throw LocalToolError.invalidArguments
+            }
+            pendingAction = action
+            transition(to: .awaitingApproval)
+            mood = .awaitingApproval
+            isThinking = false
+        } catch {
+            conversation.append(ProviderMessage(role: "tool", content: "Tool could not be prepared: \(error.localizedDescription)", toolCallID: call.id))
+            pendingToolIndex += 1
+            await continueToolSequence()
+        }
+    }
+
+    private func transition(to next: AgentState) {
+        do {
+            try AgentStateMachine.transition(from: agentState, to: next)
+            agentState = next
+        } catch {
+            agentState = .failed
+            errorMessage = "Internal task-state error: \(error.localizedDescription)"
         }
     }
 }
