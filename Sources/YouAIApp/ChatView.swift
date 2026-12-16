@@ -18,10 +18,12 @@ final class ChatViewModel: ObservableObject {
 
     private let client = FreeLLMAPIClient()
 
-    func send() {
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    func send() { send(text: draft) }
+
+    func send(text suppliedText: String) {
+        let text = suppliedText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isThinking else { return }
-        draft = ""
+        if suppliedText == draft { draft = "" }
         messages.append(ChatMessage(role: .user, text: text))
         isThinking = true
         Task {
@@ -43,6 +45,7 @@ final class ChatViewModel: ObservableObject {
 
 struct ChatView: View {
     @StateObject private var model = ChatViewModel()
+    @StateObject private var speech = PushToTalkManager()
     @State private var showingSettings = false
 
     var body: some View {
@@ -65,6 +68,10 @@ struct ChatView: View {
                 .onChange(of: model.messages.count) { _, _ in
                     if let last = model.messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
                 }
+            }
+            if let status = speech.statusMessage {
+                Text(status).font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.top, 6)
             }
             composer
         }
@@ -106,6 +113,15 @@ struct ChatView: View {
 
     private var composer: some View {
         HStack(alignment: .bottom, spacing: 8) {
+            Button {
+                speech.toggle { transcript in model.send(text: transcript) }
+            } label: {
+                Image(systemName: speech.isRecording ? "stop.circle.fill" : "mic.circle")
+                    .font(.system(size: 27))
+                    .foregroundStyle(speech.isRecording ? Color.red : Color.secondary)
+            }
+            .buttonStyle(.plain)
+            .help(speech.isRecording ? "Stop recording" : "Push to Talk")
             TextField("كتب رسالة لـ YouAI...", text: $model.draft, axis: .vertical)
                 .textFieldStyle(.plain).lineLimit(1...4)
                 .onSubmit { model.send() }
