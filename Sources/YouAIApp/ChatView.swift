@@ -1,4 +1,5 @@
 import SwiftUI
+import YouAICore
 
 enum MascotMood {
     case greeting, thinking, working, awaitingApproval, success, error, idle
@@ -224,6 +225,9 @@ struct ChatView: View {
                     if let last = model.messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
                 }
             }
+            if let action = model.pendingAction {
+                approvalCard(for: action)
+            }
             if let status = speech.statusMessage {
                 Text(status).font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.top, 6)
@@ -270,6 +274,30 @@ struct ChatView: View {
         }
     }
 
+    private func approvalCard(for action: PendingLocalAction) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Approval required", systemImage: "hand.raised.fill")
+                .font(.headline)
+            Text(action.summary)
+                .font(.subheadline)
+                .textSelection(.enabled)
+            Text("YouAI will not run this action until you approve it.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            HStack {
+                Button("Reject", role: .cancel) { model.rejectPendingAction() }
+                Spacer()
+                Button("Approve") { model.approvePendingAction() }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding(14)
+        .background(Color.orange.opacity(0.12))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
     private var composer: some View {
         HStack(alignment: .bottom, spacing: 8) {
             Button {
@@ -280,6 +308,7 @@ struct ChatView: View {
                     .foregroundStyle(speech.isRecording ? Color.red : Color.secondary)
             }
             .buttonStyle(.plain)
+            .disabled(model.pendingAction != nil || model.isThinking)
             .help(speech.isRecording ? "Stop recording" : "Push to Talk")
             TextField("كتب رسالة لـ YouAI...", text: $model.draft, axis: .vertical)
                 .textFieldStyle(.plain).lineLimit(1...4)
