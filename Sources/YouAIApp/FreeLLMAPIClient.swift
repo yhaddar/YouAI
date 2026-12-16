@@ -1,5 +1,10 @@
 import Foundation
 
+struct ProviderMessage: Encodable, Sendable {
+    let role: String
+    let content: String
+}
+
 struct ProviderSettings: Sendable {
     var endpoint: String
     var model: String
@@ -20,10 +25,9 @@ enum ProviderError: LocalizedError {
 }
 
 /// FreeLLMAPI Desktop exposes a local OpenAI-compatible Responses API.
-/// Authentication is intentionally omitted to match the user's
-/// requires_openai_auth=false provider configuration.
+/// Authentication is intentionally omitted to match requires_openai_auth=false.
 struct FreeLLMAPIClient {
-    func send(message: String, settings: ProviderSettings) async throws -> String {
+    func send(messages: [ProviderMessage], settings: ProviderSettings) async throws -> String {
         guard let url = URL(string: settings.endpoint),
               ["https", "http"].contains(url.scheme?.lowercased() ?? ""),
               url.host != nil else {
@@ -36,7 +40,7 @@ struct FreeLLMAPIClient {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.httpBody = try JSONEncoder().encode(
-            ResponsesRequest(model: settings.model.isEmpty ? "auto" : settings.model, input: message)
+            ResponsesRequest(model: settings.model.isEmpty ? "auto" : settings.model, input: messages)
         )
 
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -48,8 +52,7 @@ struct FreeLLMAPIClient {
 
         let decoded = try JSONDecoder().decode(ResponsesResponse.self, from: data)
         if let outputText = decoded.outputText, !outputText.isEmpty { return outputText }
-        let pieces = decoded.output.flatMap { $0.content ?? [] }
-            .compactMap { $0.text }
+        let pieces = decoded.output.flatMap { $0.content ?? [] }.compactMap { $0.text }
         let result = pieces.joined(separator: "\n")
         guard !result.isEmpty else { throw ProviderError.emptyResponse }
         return result
@@ -58,7 +61,7 @@ struct FreeLLMAPIClient {
 
 private struct ResponsesRequest: Encodable {
     let model: String
-    let input: String
+    let input: [ProviderMessage]
 }
 
 private struct ResponsesResponse: Decodable {
