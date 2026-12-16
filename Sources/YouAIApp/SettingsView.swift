@@ -2,30 +2,21 @@ import SwiftUI
 import ServiceManagement
 
 struct SettingsView: View {
-    @AppStorage("provider.endpoint") private var endpoint = ""
+    @AppStorage("provider.endpoint") private var endpoint = "http://127.0.0.1:31415/v1/responses"
     @AppStorage("provider.model") private var model = "auto"
-    @State private var apiKey = SecureCredentialStore.read()
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var statusMessage: String?
 
     var body: some View {
         Form {
-            Section("AI provider — FreeLLMAPI") {
-                TextField("Chat Completions endpoint URL", text: $endpoint)
+            Section("AI provider — FreeLLMAPI Desktop") {
+                TextField("Responses API endpoint", text: $endpoint)
                     .textFieldStyle(.roundedBorder)
                 TextField("Model", text: $model).textFieldStyle(.roundedBorder)
-                SecureField("API key (stored in macOS Keychain)", text: $apiKey)
-                    .textFieldStyle(.roundedBorder)
-                Text("دخل endpoint المتوافق مع OpenAI Chat Completions اللي كيعطيه FreeLLMAPI Desktop. ما تفترضش رابط غير مؤكد.")
+                Text("Default: http://127.0.0.1:31415/v1/responses · Model: auto")
                     .font(.caption).foregroundStyle(.secondary)
-                Button("Save provider settings") {
-                    do {
-                        try SecureCredentialStore.save(apiKey)
-                        statusMessage = "Settings saved securely."
-                    } catch {
-                        statusMessage = error.localizedDescription
-                    }
-                }
+                Text("YouAI connects to the local FreeLLMAPI Desktop service. It does not send an OpenAI Authorization header, matching your existing requires_openai_auth=false setup.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("macOS") {
                 Toggle("Launch YouAI at login", isOn: $launchAtLogin)
