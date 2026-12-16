@@ -28,9 +28,8 @@ final class ChatViewModel: ObservableObject {
             defer { isThinking = false }
             do {
                 let settings = ProviderSettings(
-                    endpoint: UserDefaults.standard.string(forKey: "provider.endpoint") ?? "",
-                    model: UserDefaults.standard.string(forKey: "provider.model") ?? "auto",
-                    apiKey: SecureCredentialStore.read()
+                    endpoint: UserDefaults.standard.string(forKey: "provider.endpoint") ?? "http://127.0.0.1:31415/v1/responses",
+                    model: UserDefaults.standard.string(forKey: "provider.model") ?? "auto"
                 )
                 let answer = try await client.send(message: text, settings: settings)
                 messages.append(ChatMessage(role: .assistant, text: answer))
