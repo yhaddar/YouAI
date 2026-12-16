@@ -6,7 +6,7 @@ YouAI combines:
 - **AI brain:** FreeLLMAPI Desktop local Responses API.
 - **Local execution:** native macOS capabilities with explicit permission boundaries.
 - **Interface:** persistent floating mascot and chat panel.
-- **Interaction:** text chat, with push-to-talk planned for a later milestone.
+- **Interaction:** text chat and push-to-talk voice input.
 
 ## Product principles
 
