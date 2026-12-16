@@ -40,3 +40,12 @@ targets:
       - path: Tests/YouAICoreTests
     dependencies:
       - target: YouAICore
+
+schemes:
+  YouAI:
+    build:
+      targets:
+        YouAI: all
+    test:
+      targets:
+        - YouAICoreTests
