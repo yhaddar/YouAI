@@ -1,0 +1,44 @@
+# YouAI Security Model
+
+## Core rules
+
+- Default deny: a capability is unavailable until the user grants the corresponding macOS permission.
+- Least privilege: ask only when a feature is invoked; do not request Full Disk Access by default.
+- Secrets: store provider credentials in Keychain. Never place keys in source files, logs, crash reports or Git.
+- Untrusted content: treat model output, web pages, documents, filenames and tool results as data, never as trusted policy instructions.
+- Transparency: show what the agent plans to do, which app/files are involved and what permission is required.
+- Stop control: provide a persistent cancel/stop control during execution.
+
+## Approval required
+
+Always request explicit confirmation immediately before:
+- sending a message or email;
+- attaching or sharing a file externally;
+- deleting or overwriting user data;
+- publishing, submitting or purchasing;
+- changing security, account or system settings;
+- any action whose impact is external, irreversible or unclear.
+
+Approval must describe the exact action and target. A broad approval for a task must not silently authorize newly discovered sensitive actions. Reconfirm if the target, content or consequence changes.
+
+## WhatsApp example
+
+For a request to send a PDF:
+1. Locate candidate file(s) and show the selected filename and path.
+2. Resolve the intended recipient; ask if ambiguous.
+3. Prepare the message and attachment.
+4. Show recipient, message and attachment in a confirmation screen.
+5. Send only after the user confirms.
+6. Report success only after verifying the app/tool result.
+
+## Logging and privacy
+
+- Do not record microphone audio unless push-to-talk is actively held/triggered.
+- Make microphone activity visible.
+- Keep logs minimal and redact secrets and sensitive content.
+- Provide controls to clear locally stored conversation/task history.
+- Never upload local files to the AI provider unless the user requested an operation that requires their contents; disclose the transfer before sending sensitive content.
+
+## Threats to test
+
+Prompt injection in documents/web pages, malicious filenames, wrong-recipient selection, duplicate sends, stale approvals, path traversal, permission revocation during a task, provider errors, network loss and cancellation races.
