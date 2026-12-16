@@ -1,5 +1,33 @@
 import SwiftUI
 
+private enum MascotMood {
+    case greeting, thinking, working, awaitingApproval, success, error, idle
+
+    var symbol: String {
+        switch self {
+        case .greeting: return "hand.wave.fill"
+        case .thinking: return "brain.head.profile"
+        case .working: return "gearshape.2.fill"
+        case .awaitingApproval: return "hand.raised.fill"
+        case .success: return "face.smiling"
+        case .error: return "exclamationmark.bubble.fill"
+        case .idle: return "moon.zzz.fill"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .greeting: return "Here for you"
+        case .thinking: return "Thinking"
+        case .working: return "Working"
+        case .awaitingApproval: return "Waiting for approval"
+        case .success: return "Done"
+        case .error: return "Needs attention"
+        case .idle: return "Ready"
+        }
+    }
+}
+
 private struct ChatMessage: Identifiable {
     let id = UUID()
     let role: Role
@@ -15,8 +43,10 @@ final class ChatViewModel: ObservableObject {
     ]
     @Published private(set) var isThinking = false
     @Published var errorMessage: String?
+    @Published private(set) var mood: MascotMood = .greeting
 
     private let client = FreeLLMAPIClient()
+    private var conversation: [ProviderMessage] = []
 
     func send() { send(text: draft) }
 
@@ -25,6 +55,8 @@ final class ChatViewModel: ObservableObject {
         guard !text.isEmpty, !isThinking else { return }
         if suppliedText == draft { draft = "" }
         messages.append(ChatMessage(role: .user, text: text))
+        conversation.append(ProviderMessage(role: "user", content: text))
+        mood = .thinking
         isThinking = true
         Task {
             defer { isThinking = false }
@@ -33,11 +65,14 @@ final class ChatViewModel: ObservableObject {
                     endpoint: UserDefaults.standard.string(forKey: "provider.endpoint") ?? "http://127.0.0.1:31415/v1/responses",
                     model: UserDefaults.standard.string(forKey: "provider.model") ?? "auto"
                 )
-                let answer = try await client.send(message: text, settings: settings)
+                let answer = try await client.send(messages: conversation, settings: settings)
+                conversation.append(ProviderMessage(role: "assistant", content: answer))
                 messages.append(ChatMessage(role: .assistant, text: answer))
+                mood = .success
             } catch {
                 errorMessage = error.localizedDescription
                 messages.append(ChatMessage(role: .error, text: error.localizedDescription))
+                mood = .error
             }
         }
     }
@@ -84,11 +119,15 @@ struct ChatView: View {
         HStack(spacing: 12) {
             ZStack {
                 Circle().fill(.blue.gradient).frame(width: 42, height: 42)
-                Image(systemName: "sparkles").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: model.mood.symbol)
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.pulse, options: .repeating, isActive: model.isThinking)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text("YouAI").font(.headline)
-                Text(model.isThinking ? "Thinking" : "Ready").font(.caption).foregroundStyle(.secondary)
+                Text(model.isThinking ? "Thinking" : model.mood.title).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             Button { showingSettings = true } label: { Image(systemName: "gearshape") }
