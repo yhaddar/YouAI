@@ -1,0 +1,42 @@
+name: YouAI
+options:
+  bundleIdPrefix: com.yhaddar
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_APP_SANDBOX: NO
+    CODE_SIGNING_ALLOWED: NO
+targets:
+  YouAICore:
+    type: framework
+    platform: macOS
+    sources:
+      - path: Sources/YouAICore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yhaddar.YouAI.Core
+  YouAI:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/YouAIApp
+    dependencies:
+      - target: YouAICore
+    info:
+      path: Config/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yhaddar.YouAI
+        PRODUCT_NAME: YouAI
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 yhaddar"
+  YouAICoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/YouAICoreTests
+    dependencies:
+      - target: YouAICore
