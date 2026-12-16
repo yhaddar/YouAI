@@ -3,14 +3,14 @@ import PackageDescription
 
 let package = Package(
     name: "YouAI",
-    platforms: [
-        .macOS(.v14)
-    ],
+    platforms: [.macOS(.v14)],
     products: [
-        .library(name: "YouAICore", targets: ["YouAICore"])
+        .library(name: "YouAICore", targets: ["YouAICore"]),
+        .executable(name: "YouAI", targets: ["YouAIApp"])
     ],
     targets: [
         .target(name: "YouAICore"),
+        .executableTarget(name: "YouAIApp", dependencies: ["YouAICore"]),
         .testTarget(name: "YouAICoreTests", dependencies: ["YouAICore"])
     ]
 )

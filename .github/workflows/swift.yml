@@ -1,10 +1,10 @@
 name: Swift CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  push:
+    branches: [main, "feat/**"]
 
 permissions:
   contents: read
@@ -14,9 +14,19 @@ jobs:
     runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.app/Contents/Developer || true
       - name: Swift version
         run: swift --version
-      - name: Build
+      - name: Build Swift package
         run: swift build
-      - name: Test
+      - name: Test Swift package
         run: swift test
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build macOS app
+        run: xcodebuild -project YouAI.xcodeproj -scheme YouAI -configuration Debug -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+      - name: Test macOS app scheme
+        run: xcodebuild -project YouAI.xcodeproj -scheme YouAI -configuration Debug -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
