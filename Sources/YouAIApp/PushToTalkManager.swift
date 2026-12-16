@@ -1,0 +1,126 @@
+@preconcurrency import AVFoundation
+@preconcurrency import Speech
+import SwiftUI
+
+@MainActor
+final class PushToTalkManager: ObservableObject {
+    @Published private(set) var isRecording = false
+    @Published private(set) var statusMessage: String?
+
+    private let audioEngine = AVAudioEngine()
+    private let speechRecognizer = SFSpeechRecognizer()
+    private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var recognitionTask: SFSpeechRecognitionTask?
+    private var latestTranscript = ""
+    private var onFinalTranscript: ((String) -> Void)?
+
+    func toggle(onTranscript: @escaping (String) -> Void) {
+        if isRecording {
+            stop()
+        } else {
+            start(onTranscript: onTranscript)
+        }
+    }
+
+    func stop() {
+        guard isRecording else { return }
+        audioEngine.stop()
+        audioEngine.inputNode.removeTap(onBus: 0)
+        recognitionRequest?.endAudio()
+        isRecording = false
+        statusMessage = "Processing voice input…"
+    }
+
+    private func start(onTranscript: @escaping (String) -> Void) {
+        guard !isRecording else { return }
+        statusMessage = nil
+        latestTranscript = ""
+        onFinalTranscript = onTranscript
+        recognitionTask?.cancel()
+        recognitionTask = nil
+
+        Task {
+            let microphoneAllowed = await requestMicrophonePermission()
+            guard microphoneAllowed else {
+                statusMessage = "Microphone permission denied. Enable it in System Settings → Privacy & Security → Microphone."
+                return
+            }
+            let speechAllowed = await requestSpeechPermission()
+            guard speechAllowed else {
+                statusMessage = "Speech Recognition permission denied. Enable it in System Settings → Privacy & Security → Speech Recognition."
+                return
+            }
+            guard let speechRecognizer, speechRecognizer.isAvailable else {
+                statusMessage = "Speech recognition is currently unavailable on this Mac."
+                return
+            }
+            do {
+                try beginRecognition(using: speechRecognizer)
+            } catch {
+                statusMessage = "Could not start recording: \(error.localizedDescription)"
+                tearDownAudio()
+            }
+        }
+    }
+
+    private func beginRecognition(using recognizer: SFSpeechRecognizer) throws {
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        recognitionRequest = request
+
+        let inputNode = audioEngine.inputNode
+        let format = inputNode.outputFormat(forBus: 0)
+        inputNode.installTap(onBus: 0, bufferSize: 1_024, format: format) { buffer, _ in
+            request.append(buffer)
+        }
+
+        audioEngine.prepare()
+        try audioEngine.start()
+        isRecording = true
+        statusMessage = "Recording — press the microphone again to finish."
+
+        recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            let transcript = result?.bestTranscription.formattedString
+            let isFinal = result?.isFinal ?? false
+            let errorText = error?.localizedDescription
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if let transcript { self.latestTranscript = transcript }
+                if isFinal || errorText != nil {
+                    let finalText = self.latestTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
+                    self.tearDownAudio()
+                    self.statusMessage = errorText
+                    if !finalText.isEmpty {
+                        self.onFinalTranscript?(finalText)
+                    } else if errorText == nil {
+                        self.statusMessage = "No speech was detected. Try again."
+                    }
+                    self.onFinalTranscript = nil
+                }
+            }
+        }
+    }
+
+    private func tearDownAudio() {
+        if audioEngine.isRunning { audioEngine.stop() }
+        audioEngine.inputNode.removeTap(onBus: 0)
+        recognitionRequest = nil
+        isRecording = false
+    }
+
+    private func requestMicrophonePermission() async -> Bool {
+        await withCheckedContinuation { continuation in
+            AVCaptureDevice.requestAccess(for: .audio) { granted in
+                continuation.resume(returning: granted)
+            }
+        }
+    }
+
+    private func requestSpeechPermission() async -> Bool {
+        await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { status in
+                continuation.resume(returning: status == .authorized)
+            }
+        }
+    }
+}
