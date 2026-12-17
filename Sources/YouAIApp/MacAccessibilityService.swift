@@ -141,6 +141,53 @@ final class MacAccessibilityService {
         )
     }
 
+    func pressKeyboardShortcut(_ shortcut: String) throws -> String {
+        guard AXIsProcessTrusted() else { throw AccessibilityServiceError.permissionRequired }
+        guard let processID = inspectedProcessID,
+              let application = NSRunningApplication(processIdentifier: processID),
+              !application.isTerminated else {
+            throw AccessibilityServiceError.staleElement
+        }
+
+        let keyCode: CGKeyCode
+        let flags: CGEventFlags
+        switch shortcut {
+        case "return":
+            keyCode = 36
+            flags = []
+        case "tab":
+            keyCode = 48
+            flags = []
+        case "escape":
+            keyCode = 53
+            flags = []
+        case "space":
+            keyCode = 49
+            flags = []
+        case "command+a":
+            keyCode = 0
+            flags = .maskCommand
+        case "command+v":
+            keyCode = 9
+            flags = .maskCommand
+        default:
+            throw AccessibilityServiceError.unsupportedElement
+        }
+
+        guard application.activate(options: [.activateIgnoringOtherApps]) else {
+            throw AccessibilityServiceError.staleElement
+        }
+        guard let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true),
+              let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: false) else {
+            throw AccessibilityServiceError.unsupportedElement
+        }
+        keyDown.flags = flags
+        keyUp.flags = flags
+        keyDown.post(tap: .cghidEventTap)
+        keyUp.post(tap: .cghidEventTap)
+        return "Sent the approved keyboard shortcut \\(shortcut) to \\(application.localizedName ?? "the selected app"). This confirms only that the keystroke was posted, not that the app completed the requested action."
+    }
+
     func press(_ elementID: String) throws -> String {
         let details = try details(for: elementID)
         guard let element = elements.removeValue(forKey: elementID) else {
