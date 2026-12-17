@@ -44,6 +44,7 @@
 - [x] Approved click and text-entry actions for accessible controls.
 - [ ] Robust multi-step Accessibility automation, window targeting and recovery.
 - [ ] Targeted Automation/Apple Events integrations.
+- [x] Installed-app discovery by name for launch workflows.
 - [ ] Browser and common app workflows.
 - [x] Small allowlist of approved keyboard shortcuts for the selected app.
 - [ ] Robust waits, timeouts, retries and cancellation.
@@ -58,7 +59,8 @@
 - [ ] Verify voice availability and pronunciation quality on the target Mac.
 
 ## Phase 6 — Real workflows and hardening
-- [x] WhatsApp building blocks: approved local file-reference clipboard copy and approved paste shortcut.
+- [x] WhatsApp building blocks: installed-app discovery, approved local file-reference clipboard copy and approved allowlisted paste shortcut.
+- [ ] Verify recipient title, attachment preview, exact message, separate final send approval and post-send confirmation on the target Mac.
 - [ ] End-to-end WhatsApp file-send workflow with verified recipient, attachment preview, exact message confirmation and post-send verification.
 - [ ] Duplicate-action prevention and post-action verification.
 - [ ] Security, privacy, accessibility and performance review.
