@@ -148,7 +148,7 @@ private struct NativeWindowDragSurface: NSViewRepresentable {
 private final class DragSurfaceView: NSView {
     var onClick: (() -> Void)?
 
-    override var acceptsFirstMouse: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
         guard let window else { return }
