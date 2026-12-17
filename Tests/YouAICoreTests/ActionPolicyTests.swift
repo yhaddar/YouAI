@@ -58,3 +58,28 @@ final class AgentStateMachineTests: XCTestCase {
         XCTAssertThrowsError(try AgentStateMachine.transition(from: .awaitingApproval, to: .succeeded))
     }
 }
+
+final class FileScopePolicyTests: XCTestCase {
+    func testAllowsDescendantFile() {
+        let root = URL(fileURLWithPath: "/Users/test/Documents")
+        let file = URL(fileURLWithPath: "/Users/test/Documents/report.pdf")
+        XCTAssertTrue(FileScopePolicy.isWithinAuthorizedRoot(candidate: file, root: root))
+    }
+
+    func testRejectsRootItself() {
+        let root = URL(fileURLWithPath: "/Users/test/Documents")
+        XCTAssertFalse(FileScopePolicy.isWithinAuthorizedRoot(candidate: root, root: root))
+    }
+
+    func testRejectsSiblingWithSharedPrefix() {
+        let root = URL(fileURLWithPath: "/Users/test/Documents")
+        let sibling = URL(fileURLWithPath: "/Users/test/Documents-Private/secret.pdf")
+        XCTAssertFalse(FileScopePolicy.isWithinAuthorizedRoot(candidate: sibling, root: root))
+    }
+
+    func testRejectsParentDirectory() {
+        let root = URL(fileURLWithPath: "/Users/test/Documents")
+        let parent = URL(fileURLWithPath: "/Users/test")
+        XCTAssertFalse(FileScopePolicy.isWithinAuthorizedRoot(candidate: parent, root: root))
+    }
+}
