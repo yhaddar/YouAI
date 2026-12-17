@@ -99,9 +99,7 @@ final class ChatViewModel: ObservableObject {
     private var cancellationRequested = false
 
     init() {
-        if UserDefaults.standard.string(forKey: "voice.language") == nil || UserDefaults.standard.string(forKey: "voice.language") == "auto" {
-            UserDefaults.standard.set("en", forKey: "voice.language")
-        }
+        UserDefaults.standard.set("en", forKey: "voice.language")
         guard UserDefaults.standard.bool(forKey: "privacy.saveConversationHistory"),
               let snapshot = ConversationStore.shared.load() else { return }
         messages = snapshot.messages
