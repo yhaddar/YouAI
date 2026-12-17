@@ -14,7 +14,7 @@ struct YouAIApp: App {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var panelController: MascotPanelController?
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
@@ -75,11 +75,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.title = "YouAI Settings"
             window.center()
             window.isReleasedWhenClosed = false
-            window.contentView = NSHostingView(rootView: SettingsView().frame(minWidth: 500, minHeight: 650))
+            window.delegate = self
+            window.contentView = NSHostingView(rootView: SettingsView(
+                onClose: { [weak self] in self?.settingsWindow?.close() },
+                onHide: { [weak self] in self?.settingsWindow?.miniaturize(nil) }
+            ).frame(minWidth: 500, minHeight: 650))
             settingsWindow = window
         }
+        NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let closedWindow = notification.object as? NSWindow,
+              closedWindow === settingsWindow else { return }
+        settingsWindow = nil
+        NSApp.setActivationPolicy(.accessory)
     }
 
     @objc private func quit() {
