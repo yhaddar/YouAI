@@ -44,6 +44,12 @@ struct FloatingAssistantView: View {
         }
         .background(WindowSizeSynchronizer(expanded: expanded).frame(width: 0, height: 0))
         .animation(.spring(response: 0.38, dampingFraction: 0.84), value: expanded)
+        .onReceive(NotificationCenter.default.publisher(for: .youAIExpandAssistant)) { _ in
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) { expanded = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .youAICollapseAssistant)) { _ in
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) { expanded = false }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { notification in
             guard let window = notification.object as? NSWindow,
                   window.title == "AI Assistant",
