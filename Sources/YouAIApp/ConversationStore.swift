@@ -46,10 +46,18 @@ final class ConversationStore {
 
     func load() -> Snapshot? {
         guard fileManager.fileExists(atPath: historyURL.path),
-              let key = try? loadOrCreateKey(),
               let combined = try? Data(contentsOf: historyURL),
-              let sealed = try? AES.GCM.SealedBox(combined: combined),
-              let plaintext = try? AES.GCM.open(sealed, using: key),
+              let sealed = try? AES.GCM.SealedBox(combined: combined) else {
+            return nil
+        }
+        let existingKey: SymmetricKey?
+        do {
+            existingKey = try loadExistingKey()
+        } catch {
+            return nil
+        }
+        guard let existingKey,
+              let plaintext = try? AES.GCM.open(sealed, using: existingKey),
               let snapshot = try? JSONDecoder().decode(Snapshot.self, from: plaintext),
               snapshot.version == 1 else {
             return nil
@@ -65,6 +73,23 @@ final class ConversationStore {
             kSecAttrAccount as String: account
         ]
         SecItemDelete(query as CFDictionary)
+    }
+
+    private func loadExistingKey() throws -> SymmetricKey? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data, data.count == 32 else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+        return SymmetricKey(data: data)
     }
 
     private func loadOrCreateKey() throws -> SymmetricKey {
