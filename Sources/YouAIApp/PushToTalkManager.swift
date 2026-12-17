@@ -12,6 +12,7 @@ final class PushToTalkManager: ObservableObject {
     private let audioEngine = AVAudioEngine()
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
+    private var startTask: Task<Void, Never>?
     private var latestTranscript = ""
     private var audioTapInstalled = false
     private var onFinalTranscript: ((String) -> Void)?
@@ -22,6 +23,18 @@ final class PushToTalkManager: ObservableObject {
         } else if !isStarting && !isProcessing {
             start(language: language, onTranscript: onTranscript)
         }
+    }
+
+    func cancel() {
+        startTask?.cancel()
+        startTask = nil
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        tearDownAudio()
+        isProcessing = false
+        latestTranscript = ""
+        onFinalTranscript = nil
+        statusMessage = nil
     }
 
     func stop() {
@@ -60,13 +73,25 @@ final class PushToTalkManager: ObservableObject {
             return
         }
 
-        Task {
+        startTask = Task {
             guard await requestMicrophonePermission() else {
                 finishWithoutRecording(message: "Microphone permission denied. Enable it in System Settings → Privacy & Security → Microphone.")
+                startTask = nil
+                return
+            }
+            guard !Task.isCancelled else {
+                finishWithoutRecording(message: "Voice capture cancelled.")
+                startTask = nil
                 return
             }
             guard await requestSpeechPermission() else {
                 finishWithoutRecording(message: "Speech Recognition permission denied. Enable it in System Settings → Privacy & Security → Speech Recognition.")
+                startTask = nil
+                return
+            }
+            guard !Task.isCancelled else {
+                finishWithoutRecording(message: "Voice capture cancelled.")
+                startTask = nil
                 return
             }
             do {
@@ -75,6 +100,7 @@ final class PushToTalkManager: ObservableObject {
                 finishWithoutRecording(message: "Could not start recording: \(error.localizedDescription)")
                 tearDownAudio()
             }
+            startTask = nil
         }
     }
 
