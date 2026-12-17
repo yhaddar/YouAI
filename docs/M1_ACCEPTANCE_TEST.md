@@ -1,0 +1,69 @@
+# YouAI — M1 acceptance checklist
+
+Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capability verified from Linux syntax checks or source inspection.
+
+## 1. Build and launch
+
+- [ ] Install Xcode 16+ and XcodeGen (brew install xcodegen).
+- [ ] From the repository root run: bash scripts/build-macos.sh.
+- [ ] Confirm dist/YouAI.app exists and opens.
+- [ ] If Gatekeeper blocks the unsigned local build, use Finder → right-click YouAI.app → Open, then confirm.
+- [ ] Confirm the YouAI menu-bar item appears.
+- [ ] Confirm the compact mascot appears on top of normal windows and in another Space.
+- [ ] Drag the mascot to a new position, quit and relaunch; confirm its position is restored.
+- [ ] Click the mascot to open chat; close chat and confirm the mascot remains visible.
+- [ ] Use the menu-bar items to reopen chat and show the mascot.
+
+## 2. FreeLLMAPI Desktop
+
+- [ ] Start FreeLLMAPI Desktop on the same Mac.
+- [ ] In YouAI Settings confirm endpoint http://127.0.0.1:31415/v1/chat/completions, model auto, and enter the unified key.
+- [ ] Save the key to Keychain and test the connection.
+- [ ] Confirm an invalid key and a stopped provider show clear errors.
+- [ ] Confirm remote HTTP endpoints are rejected and remote HTTPS endpoints are accepted by transport policy.
+
+## 3. Permissions and voice
+
+- [ ] Open the Permissions section and check Accessibility, Microphone and Speech Recognition status.
+- [ ] Press Push to Talk and confirm macOS requests microphone and Speech Recognition permissions only at that point.
+- [ ] Confirm recording is visibly indicated and stops when Push to Talk is pressed again.
+- [ ] Close the chat while recording and confirm microphone capture stops immediately.
+- [ ] Confirm unsupported on-device locales are blocked without sending microphone audio to Apple.
+- [ ] Test Arabic (including ar-MA fallback), French and English recognition on-device.
+- [ ] Enable spoken replies and verify voice/language selection; disable it and confirm speech stops.
+
+## 4. Local agent safety
+
+- [ ] Ask YouAI to find an installed app; verify only names and bundle identifiers are returned.
+- [ ] Ask it to launch a test app; verify an approval is shown before launch.
+- [ ] Ask it to list running apps and quit a harmless test app; verify graceful quit requires approval and is not force-quit.
+- [ ] Select a temporary test folder and search for a known filename; verify paths and file contents are not returned in filename search.
+- [ ] Ask to open a selected file; verify a separate approval.
+- [ ] Ask to read a small text/PDF file; verify the approval warns that extracted text is sent to FreeLLMAPI.
+- [ ] Inspect a test app; verify approval is required before UI labels/roles are shared.
+- [ ] Click and enter text in a harmless test app; verify every action has a separate approval and a fresh inspection is required after each mutation.
+- [ ] Trigger the same side-effect action twice in one task; verify the duplicate is blocked.
+- [ ] Start a multi-step task and press Stop; verify no later tools run and the UI warns about an action already in progress.
+
+## 5. WhatsApp — test only with a self-chat or designated test contact
+
+- [ ] Find and launch WhatsApp using its returned bundle identifier.
+- [ ] Inspect the app and select a self-chat/test contact; verify the chat title before attaching.
+- [ ] Select a harmless small test file from the user-authorized folder.
+- [ ] Approve clipboard file-reference copy and verify filename and size are shown.
+- [ ] Separately approve Command+V and verify WhatsApp displays the attachment preview.
+- [ ] Do not click Send until the approval shows the exact recipient, filename and message text.
+- [ ] Approve the final Send click only in the self-chat/test conversation.
+- [ ] Verify the sent message and attachment in WhatsApp; do not treat a posted keystroke as proof of delivery.
+
+## 6. Privacy and recovery
+
+- [ ] Confirm encrypted conversation history is off by default.
+- [ ] Enable it, send a harmless message, quit and relaunch; verify history restores.
+- [ ] Clear the conversation and verify the saved encrypted history is removed.
+- [ ] Open the local action audit log; verify it contains tool/time/outcome only and no message text, recipient, file content or absolute path.
+- [ ] Confirm the API key is stored in Keychain, not UserDefaults or the repository.
+
+## Acceptance result
+
+Record the macOS version, Mac model, Xcode version, FreeLLMAPI Desktop version, each failed step, and relevant sanitized logs. Never include API keys, document contents, private recipient details or full local paths in bug reports.
