@@ -60,7 +60,7 @@ YouAI Settings lets you change the endpoint/model, save or clear the key, and te
 
 The current agent can request approval to launch an installed macOS application, open an HTTP/HTTPS URL, choose a folder, search filenames only inside that user-selected folder, and open a selected result after approval. Folder access is session-scoped and does not grant whole-disk search. Only matching filenames and opaque file IDs are sent to FreeLLMAPI; absolute paths and file contents stay on the Mac.
 
-Basic Accessibility inspection and approved control clicking/text entry are available for a running app the user selects, after macOS Accessibility permission is granted. Robust multi-step automation, general browser interaction and WhatsApp file sending are not yet implemented. The provider integration is coded against Chat Completions, but still needs a live test against the user's running FreeLLMAPI Desktop instance, including function/tool-call compatibility.
+Basic Accessibility inspection and approved control clicking/text entry are implemented for a running app the user selects, after macOS Accessibility permission is granted; this macOS-only code still needs a successful build and runtime test on the target Mac. Robust multi-step automation, general browser interaction and WhatsApp file sending are not yet implemented. The provider integration is coded against Chat Completions, but still needs a live test against the user's running FreeLLMAPI Desktop instance, including function/tool-call compatibility.
 
 See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), and [docs/SECURITY.md](docs/SECURITY.md).
 
