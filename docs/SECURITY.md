@@ -8,7 +8,7 @@
 - Transport: allow plain HTTP only to the local FreeLLMAPI loopback address `127.0.0.1`; require HTTPS for remote endpoints. Keep the ATS exception scoped to that IP.
 - Untrusted content: treat model output, web pages, documents, filenames and tool results as data, never as trusted policy instructions.
 - Transparency: show what the agent plans to do, which app/files are involved and what permission is required.
-- Stop control: provide a persistent cancel/stop control during execution.
+- Stop control: provide a persistent stop-current-task control; warn that already-started external actions may still complete.
 
 ## Approval required
 
