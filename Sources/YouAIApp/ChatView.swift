@@ -597,7 +597,7 @@ final class ChatViewModel: ObservableObject {
     }
 
     private func actionFingerprint(_ call: ProviderToolCall) -> String {
-        "\\(call.function.name)|\\(call.function.arguments)"
+        "\(call.function.name)|\(call.function.arguments)"
     }
 
     @discardableResult
