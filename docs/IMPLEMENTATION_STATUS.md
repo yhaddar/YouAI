@@ -23,7 +23,7 @@
 - Filename search sends matching filenames and opaque IDs to FreeLLMAPI; absolute paths stay local. File contents are sent only through the separately approved read-file action.
 - Choosing a replacement folder revokes the previous in-memory folder scope before the new selection dialog opens.
 - Core risk policy, explicit task state machine and file-scope path validation (including symlink escape rejection).
-- Push-to-talk speech capture; recording begins only after the microphone button is pressed, with separate starting/recording/processing states to prevent overlapping capture requests.
+- Push-to-talk speech capture; recording begins only after the microphone button is pressed, with separate starting/recording/processing states to prevent overlapping capture requests. Closing the chat cancels startup/recording and stops speech output.
 - Speech recognition explicitly requires on-device support; microphone audio is not sent to Apple or a remote speech service. Unsupported locales are blocked with a user-visible message.
 - Optional spoken assistant responses and selectable Auto/Arabic/French/English speech recognition/output language using installed macOS voices.
 - Visible recording/recognition status and microphone/speech permission descriptions.
