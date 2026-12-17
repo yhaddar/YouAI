@@ -21,6 +21,7 @@
 - Choosing a replacement folder revokes the previous in-memory folder scope before the new selection dialog opens.
 - Core risk policy, explicit task state machine and file-scope path validation (including symlink escape rejection).
 - Push-to-talk speech capture; recording begins only after the microphone button is pressed, with separate starting/recording/processing states to prevent overlapping capture requests.
+- Optional spoken assistant responses with Auto/Arabic/French/English voice selection using installed macOS voices.
 - Visible recording/recognition status and microphone/speech permission descriptions.
 - Optional launch-at-login registration through `SMAppService`.
 
@@ -42,7 +43,7 @@
 - Browser page interaction beyond opening a URL.
 - WhatsApp recipient resolution, attachment preparation, send confirmation and post-send verification.
 - Persistent conversation history, streaming, cancellation and robust retries.
-- Spoken responses and validated Moroccan Darija transcription.
+- Verify speech output voice availability and quality on the M1 Mac; validate Moroccan Darija transcription quality.
 - Permission status dashboard and just-in-time permission flows.
 - Duplicate-action prevention, action audit history and task recovery.
 - Code signing, notarization, packaging and installer.
