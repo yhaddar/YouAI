@@ -167,7 +167,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "inspect_running_app",
-            description: "Ask the user to choose a running macOS app and inspect visible accessible control roles and labels. Do not read text-field contents.",
+            description: "After explicit user approval, let the user choose a running macOS app and inspect visible accessible control roles and labels. UI metadata is sent to FreeLLMAPI; do not read text-field contents.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([:]),
