@@ -353,7 +353,7 @@ struct ChatView: View {
             composer
         }
         .background(.regularMaterial)
-        .sheet(isPresented: $showingSettings) { SettingsView().frame(width: 520, height: 420) }
+        .sheet(isPresented: $showingSettings) { SettingsView().frame(width: 520, height: 520) }
         .frame(minWidth: 340, minHeight: 440)
     }
 
