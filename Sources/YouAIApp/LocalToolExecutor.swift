@@ -142,6 +142,9 @@ final class LocalToolExecutor {
             return "Opened \(url.host ?? "the requested website") in the default browser."
 
         case "select_folder":
+            // Revoke the previous in-memory scope before asking for a replacement.
+            authorizedFolderURL = nil
+            selectedFiles.removeAll()
             let panel = NSOpenPanel()
             panel.title = "Choose a folder for YouAI file search"
             panel.prompt = "Allow Folder Access"
