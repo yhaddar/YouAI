@@ -22,8 +22,13 @@ final class MascotPanelController {
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.hidesOnDeactivate = false
         window.isReleasedWhenClosed = false
+        window.isMovableByWindowBackground = true
+        window.minSize = NSSize(width: 340, height: 440)
         window.contentView = hosting
-        window.center()
+        if !window.setFrameUsingName("YouAI.FloatingPanel") {
+            window.center()
+        }
+        window.setFrameAutosaveName("YouAI.FloatingPanel")
         window.orderFrontRegardless()
         panel = window
     }
