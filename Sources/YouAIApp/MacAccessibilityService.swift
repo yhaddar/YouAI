@@ -153,17 +153,11 @@ final class MacAccessibilityService {
         let keyCode: CGKeyCode
         let flags: CGEventFlags
         switch shortcut {
-        case "return":
-            keyCode = 36
-            flags = []
         case "tab":
             keyCode = 48
             flags = []
         case "escape":
             keyCode = 53
-            flags = []
-        case "space":
-            keyCode = 49
             flags = []
         case "command+a":
             keyCode = 0
