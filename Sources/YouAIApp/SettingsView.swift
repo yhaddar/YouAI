@@ -38,14 +38,14 @@ struct SettingsView: View {
             .padding(.vertical, 14)
             Divider()
             Form {
-            Section("AI provider — FreeLLMAPI Desktop") {
-                TextField("Chat Completions endpoint", text: $endpoint)
+            Section("API Key & Provider") {
+                TextField("API endpoint", text: $endpoint)
                     .textFieldStyle(.roundedBorder)
                 TextField("Model", text: $model).textFieldStyle(.roundedBorder)
-                SecureField("Unified API key", text: $apiKey)
+                SecureField("API key (required to chat)", text: $apiKey)
                     .textFieldStyle(.roundedBorder)
                 HStack {
-                    Button("Save API key to macOS Keychain") {
+                    Button("Save API Key") {
                         do {
                             try SecureCredentialStore.save(apiKey.trimmingCharacters(in: .whitespacesAndNewlines))
                             apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -65,13 +65,13 @@ struct SettingsView: View {
                     }
                     .disabled(isTestingConnection)
                 }
-                Text("Test connection sends a short prompt to the configured provider. The key is not displayed.") 
+                Text("Test connection sends a short prompt to the configured provider. Save your API key first. The key is never displayed.") 
                     .font(.caption).foregroundStyle(.secondary)
                 Text("Default endpoint: http://127.0.0.1:31415/v1/chat/completions · Model: auto")
                     .font(.caption).foregroundStyle(.secondary)
                 Text("For security, HTTP is allowed only for the local 127.0.0.1 service. Remote provider endpoints must use HTTPS.")
                     .font(.caption).foregroundStyle(.secondary)
-                Text("Use the unified key from FreeLLMAPI Desktop. YouAI sends it as an Authorization: Bearer header and stores it in Keychain, never in UserDefaults or source code.")
+                Text("You can open and use YouAI without an API key. A key is required only when you send a message. Add any API key compatible with your configured OpenAI-compatible endpoint. The key is stored securely in macOS Keychain, never in UserDefaults or source code.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Voice") {
