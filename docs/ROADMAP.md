@@ -29,6 +29,7 @@
 - [x] Local execution for launching installed apps and opening HTTP/HTTPS URLs.
 - [x] User-selected folder access and filename search scoped to that folder.
 - [x] Symlink-aware path policy with tests preventing scope escape.
+- [x] Stop-current-task control for active tasks and approval-waiting tasks.
 - [ ] General tool registry, versioned schemas and execution audit.
 - [x] Approved text and PDF extraction from the user-selected folder with size limits.
 - [ ] Image/OCR extraction, richer document formats and safe attachment preparation.
