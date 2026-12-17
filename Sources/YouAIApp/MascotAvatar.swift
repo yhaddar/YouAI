@@ -22,38 +22,17 @@ struct MascotAvatar: View {
         }
     }
 
-    private var symbol: String {
-        switch mood {
-        case .greeting: "sparkles"
-        case .thinking: "brain.head.profile"
-        case .working: "waveform"
-        case .awaitingApproval: "hand.raised.fill"
-        case .success: "checkmark"
-        case .error: "exclamationmark"
-        case .idle: "sparkles"
-        }
-    }
-
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isAnimating)) { timeline in
             let phase = timeline.date.timeIntervalSinceReferenceDate
-            let pulse = isAnimating ? 1.0 + 0.035 * sin(phase * 3.0) : 1.0
-            ZStack {
-                Circle().fill(YouAITheme.maroon.opacity(0.30)).blur(radius: 12).padding(-7)
-                Circle()
-                    .fill(YouAITheme.gradient)
-                    .overlay(Circle().stroke(.white.opacity(0.48), lineWidth: 1.2))
-                    .overlay {
-                        Image("AssistantIcon")
-                            .resizable()
-                            .renderingMode(.original)
-                            .scaledToFit()
-                            .frame(width: 23, height: 23)
-                            .accessibilityHidden(true)
-                    }
-                    .shadow(color: YouAITheme.maroon.opacity(0.45), radius: 12, y: 4)
-            }
-            .scaleEffect(pulse)
+            let pulse = isAnimating ? 1.0 + 0.025 * sin(phase * 3.0) : 1.0
+
+            Image("AssistantIcon")
+                .resizable()
+                .renderingMode(.original)
+                .scaledToFit()
+                .frame(width: 58, height: 58)
+                .scaleEffect(pulse)
         }
         .accessibilityLabel("AI assistant, \(mood.title)")
     }
