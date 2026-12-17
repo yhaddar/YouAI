@@ -65,7 +65,7 @@ struct SettingsView: View {
                     Text("French").tag("fr")
                     Text("English").tag("en")
                 }
-                Text("Auto uses the macOS system language for on-device speech recognition and detects the reply language for voice output. Manual Arabic, French or English applies to both. If a language lacks on-device recognition support, YouAI will not send microphone audio over the network.")
+                Text("Auto uses the macOS system language for on-device speech recognition and detects the reply language for voice output. Arabic input tries Moroccan Arabic (`ar-MA`) before general Arabic (`ar`) when available on-device. Manual Arabic, French or English applies to both. If a language lacks on-device recognition support, YouAI will not send microphone audio over the network.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Permissions") {
