@@ -1,88 +1,59 @@
 import SwiftUI
 
+enum YouAITheme {
+    static let maroon = Color(red: 0.59, green: 0.13, blue: 0.20)
+    static let deepMaroon = Color(red: 0.20, green: 0.055, blue: 0.075)
+    static let panelMaterial = AnyShapeStyle(.ultraThinMaterial)
+    static let composerMaterial = AnyShapeStyle(.regularMaterial)
+    static let gradient = LinearGradient(
+        colors: [Color(red: 0.73, green: 0.23, blue: 0.31), deepMaroon],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+}
+
 struct MascotAvatar: View {
     let mood: MascotMood
 
     private var isAnimating: Bool {
         switch mood {
-        case .thinking, .working, .greeting, .success: return true
-        case .awaitingApproval, .error, .idle: return false
+        case .thinking, .working, .greeting, .success: true
+        case .awaitingApproval, .error, .idle: false
         }
     }
 
-    private var glow: Color {
+    private var symbol: String {
         switch mood {
-        case .greeting, .success: return .cyan
-        case .thinking: return .purple
-        case .working: return .blue
-        case .awaitingApproval: return .orange
-        case .error: return .red
-        case .idle: return .indigo
+        case .greeting: "sparkles"
+        case .thinking: "brain.head.profile"
+        case .working: "waveform"
+        case .awaitingApproval: "hand.raised.fill"
+        case .success: "checkmark"
+        case .error: "exclamationmark"
+        case .idle: "sparkles"
         }
     }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isAnimating)) { timeline in
             let phase = timeline.date.timeIntervalSinceReferenceDate
-            let pulse = isAnimating ? 1.0 + 0.045 * sin(phase * 3.2) : 1.0
-            let tilt = mood == .working ? sin(phase * 2.4) * 0.08 : 0
-
+            let pulse = isAnimating ? 1.0 + 0.035 * sin(phase * 3.0) : 1.0
             ZStack {
+                Circle().fill(YouAITheme.maroon.opacity(0.30)).blur(radius: 12).padding(-7)
                 Circle()
-                    .fill(glow.opacity(0.16))
-                    .padding(-5)
-                    .blur(radius: 5)
-
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [glow.opacity(0.95), Color.blue.opacity(0.78), Color.indigo],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .overlay(alignment: .topLeading) {
-                        Circle()
-                            .fill(.white.opacity(0.28))
-                            .frame(width: 13, height: 8)
-                            .blur(radius: 3)
-                            .offset(x: 8, y: 7)
-                    }
+                    .fill(YouAITheme.gradient)
+                    .overlay(Circle().stroke(.white.opacity(0.48), lineWidth: 1.2))
                     .overlay {
-                        face
+                        Image(systemName: symbol)
+                            .font(.system(size: 27, weight: .semibold, design: .rounded))
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(.white)
+                            .contentTransition(.symbolEffect(.replace))
                     }
-                    .overlay(Circle().stroke(.white.opacity(0.42), lineWidth: 1))
-                    .shadow(color: glow.opacity(0.35), radius: 8, y: 3)
+                    .shadow(color: YouAITheme.maroon.opacity(0.45), radius: 12, y: 4)
             }
             .scaleEffect(pulse)
-            .rotationEffect(.radians(tilt))
         }
-        .accessibilityLabel("YouAI mascot: \(mood.title)")
-    }
-
-    private var face: some View {
-        VStack(spacing: 5) {
-            HStack(spacing: 9) {
-                eye
-                eye
-            }
-            mouth
-                .stroke(.white, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-                .frame(width: 13, height: 6)
-        }
-        .offset(y: 2)
-    }
-
-    private var eye: some View {
-        Capsule()
-            .fill(.white)
-            .frame(width: 3.5, height: 6)
-    }
-
-    private var mouth: Path {
-        var path = Path()
-        path.move(to: CGPoint(x: 0, y: 0))
-        path.addQuadCurve(to: CGPoint(x: 13, y: 0), control: CGPoint(x: 6.5, y: 7))
-        return path
+        .accessibilityLabel("AI assistant, \(mood.title)")
     }
 }
