@@ -42,6 +42,8 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
                 Text("Default endpoint: http://127.0.0.1:31415/v1/chat/completions · Model: auto")
                     .font(.caption).foregroundStyle(.secondary)
+                Text("For security, HTTP is allowed only for the local 127.0.0.1 service. Remote provider endpoints must use HTTPS.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Text("Use the unified key from FreeLLMAPI Desktop. YouAI sends it as an Authorization: Bearer header and stores it in Keychain, never in UserDefaults or source code.")
                     .font(.caption).foregroundStyle(.secondary)
             }
