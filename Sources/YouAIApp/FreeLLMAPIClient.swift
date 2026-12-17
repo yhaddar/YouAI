@@ -102,7 +102,7 @@ struct FreeLLMAPIClient {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 120
+        request.timeoutInterval = 90
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("Bearer \(settings.apiKey)", forHTTPHeaderField: "Authorization")
@@ -116,8 +116,40 @@ struct FreeLLMAPIClient {
             )
         )
 
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw ProviderError.emptyResponse }
+        var responseData: Data?
+        var httpResponse: HTTPURLResponse?
+        for attempt in 0..<3 {
+            do {
+                let (data, response) = try await URLSession.shared.data(for: request)
+                guard let http = response as? HTTPURLResponse else { throw ProviderError.emptyResponse }
+                if [429, 500, 502, 503, 504].contains(http.statusCode), attempt < 2 {
+                    let serverDelay = Double(http.value(forHTTPHeaderField: "Retry-After") ?? "")
+                    let delay = min(max(serverDelay ?? Double(attempt + 1), 0.5), 5.0)
+                    try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    continue
+                }
+                responseData = data
+                httpResponse = http
+                break
+            } catch {
+                if Task.isCancelled { throw CancellationError() }
+                let retryableCodes: Set<URLError.Code> = [
+                    .timedOut, .cannotConnectToHost, .networkConnectionLost,
+                    .notConnectedToInternet, .dnsLookupFailed
+                ]
+                if let urlError = error as? URLError,
+                   retryableCodes.contains(urlError.code),
+                   attempt < 2 {
+                    try await Task.sleep(nanoseconds: UInt64(Double(attempt + 1) * 750_000_000))
+                    continue
+                }
+                throw error
+            }
+        }
+
+        guard let data = responseData, let http = httpResponse else {
+            throw ProviderError.emptyResponse
+        }
         guard (200..<300).contains(http.statusCode) else {
             let body = String(data: data.prefix(1200), encoding: .utf8) ?? "Unknown provider error"
             throw ProviderError.http(http.statusCode, body)
