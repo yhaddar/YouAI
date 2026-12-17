@@ -14,7 +14,7 @@ enum AccessibilityServiceError: LocalizedError {
         case .permissionRequired:
             return "Enable YouAI in System Settings → Privacy & Security → Accessibility, then ask YouAI to inspect the app again."
         case .noTargetApplication:
-            return "No other frontmost application is available to inspect. Bring the target app to the front and retry."
+            return "No other running application is available to inspect."
         case .staleElement:
             return "That UI control is no longer available. Inspect the app again before trying another action."
         case .unsupportedElement:
@@ -54,13 +54,29 @@ final class MacAccessibilityService {
         return AXIsProcessTrustedWithOptions(options)
     }
 
-    func inspectFrontmostApplication() throws -> String {
+    func inspectSelectedApplication() throws -> String {
         guard AXIsProcessTrusted() else {
             _ = requestPermissionPrompt()
             throw AccessibilityServiceError.permissionRequired
         }
-        guard let application = NSWorkspace.shared.frontmostApplication,
-              application.processIdentifier != ProcessInfo.processInfo.processIdentifier else {
+        let applications = NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular && $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
+            .sorted { ($0.localizedName ?? "").localizedCaseInsensitiveCompare($1.localizedName ?? "") == .orderedAscending }
+        guard !applications.isEmpty else { throw AccessibilityServiceError.noTargetApplication }
+
+        let alert = NSAlert()
+        alert.messageText = "Choose an application to inspect"
+        alert.informativeText = "YouAI reads visible control labels and roles only. Text-field contents are not read."
+        let picker = NSPopUpButton(frame: .zero, pullsDown: false)
+        for application in applications.prefix(30) {
+            picker.addItem(withTitle: application.localizedName ?? application.bundleIdentifier ?? "Unknown app")
+            picker.lastItem?.representedObject = application
+        }
+        alert.accessoryView = picker
+        alert.addButton(withTitle: "Inspect selected app")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn,
+              let application = picker.selectedItem?.representedObject as? NSRunningApplication else {
             throw AccessibilityServiceError.noTargetApplication
         }
 
