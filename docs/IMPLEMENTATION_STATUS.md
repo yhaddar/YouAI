@@ -35,6 +35,7 @@
 - Live FreeLLMAPI connection, including function/tool-call compatibility against the user's installed version.
 - File content reading, PDF extraction, attachment preparation and secure file transfer.
 - Robust multi-step Accessibility automation, window targeting, keyboard shortcuts and recovery.
+- macOS build/runtime verification of the Accessibility integration and TCC permission flow.
 - Targeted Apple Events/Automation integrations.
 - Browser page interaction beyond opening a URL.
 - WhatsApp recipient resolution, attachment preparation, send confirmation and post-send verification.
