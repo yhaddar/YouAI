@@ -6,6 +6,8 @@ import AVFoundation
 import Speech
 
 struct SettingsView: View {
+    var onClose: () -> Void = {}
+    var onHide: () -> Void = {}
     @AppStorage("provider.endpoint") private var endpoint = "http://127.0.0.1:31415/v1/chat/completions"
     @AppStorage("provider.model") private var model = "auto"
     @AppStorage("voice.speakResponses") private var speakResponses = false
@@ -20,7 +22,22 @@ struct SettingsView: View {
     @State private var statusMessage: String?
 
     var body: some View {
-        Form {
+        VStack(spacing: 0) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("YouAI Settings").font(.title2.weight(.semibold))
+                    Text("Configure your assistant").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Hide", action: onHide)
+                    .keyboardShortcut("h", modifiers: .command)
+                Button("Close", action: onClose)
+                    .keyboardShortcut(.cancelAction)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            Divider()
+            Form {
             Section("AI provider — FreeLLMAPI Desktop") {
                 TextField("Chat Completions endpoint", text: $endpoint)
                     .textFieldStyle(.roundedBorder)
@@ -124,7 +141,9 @@ struct SettingsView: View {
                 Text(statusMessage).font(.caption).foregroundStyle(.secondary)
             }
         }
-        .padding(20)
+            }
+            .formStyle(.grouped)
+        }
         .onAppear { refreshPermissionStatus() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshPermissionStatus()
