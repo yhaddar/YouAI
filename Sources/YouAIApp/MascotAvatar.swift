@@ -44,11 +44,12 @@ struct MascotAvatar: View {
                     .fill(YouAITheme.gradient)
                     .overlay(Circle().stroke(.white.opacity(0.48), lineWidth: 1.2))
                     .overlay {
-                        Image(systemName: symbol)
-                            .font(.system(size: 27, weight: .semibold, design: .rounded))
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(.white)
-                            .contentTransition(.symbolEffect(.replace))
+                        Image("AssistantIcon")
+                            .resizable()
+                            .renderingMode(.original)
+                            .scaledToFit()
+                            .frame(width: 23, height: 23)
+                            .accessibilityHidden(true)
                     }
                     .shadow(color: YouAITheme.maroon.opacity(0.45), radius: 12, y: 4)
             }
