@@ -24,12 +24,13 @@
 - [ ] Conversation history and user-controlled local data clearing.
 
 ## Phase 3 — Safe local agent
-- [x] Core tool risk policy and approval requirement rules.
-- [x] Explicit task lifecycle state machine and unit tests.
-- [x] Approval UI wired to app-launch and URL-open tools.
+- [x] Core tool risk policy and explicit task lifecycle state machine.
+- [x] Approval UI wired to app-launch, URL-open and file-open tools.
 - [x] Local execution for launching installed apps and opening HTTP/HTTPS URLs.
+- [x] User-selected folder access and filename search scoped to that folder.
+- [x] Symlink-aware path policy with tests preventing scope escape.
 - [ ] General tool registry, versioned schemas and execution audit.
-- [ ] File discovery/opening with user-selected scope.
+- [ ] File content reading and safe attachment preparation.
 - [ ] Permission status UI and just-in-time macOS permission requests.
 
 ## Phase 4 — Desktop automation
