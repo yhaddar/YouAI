@@ -36,6 +36,7 @@
 
 - 22 core-policy tests passed on Swift 6.2.1/Linux in an isolated package reconstructed from the branch's core policy/state/file-scope/transport sources and corresponding test cases, including the 3 new English/French/Arabic send-control tests.
 - This is not a full repository build: the complete repository checkout/package and all macOS app targets have not been built in this environment.
+- The Info.plist passed `plutil -lint`, and both macOS build/run shell scripts passed `bash -n` in this environment.
 - GitHub Actions is configured to run Swift package build/tests, generate the Xcode project, and build/test the macOS app on a macOS runner.
 - The latest GitHub Actions attempt was cancelled before producing build/test results; macOS CI is not green yet.
 - No live FreeLLMAPI call or macOS runtime behavior has been verified on the user's M1 Mac.
