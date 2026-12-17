@@ -508,14 +508,8 @@ struct ChatView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            ZStack {
-                Circle().fill(.blue.gradient).frame(width: 42, height: 42)
-                Image(systemName: model.mood.symbol)
-                    .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .contentTransition(.symbolEffect(.replace))
-                    .symbolEffect(.pulse, options: .repeating, isActive: model.isThinking)
-            }
+            MascotAvatar(mood: model.mood)
+                .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text("YouAI").font(.headline)
                 Text(model.isThinking ? "Thinking" : model.mood.title).font(.caption).foregroundStyle(.secondary)
