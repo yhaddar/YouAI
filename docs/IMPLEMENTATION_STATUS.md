@@ -36,6 +36,7 @@
 - File content reading, PDF extraction, attachment preparation and secure file transfer.
 - Robust multi-step Accessibility automation, window targeting, keyboard shortcuts and recovery.
 - macOS build/runtime verification of the Accessibility integration and TCC permission flow.
+- Unified permission dashboard and just-in-time flows for remaining capabilities; only the Accessibility status indicator/settings shortcut is implemented.
 - Targeted Apple Events/Automation integrations.
 - Browser page interaction beyond opening a URL.
 - WhatsApp recipient resolution, attachment preparation, send confirmation and post-send verification.
