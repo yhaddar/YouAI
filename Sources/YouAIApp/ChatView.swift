@@ -49,7 +49,7 @@ struct ChatMessage: Identifiable, Codable {
 final class ChatViewModel: ObservableObject {
     @Published var draft = ""
     @Published private(set) var messages: [ChatMessage] = [
-        ChatMessage(role: .assistant, text: "Salam! أنا YouAI. كتب ليا شنو بغيتي ندير.")
+        ChatMessage(role: .assistant, text: "Hello! I’m YouAI. What would you like me to do?")
     ]
     @Published private(set) var isThinking = false
     @Published var errorMessage: String?
@@ -85,7 +85,7 @@ final class ChatViewModel: ObservableObject {
             - If a requested capability is unavailable, say so clearly and offer the nearest safe next step.
 
             COMMUNICATION:
-            - Match the user's language. Support Moroccan Darija, French and English.
+            - Always communicate in English, even if the user writes in another language. Use clear, natural English for chat replies, progress updates, confirmations and error messages.
             - Keep progress updates short and distinguish plans, actions awaiting approval, and confirmed results.
             """
         )
@@ -99,6 +99,9 @@ final class ChatViewModel: ObservableObject {
     private var cancellationRequested = false
 
     init() {
+        if UserDefaults.standard.string(forKey: "voice.language") == nil || UserDefaults.standard.string(forKey: "voice.language") == "auto" {
+            UserDefaults.standard.set("en", forKey: "voice.language")
+        }
         guard UserDefaults.standard.bool(forKey: "privacy.saveConversationHistory"),
               let snapshot = ConversationStore.shared.load() else { return }
         messages = snapshot.messages
