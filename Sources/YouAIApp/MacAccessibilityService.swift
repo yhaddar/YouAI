@@ -186,6 +186,7 @@ final class MacAccessibilityService {
         keyUp.flags = flags
         keyDown.post(tap: .cghidEventTap)
         keyUp.post(tap: .cghidEventTap)
+        elements.removeAll()
         return "Sent the approved keyboard shortcut \(shortcut) to \(application.localizedName ?? "the selected app"). This confirms only that the keystroke was posted, not that the app completed the requested action."
     }
 
@@ -196,6 +197,7 @@ final class MacAccessibilityService {
         }
         let status = AXUIElementPerformAction(element, kAXPressAction as CFString)
         guard status == .success else { throw AccessibilityServiceError.actionFailed(status) }
+        elements.removeAll()
         return "Pressed \(details.label) in \(details.applicationName)."
     }
 
@@ -206,6 +208,7 @@ final class MacAccessibilityService {
         }
         let status = AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, text as CFString)
         guard status == .success else { throw AccessibilityServiceError.actionFailed(status) }
+        elements.removeAll()
         return "Entered text in the \(details.label) field in \(details.applicationName)."
     }
 
