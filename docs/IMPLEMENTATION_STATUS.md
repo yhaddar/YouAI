@@ -7,7 +7,7 @@
 - Mascot states for greeting, thinking, working, approval, success, idle and error.
 - Animated expressive mascot avatar with state-dependent glow/pulse in a compact borderless floating launcher; a separate chat window opens on click and can close without hiding the mascot. Both windows are draggable and save their positions.
 - Text chat with in-memory conversation context and optional AES-GCM encrypted local persistence.
-- FreeLLMAPI Desktop Chat Completions client using the local desktop endpoint, model `auto`, and Bearer unified-key authentication.
+- FreeLLMAPI Desktop Chat Completions client using the local desktop endpoint, model `auto`, and Bearer unified-key authentication; bounded retries for transient network failures and HTTP 429/5xx responses.
 - API key storage in macOS Keychain; endpoint/model preferences in UserDefaults.
 - Settings includes a live provider connection-test action.
 - Basic function/tool-call request and response parsing.
