@@ -10,18 +10,17 @@ final class PushToTalkManager: ObservableObject {
     @Published private(set) var statusMessage: String?
 
     private let audioEngine = AVAudioEngine()
-    private let speechRecognizer = SFSpeechRecognizer()
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
     private var latestTranscript = ""
     private var audioTapInstalled = false
     private var onFinalTranscript: ((String) -> Void)?
 
-    func toggle(onTranscript: @escaping (String) -> Void) {
+    func toggle(language: String, onTranscript: @escaping (String) -> Void) {
         if isRecording {
             stop()
         } else if !isStarting && !isProcessing {
-            start(onTranscript: onTranscript)
+            start(language: language, onTranscript: onTranscript)
         }
     }
 
@@ -35,7 +34,7 @@ final class PushToTalkManager: ObservableObject {
         statusMessage = "Processing voice input…"
     }
 
-    private func start(onTranscript: @escaping (String) -> Void) {
+    private func start(language: String, onTranscript: @escaping (String) -> Void) {
         guard !isRecording, !isStarting, !isProcessing else { return }
         isStarting = true
         statusMessage = "Requesting microphone and speech permissions…"
@@ -51,8 +50,16 @@ final class PushToTalkManager: ObservableObject {
                 finishWithoutRecording(message: "Speech Recognition permission denied. Enable it in System Settings → Privacy & Security → Speech Recognition.")
                 return
             }
-            guard let speechRecognizer, speechRecognizer.isAvailable else {
-                finishWithoutRecording(message: "Speech recognition is currently unavailable on this Mac.")
+            let localeIdentifier: String
+            switch language {
+            case "ar": localeIdentifier = "ar"
+            case "fr": localeIdentifier = "fr-FR"
+            case "en": localeIdentifier = "en-US"
+            default: localeIdentifier = Locale.current.identifier
+            }
+            guard let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: localeIdentifier)),
+                  speechRecognizer.isAvailable else {
+                finishWithoutRecording(message: "Speech recognition for \(localeIdentifier) is unavailable on this Mac. Choose another language in Settings.")
                 return
             }
             do {
