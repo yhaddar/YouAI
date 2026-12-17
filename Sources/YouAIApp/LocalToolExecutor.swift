@@ -3,6 +3,11 @@ import PDFKit
 import Foundation
 import YouAICore
 
+private struct FileSearchMatch: Sendable {
+    let url: URL
+    let isDirectory: Bool
+}
+
 struct PendingLocalAction: Identifiable {
     let id: String
     let call: ProviderToolCall
@@ -248,27 +253,34 @@ final class LocalToolExecutor {
             let query = args.query.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !query.isEmpty else { throw LocalToolError.invalidArguments }
 
-            let enumerator = FileManager.default.enumerator(
-                at: root,
-                includingPropertiesForKeys: [.isDirectoryKey],
-                options: [.skipsHiddenFiles, .skipsPackageDescendants]
-            )
-            var matches: [SearchResult] = []
+            let searchResult = await Task.detached(priority: .userInitiated) {
+                let enumerator = FileManager.default.enumerator(
+                    at: root,
+                    includingPropertiesForKeys: [.isDirectoryKey],
+                    options: [.skipsHiddenFiles, .skipsPackageDescendants]
+                )
+                var found: [FileSearchMatch] = []
+                var inspected = 0
+                while let candidate = enumerator?.nextObject() as? URL, inspected < 5_000, found.count < 25 {
+                    inspected += 1
+                    let resolvedCandidate = candidate.resolvingSymlinksInPath().standardizedFileURL
+                    guard FileScopePolicy.isWithinAuthorizedRoot(candidate: resolvedCandidate, root: root),
+                          candidate.lastPathComponent.localizedCaseInsensitiveContains(query) else { continue }
+                    let values = try? candidate.resourceValues(forKeys: [.isDirectoryKey])
+                    found.append(FileSearchMatch(url: resolvedCandidate, isDirectory: values?.isDirectory ?? false))
+                }
+                return (found, inspected)
+            }.value
+
             selectedFiles.removeAll()
-            var inspected = 0
-            while let candidate = enumerator?.nextObject() as? URL, inspected < 5_000, matches.count < 25 {
-                inspected += 1
-                let resolvedCandidate = candidate.resolvingSymlinksInPath().standardizedFileURL
-                guard FileScopePolicy.isWithinAuthorizedRoot(candidate: resolvedCandidate, root: root),
-                      candidate.lastPathComponent.localizedCaseInsensitiveContains(query) else { continue }
-                let values = try? candidate.resourceValues(forKeys: [.isDirectoryKey])
+            let matches = searchResult.0.map { match -> SearchResult in
                 let id = UUID().uuidString
-                selectedFiles[id] = resolvedCandidate
-                matches.append(SearchResult(id: id, name: candidate.lastPathComponent, isDirectory: values?.isDirectory ?? false))
+                selectedFiles[id] = match.url
+                return SearchResult(id: id, name: match.url.lastPathComponent, isDirectory: match.isDirectory)
             }
             let data = try JSONEncoder().encode(matches)
             let json = String(data: data, encoding: .utf8) ?? "[]"
-            return "Searched up to \(inspected) items. Matching files/folders (maximum 25): \(json)"
+            return "Searched up to \(searchResult.1) items. Matching files/folders (maximum 25): \(json)"
 
         case "inspect_running_app":
             return try accessibility.inspectSelectedApplication()
