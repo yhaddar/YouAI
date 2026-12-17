@@ -39,6 +39,7 @@ struct ProviderSettings: Sendable {
 
 enum ProviderError: LocalizedError {
     case invalidEndpoint
+    case insecureRemoteEndpoint
     case missingAPIKey
     case http(Int, String)
     case emptyResponse
@@ -46,6 +47,7 @@ enum ProviderError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidEndpoint: return "The FreeLLMAPI Chat Completions endpoint is not a valid URL."
+        case .insecureRemoteEndpoint: return "Remote provider endpoints must use HTTPS. Plain HTTP is allowed only for the local 127.0.0.1 FreeLLMAPI service."
         case .missingAPIKey: return "Add your FreeLLMAPI unified API key in Settings."
         case let .http(code, message): return "FreeLLMAPI error (HTTP \(code)): \(message)"
         case .emptyResponse: return "FreeLLMAPI returned no response."
@@ -87,9 +89,15 @@ struct FreeLLMAPIClient {
         tools: [ProviderToolDefinition]
     ) async throws -> ProviderMessage {
         guard let url = URL(string: settings.endpoint),
-              ["https", "http"].contains(url.scheme?.lowercased() ?? ""),
-              url.host != nil else {
+              let scheme = url.scheme?.lowercased(),
+              ["https", "http"].contains(scheme),
+              let host = url.host?.lowercased(),
+              url.user == nil,
+              url.password == nil else {
             throw ProviderError.invalidEndpoint
+        }
+        if scheme == "http" && host != "127.0.0.1" {
+            throw ProviderError.insecureRemoteEndpoint
         }
         guard !settings.apiKey.isEmpty else { throw ProviderError.missingAPIKey }
 
