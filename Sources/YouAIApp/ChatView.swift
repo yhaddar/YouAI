@@ -598,7 +598,34 @@ final class ChatViewModel: ObservableObject {
     }
 
     private func actionFingerprint(_ call: ProviderToolCall) -> String {
-        "\(call.function.name)|\(call.function.arguments)"
+        guard let data = call.function.arguments.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return "\(call.function.name)|\(call.function.arguments)"
+        }
+        func field(_ name: String) -> String {
+            object[name] as? String ?? ""
+        }
+
+        let semanticArguments: String
+        switch call.function.name {
+        case "click_accessibility_element":
+            semanticArguments = "reason:\(field("reason"))"
+        case "set_accessibility_text":
+            semanticArguments = "reason:\(field("reason"))|text:\(field("text"))"
+        case "press_keyboard_shortcut":
+            semanticArguments = "shortcut:\(field("shortcut"))|reason:\(field("reason"))"
+        case "copy_file_to_clipboard":
+            semanticArguments = "file:\(field("file_id"))|recipient:\(field("recipient"))"
+        case "launch_application", "quit_application":
+            semanticArguments = field("bundle_identifier")
+        case "open_url":
+            semanticArguments = field("url")
+        case "open_file", "read_file_text":
+            semanticArguments = field("file_id")
+        default:
+            semanticArguments = call.function.arguments
+        }
+        return "\(call.function.name)|\(semanticArguments)"
     }
 
     @discardableResult
