@@ -132,10 +132,13 @@ final class ChatViewModel: ObservableObject {
     func send(text suppliedText: String) {
         let text = suppliedText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isThinking, pendingAction == nil else { return }
+        guard transition(to: .planning) else {
+            messages.append(ChatMessage(role: .error, text: errorMessage ?? "YouAI could not start this task."))
+            return
+        }
         if suppliedText == draft { draft = "" }
         messages.append(ChatMessage(role: .user, text: text))
         conversation.append(ProviderMessage(role: "user", content: text))
-        guard transition(to: .planning) else { return }
         mood = .thinking
         Task { await requestAssistantTurn() }
     }
