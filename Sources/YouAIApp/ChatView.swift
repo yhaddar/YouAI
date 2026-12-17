@@ -363,6 +363,7 @@ final class ChatViewModel: ObservableObject {
             return
         }
         toolCallsExecutedThisTurn = 0
+        handledSideEffectFingerprints.removeAll()
         cancellationRequested = false
         if suppliedText == draft { draft = "" }
         messages.append(ChatMessage(role: .user, text: text))
@@ -541,6 +542,7 @@ final class ChatViewModel: ObservableObject {
             "press_keyboard_shortcut", "quit_application"
         ]
         let fingerprint = actionFingerprint(call)
+        toolCallsExecutedThisTurn += 1
         if sideEffectTools.contains(call.function.name), handledSideEffectFingerprints.contains(fingerprint) {
             audit.record(tool: call.function.name, outcome: "blocked")
             conversation.append(ProviderMessage(
@@ -552,7 +554,6 @@ final class ChatViewModel: ObservableObject {
             await continueToolSequence()
             return
         }
-        toolCallsExecutedThisTurn += 1
         do {
             let action = try executor.prepare(call)
             switch ActionPolicy.decision(for: action.proposal) {
