@@ -20,6 +20,6 @@
     <key>NSMicrophoneUsageDescription</key>
     <string>YouAI uses the microphone only while Push to Talk is active after you press the microphone button.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>YouAI converts your push-to-talk voice input into text on your Mac.</string>
+    <string>YouAI uses on-device speech recognition to convert your voice into text only while Push to Talk is active. Microphone audio is not sent to Apple.</string>
 </dict>
 </plist>
