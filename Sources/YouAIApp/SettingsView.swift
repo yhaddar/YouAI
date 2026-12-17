@@ -54,13 +54,13 @@ struct SettingsView: View {
             }
             Section("Voice") {
                 Toggle("Speak assistant responses", isOn: $speakResponses)
-                Picker("Speech language", selection: $voiceLanguage) {
+                Picker("Speech language (input & output)", selection: $voiceLanguage) {
                     Text("Auto").tag("auto")
                     Text("Arabic").tag("ar")
                     Text("French").tag("fr")
                     Text("English").tag("en")
                 }
-                Text("Voice replies use installed macOS voices. Auto detects Arabic script and otherwise uses language detection; availability varies by Mac.")
+                Text("Auto uses the macOS system language for speech recognition and detects the reply language for voice output. Manual Arabic, French or English applies to both; availability varies by Mac.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Permissions") {
