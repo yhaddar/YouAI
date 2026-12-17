@@ -40,10 +40,13 @@ final class ActionAuditLogger {
             )
             try fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
             if !fileManager.fileExists(atPath: logURL.path) {
-                fileManager.createFile(atPath: logURL.path, contents: nil, attributes: [.posixPermissions: 0o600])
+                guard fileManager.createFile(atPath: logURL.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
+                    throw NSError(domain: "YouAI.ActionAuditLogger", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not create the local audit log."])
+                }
             }
             try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: logURL.path)
-            let data = try JSONEncoder().encode(entry) + Data([0x0A])
+            var data = try JSONEncoder().encode(entry)
+            data.append(0x0A)
             let handle = try FileHandle(forWritingTo: logURL)
             defer { try? handle.close() }
             try handle.seekToEnd()
