@@ -40,6 +40,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let showMascot = NSMenuItem(title: "Show Mascot", action: #selector(showMascot), keyEquivalent: "")
         showMascot.target = self
         menu.addItem(showMascot)
+
+        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        settings.keyEquivalentModifierMask = [.command]
+        menu.addItem(settings)
         menu.addItem(.separator())
 
         let quit = NSMenuItem(title: "Quit YouAI", action: #selector(quit), keyEquivalent: "q")
@@ -56,6 +61,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func showMascot() {
         panelController?.showMascot()
+    }
+
+    @objc private func openSettings() {
+        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
     }
 
     @objc private func quit() {
