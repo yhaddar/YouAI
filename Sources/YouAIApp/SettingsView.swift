@@ -9,7 +9,7 @@ struct SettingsView: View {
     @AppStorage("provider.endpoint") private var endpoint = "http://127.0.0.1:31415/v1/chat/completions"
     @AppStorage("provider.model") private var model = "auto"
     @AppStorage("voice.speakResponses") private var speakResponses = false
-    @AppStorage("voice.language") private var voiceLanguage = "auto"
+    @AppStorage("voice.language") private var voiceLanguage = "en"
     @AppStorage("privacy.saveConversationHistory") private var saveConversationHistory = false
     @State private var apiKey = SecureCredentialStore.read()
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -60,12 +60,11 @@ struct SettingsView: View {
             Section("Voice") {
                 Toggle("Speak assistant responses", isOn: $speakResponses)
                 Picker("Speech language (input & output)", selection: $voiceLanguage) {
-                    Text("Auto").tag("auto")
                     Text("Arabic").tag("ar")
                     Text("French").tag("fr")
                     Text("English").tag("en")
                 }
-                Text("Auto uses the macOS system language for on-device speech recognition and detects the reply language for voice output. Arabic input tries Moroccan Arabic (`ar-MA`) before general Arabic (`ar`) when available on-device. Manual Arabic, French or English applies to both. If a language lacks on-device recognition support, YouAI will not send microphone audio over the network.")
+                Text("English is the default for push-to-talk recognition and spoken replies. You can change this setting to Arabic or French if needed. If a language lacks on-device recognition support, YouAI will not send microphone audio over the network.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Permissions") {
