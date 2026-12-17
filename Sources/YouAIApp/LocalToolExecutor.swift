@@ -47,15 +47,16 @@ final class LocalToolExecutor {
         let query: String
     }
     private struct OpenFileArguments: Decodable {
-        let path: String
+        let file_id: String
     }
     private struct SearchResult: Encodable {
+        let id: String
         let name: String
-        let path: String
         let isDirectory: Bool
     }
 
     private var authorizedFolderURL: URL?
+    private var selectedFiles: [String: URL] = [:]
 
     func prepare(_ call: ProviderToolCall) throws -> PendingLocalAction {
         switch call.function.name {
@@ -97,7 +98,7 @@ final class LocalToolExecutor {
         case "open_file":
             let args = try decode(OpenFileArguments.self, from: call.function.arguments)
             guard let root = authorizedFolderURL else { throw LocalToolError.folderNotSelected }
-            let url = URL(fileURLWithPath: args.path).standardizedFileURL
+            guard let url = selectedFiles[args.file_id] else { throw LocalToolError.fileNotFound }
             guard FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
                 throw LocalToolError.fileOutsideAuthorizedFolder
             }
@@ -149,6 +150,7 @@ final class LocalToolExecutor {
                 throw LocalToolError.userCancelled
             }
             authorizedFolderURL = selectedURL.resolvingSymlinksInPath().standardizedFileURL
+            selectedFiles.removeAll()
             return "Folder access granted for this YouAI session: \(selectedURL.lastPathComponent). YouAI can search filenames inside this folder only."
 
         case "search_files":
@@ -163,13 +165,17 @@ final class LocalToolExecutor {
                 options: [.skipsHiddenFiles, .skipsPackageDescendants]
             )
             var matches: [SearchResult] = []
+            selectedFiles.removeAll()
             var inspected = 0
             while let candidate = enumerator?.nextObject() as? URL, inspected < 5_000, matches.count < 25 {
                 inspected += 1
-                guard FileScopePolicy.isWithinAuthorizedRoot(candidate: candidate, root: root),
+                let resolvedCandidate = candidate.resolvingSymlinksInPath().standardizedFileURL
+                guard FileScopePolicy.isWithinAuthorizedRoot(candidate: resolvedCandidate, root: root),
                       candidate.lastPathComponent.localizedCaseInsensitiveContains(query) else { continue }
                 let values = try? candidate.resourceValues(forKeys: [.isDirectoryKey])
-                matches.append(SearchResult(name: candidate.lastPathComponent, path: candidate.path, isDirectory: values?.isDirectory ?? false))
+                let id = UUID().uuidString
+                selectedFiles[id] = resolvedCandidate
+                matches.append(SearchResult(id: id, name: candidate.lastPathComponent, isDirectory: values?.isDirectory ?? false))
             }
             let data = try JSONEncoder().encode(matches)
             let json = String(data: data, encoding: .utf8) ?? "[]"
@@ -178,7 +184,8 @@ final class LocalToolExecutor {
         case "open_file":
             let args = try decode(OpenFileArguments.self, from: action.call.function.arguments)
             guard let root = authorizedFolderURL else { throw LocalToolError.folderNotSelected }
-            let url = URL(fileURLWithPath: args.path).resolvingSymlinksInPath().standardizedFileURL
+            guard let selectedURL = selectedFiles[args.file_id] else { throw LocalToolError.fileNotFound }
+            let url = selectedURL.resolvingSymlinksInPath().standardizedFileURL
             guard FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
                 throw LocalToolError.fileOutsideAuthorizedFolder
             }
