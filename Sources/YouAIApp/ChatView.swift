@@ -337,15 +337,14 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "press_keyboard_shortcut",
-            description: "After approval, send one allowlisted keyboard shortcut to the app selected in the latest Accessibility inspection. Allowed values: return, tab, escape, space, command+a, command+v. Explain the exact intended effect. Never use Return to send a WhatsApp message unless the approval explicitly identifies the recipient and exact message.",
+            description: "After approval, send one allowlisted keyboard shortcut to the app selected in the latest Accessibility inspection. Allowed values: tab, escape, command+a, command+v. Return and Space are deliberately unavailable because they can activate a Send control.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
                     "shortcut": .object([
                         "type": .string("string"),
                         "enum": .array([
-                            .string("return"), .string("tab"), .string("escape"),
-                            .string("space"), .string("command+a"), .string("command+v")
+                            .string("tab"), .string("escape"), .string("command+a"), .string("command+v")
                         ])
                     ]),
                     "reason": .object([
