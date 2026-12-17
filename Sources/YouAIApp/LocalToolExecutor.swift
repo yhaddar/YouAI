@@ -100,10 +100,10 @@ final class LocalToolExecutor {
             guard !query.isEmpty, query.count <= 100 else { throw LocalToolError.invalidArguments }
             let proposal = ActionProposal(
                 toolID: call.function.name,
-                summary: "Find installed apps matching “\\(query)”",
+                summary: "Find installed apps matching “\(query)”",
                 risk: .readOnly
             )
-            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Search common Applications folders for app names matching “\\(query)”. Only app names and bundle identifiers are returned.")
+            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Search common Applications folders for app names matching “\(query)”. Only app names and bundle identifiers are returned.")
 
         case "launch_application":
             let args = try decode(LaunchApplicationArguments.self, from: call.function.arguments)
@@ -307,7 +307,7 @@ final class LocalToolExecutor {
                 if matches.count >= 30 { break }
             }
             let data = try JSONEncoder().encode(matches)
-            return "Matching installed applications (maximum 30): \\(String(data: data, encoding: .utf8) ?? "[]")"
+            return "Matching installed applications (maximum 30): \(String(data: data, encoding: .utf8) ?? "[]")"
 
         case "launch_application":
             let args = try decode(LaunchApplicationArguments.self, from: action.call.function.arguments)
