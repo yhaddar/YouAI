@@ -57,7 +57,7 @@ YouAI Settings lets you change the endpoint/model and save or clear the key. Do 
 
 ## Current capability boundary
 
-The current agent can request approval to launch an installed macOS application, open an HTTP/HTTPS URL, choose a folder, search filenames only inside that user-selected folder, and open a selected result after approval. Folder access is session-scoped and does not grant whole-disk search. File contents are not uploaded to the AI provider by these tools.
+The current agent can request approval to launch an installed macOS application, open an HTTP/HTTPS URL, choose a folder, search filenames only inside that user-selected folder, and open a selected result after approval. Folder access is session-scoped and does not grant whole-disk search. Only matching filenames and opaque file IDs are sent to FreeLLMAPI; absolute paths and file contents stay on the Mac.
 
 Accessibility automation, general browser interaction and WhatsApp workflows are not yet implemented. The provider integration is coded against Chat Completions, but still needs a live test against the user's running FreeLLMAPI Desktop instance, including function/tool-call compatibility.
 
