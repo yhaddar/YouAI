@@ -506,7 +506,7 @@ struct ChatView: View {
     private var composer: some View {
         HStack(alignment: .bottom, spacing: 8) {
             Button {
-                speech.toggle { transcript in model.send(text: transcript) }
+                speech.toggle(language: voiceLanguage) { transcript in model.send(text: transcript) }
             } label: {
                 Image(systemName: speech.isRecording ? "stop.circle.fill" : (speech.isStarting || speech.isProcessing ? "hourglass.circle" : "mic.circle"))
                     .font(.system(size: 27))
