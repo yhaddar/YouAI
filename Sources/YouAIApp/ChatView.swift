@@ -466,9 +466,13 @@ struct ChatView: View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Approval required", systemImage: "hand.raised.fill")
                 .font(.headline)
-            Text(action.summary)
-                .font(.subheadline)
-                .textSelection(.enabled)
+            ScrollView {
+                Text(action.summary)
+                    .font(.subheadline)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: 180)
             Text("YouAI will not run this action until you approve it.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
