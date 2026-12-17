@@ -15,6 +15,10 @@ enum LocalToolError: LocalizedError {
     case invalidBundleIdentifier
     case applicationNotFound(String)
     case invalidURL
+    case folderNotSelected
+    case userCancelled
+    case fileNotFound
+    case fileOutsideAuthorizedFolder
 
     var errorDescription: String? {
         switch self {
@@ -23,6 +27,10 @@ enum LocalToolError: LocalizedError {
         case .invalidBundleIdentifier: return "The application bundle identifier is invalid."
         case let .applicationNotFound(id): return "No installed application was found for \(id)."
         case .invalidURL: return "Only valid HTTP and HTTPS URLs can be opened."
+        case .folderNotSelected: return "Select a folder before searching its files."
+        case .userCancelled: return "The folder selection was cancelled."
+        case .fileNotFound: return "The requested file no longer exists."
+        case .fileOutsideAuthorizedFolder: return "The requested file is outside the folder you selected."
         }
     }
 }
@@ -35,6 +43,19 @@ final class LocalToolExecutor {
     private struct OpenURLArguments: Decodable {
         let url: String
     }
+    private struct SearchFilesArguments: Decodable {
+        let query: String
+    }
+    private struct OpenFileArguments: Decodable {
+        let path: String
+    }
+    private struct SearchResult: Encodable {
+        let name: String
+        let path: String
+        let isDirectory: Bool
+    }
+
+    private var authorizedFolderURL: URL?
 
     func prepare(_ call: ProviderToolCall) throws -> PendingLocalAction {
         switch call.function.name {
@@ -47,11 +68,7 @@ final class LocalToolExecutor {
                 throw LocalToolError.applicationNotFound(args.bundle_identifier)
             }
             let appName = appURL.deletingPathExtension().lastPathComponent
-            let proposal = ActionProposal(
-                toolID: call.function.name,
-                summary: "Launch \(appName)",
-                risk: .localMutation
-            )
+            let proposal = ActionProposal(toolID: call.function.name, summary: "Launch \(appName)", risk: .localMutation)
             return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Launch \(appName) (\(args.bundle_identifier))")
 
         case "open_url":
@@ -64,12 +81,29 @@ final class LocalToolExecutor {
                   let url = components.url else {
                 throw LocalToolError.invalidURL
             }
-            let proposal = ActionProposal(
-                toolID: call.function.name,
-                summary: "Open \(host) in your default browser",
-                risk: .externalSideEffect
-            )
+            let proposal = ActionProposal(toolID: call.function.name, summary: "Open \(host) in your default browser", risk: .externalSideEffect)
             return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Open \(url.absoluteString) in your default browser")
+
+        case "select_folder":
+            let proposal = ActionProposal(toolID: call.function.name, summary: "Choose a folder that YouAI may search", risk: .readOnly, requiresExplicitApproval: true)
+            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Choose a folder. YouAI will search filenames only inside the folder you select.")
+
+        case "search_files":
+            _ = try decode(SearchFilesArguments.self, from: call.function.arguments)
+            guard authorizedFolderURL != nil else { throw LocalToolError.folderNotSelected }
+            let proposal = ActionProposal(toolID: call.function.name, summary: "Search filenames in your selected folder", risk: .readOnly)
+            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Search filenames in the folder you selected")
+
+        case "open_file":
+            let args = try decode(OpenFileArguments.self, from: call.function.arguments)
+            guard let root = authorizedFolderURL else { throw LocalToolError.folderNotSelected }
+            let url = URL(fileURLWithPath: args.path).standardizedFileURL
+            guard FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
+                throw LocalToolError.fileOutsideAuthorizedFolder
+            }
+            guard FileManager.default.fileExists(atPath: url.path) else { throw LocalToolError.fileNotFound }
+            let proposal = ActionProposal(toolID: call.function.name, summary: "Open a file from your selected folder", risk: .localMutation)
+            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Open \(url.lastPathComponent)")
 
         default:
             throw LocalToolError.unknownTool(call.function.name)
@@ -100,10 +134,60 @@ final class LocalToolExecutor {
                   url.host != nil else {
                 throw LocalToolError.invalidURL
             }
-            guard NSWorkspace.shared.open(url) else {
-                throw LocalToolError.invalidURL
-            }
+            guard NSWorkspace.shared.open(url) else { throw LocalToolError.invalidURL }
             return "Opened \(url.host ?? "the requested website") in the default browser."
+
+        case "select_folder":
+            let panel = NSOpenPanel()
+            panel.title = "Choose a folder for YouAI file search"
+            panel.prompt = "Allow Folder Access"
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.allowsMultipleSelection = false
+            panel.canCreateDirectories = false
+            guard panel.runModal() == .OK, let selectedURL = panel.url else {
+                throw LocalToolError.userCancelled
+            }
+            authorizedFolderURL = selectedURL.resolvingSymlinksInPath().standardizedFileURL
+            return "Folder access granted for this YouAI session: \(selectedURL.lastPathComponent). YouAI can search filenames inside this folder only."
+
+        case "search_files":
+            let args = try decode(SearchFilesArguments.self, from: action.call.function.arguments)
+            guard let root = authorizedFolderURL else { throw LocalToolError.folderNotSelected }
+            let query = args.query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !query.isEmpty else { throw LocalToolError.invalidArguments }
+
+            let enumerator = FileManager.default.enumerator(
+                at: root,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            )
+            var matches: [SearchResult] = []
+            var inspected = 0
+            while let candidate = enumerator?.nextObject() as? URL, inspected < 5_000, matches.count < 25 {
+                inspected += 1
+                guard FileScopePolicy.isWithinAuthorizedRoot(candidate: candidate, root: root),
+                      candidate.lastPathComponent.localizedCaseInsensitiveContains(query) else { continue }
+                let values = try? candidate.resourceValues(forKeys: [.isDirectoryKey])
+                matches.append(SearchResult(name: candidate.lastPathComponent, path: candidate.path, isDirectory: values?.isDirectory ?? false))
+            }
+            let data = try JSONEncoder().encode(matches)
+            let json = String(data: data, encoding: .utf8) ?? "[]"
+            return "Searched up to \(inspected) items. Matching files/folders (maximum 25): \(json)"
+
+        case "open_file":
+            let args = try decode(OpenFileArguments.self, from: action.call.function.arguments)
+            guard let root = authorizedFolderURL else { throw LocalToolError.folderNotSelected }
+            let url = URL(fileURLWithPath: args.path).standardizedFileURL
+            guard FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
+                throw LocalToolError.fileOutsideAuthorizedFolder
+            }
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+                throw LocalToolError.fileNotFound
+            }
+            guard NSWorkspace.shared.open(url) else { throw LocalToolError.fileNotFound }
+            return "Opened \(url.lastPathComponent)."
 
         default:
             throw LocalToolError.unknownTool(action.call.function.name)
