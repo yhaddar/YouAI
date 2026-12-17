@@ -498,8 +498,14 @@ final class ChatViewModel: ObservableObject {
                 finishCancellation()
                 return
             }
-            errorMessage = error.localizedDescription
-            messages.append(ChatMessage(role: .error, text: error.localizedDescription))
+            let userFacingError: String
+            if case ProviderError.missingAPIKey = error {
+                userFacingError = "Failed to respond: API key missing. Open Settings → API Key, add your provider API key, and save it to continue."
+            } else {
+                userFacingError = "Failed to respond: \(error.localizedDescription)"
+            }
+            errorMessage = userFacingError
+            messages.append(ChatMessage(role: .error, text: userFacingError))
             persistConversation()
             _ = transition(to: .failed)
             mood = .error
