@@ -11,6 +11,9 @@
 - Settings includes a live provider connection-test action.
 - Basic function/tool-call request and response parsing.
 - Local actions: launch an installed application and open an HTTP/HTTPS URL.
+- Basic Accessibility inspection of a user-selected running app, returning control roles/labels without reading text-field contents.
+- Approved clicks and exact-text entry into accessible controls; each UI mutation requires its own confirmation.
+- Accessibility control metadata is sent to FreeLLMAPI; text-field contents are not read during inspection.
 - User-selected folder access, filename search limited to that folder, and approved opening of search results.
 - Read-only file search executes only inside a folder explicitly selected by the user; file opening requires a separate approval.
 - Search results send matching filenames and opaque IDs to FreeLLMAPI; absolute paths and file contents remain local.
@@ -31,7 +34,7 @@
 
 - Live FreeLLMAPI connection, including function/tool-call compatibility against the user's installed version.
 - File content reading, PDF extraction, attachment preparation and secure file transfer.
-- Accessibility-based UI inspection and interaction.
+- Robust multi-step Accessibility automation, window targeting, keyboard shortcuts and recovery.
 - Targeted Apple Events/Automation integrations.
 - Browser page interaction beyond opening a URL.
 - WhatsApp recipient resolution, attachment preparation, send confirmation and post-send verification.
