@@ -55,10 +55,12 @@ final class LocalToolExecutor {
     }
     private struct ElementIDArguments: Decodable {
         let element_id: String
+        let reason: String
     }
     private struct SetAccessibilityTextArguments: Decodable {
         let element_id: String
         let text: String
+        let reason: String
     }
     private struct SearchResult: Encodable {
         let id: String
@@ -124,25 +126,30 @@ final class LocalToolExecutor {
 
         case "click_accessibility_element":
             let args = try decode(ElementIDArguments.self, from: call.function.arguments)
+            let reason = args.reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !reason.isEmpty, reason.count <= 500 else { throw LocalToolError.invalidArguments }
             let details = try accessibility.details(for: args.element_id)
             let proposal = ActionProposal(toolID: call.function.name, summary: "Click a control in \(details.applicationName)", risk: .localMutation)
             return PendingLocalAction(
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "Click “\(details.label)” (\(details.role)) in \(details.applicationName)"
+                summary: "Click “\(details.label)” (\(details.role)) in \(details.applicationName). Intended effect: \(reason)"
             )
 
         case "set_accessibility_text":
             let args = try decode(SetAccessibilityTextArguments.self, from: call.function.arguments)
-            guard !args.text.isEmpty, args.text.count <= 4_000 else { throw LocalToolError.invalidArguments }
+            let reason = args.reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !args.text.isEmpty, args.text.count <= 4_000, !reason.isEmpty, reason.count <= 500 else {
+                throw LocalToolError.invalidArguments
+            }
             let details = try accessibility.details(for: args.element_id, requireTextField: true)
             let proposal = ActionProposal(toolID: call.function.name, summary: "Enter text in \(details.applicationName)", risk: .localMutation)
             return PendingLocalAction(
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "Enter this exact text in the “\(details.label)” field in \(details.applicationName):\n\(args.text)"
+                summary: "Enter this exact text in the “\(details.label)” field in \(details.applicationName). Purpose: \(reason)\nText:\n\(args.text)"
             )
 
         case "read_file_text":
