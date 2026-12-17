@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import YouAICore
 
 struct ProviderMessage: Codable, Sendable {
     var role: String
@@ -88,16 +89,14 @@ struct FreeLLMAPIClient {
         settings: ProviderSettings,
         tools: [ProviderToolDefinition]
     ) async throws -> ProviderMessage {
-        guard let url = URL(string: settings.endpoint),
-              let scheme = url.scheme?.lowercased(),
-              ["https", "http"].contains(scheme),
-              let host = url.host?.lowercased(),
-              url.user == nil,
-              url.password == nil else {
+        guard let url = URL(string: settings.endpoint) else {
             throw ProviderError.invalidEndpoint
         }
-        if scheme == "http" && host != "127.0.0.1" {
-            throw ProviderError.insecureRemoteEndpoint
+        guard EndpointTransportPolicy.allows(url) else {
+            if url.scheme?.lowercased() == "http", url.host?.lowercased() != "127.0.0.1" {
+                throw ProviderError.insecureRemoteEndpoint
+            }
+            throw ProviderError.invalidEndpoint
         }
         guard !settings.apiKey.isEmpty else { throw ProviderError.missingAPIKey }
 
