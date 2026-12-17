@@ -720,7 +720,10 @@ struct ChatView: View {
         .onChange(of: saveConversationHistory) { _, enabled in
             if enabled { model.saveConversationIfEnabled() }
         }
-        .onDisappear { speechOutput.stop() }
+        .onDisappear {
+            speech.cancel()
+            speechOutput.stop()
+        }
         .frame(minWidth: 340, minHeight: 440)
     }
 
