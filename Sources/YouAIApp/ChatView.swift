@@ -654,6 +654,7 @@ final class ChatViewModel: ObservableObject {
 
 struct ChatView: View {
     @ObservedObject var model: ChatViewModel
+    var showsHeader: Bool = true
     @StateObject private var speech = PushToTalkManager()
     @StateObject private var speechOutput = SpeechOutputManager()
     @AppStorage("voice.speakResponses") private var speakResponses = false
@@ -664,7 +665,7 @@ struct ChatView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            if showsHeader { header }
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 12) {
