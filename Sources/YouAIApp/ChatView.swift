@@ -699,7 +699,7 @@ struct ChatView: View {
             }
             composer
         }
-        .background(.regularMaterial)
+        .background(YouAITheme.panelMaterial)
         .sheet(isPresented: $showingSettings) { SettingsView().frame(width: 540, height: 760) }
         .confirmationDialog(
             "Clear YouAI conversation?",
@@ -731,14 +731,14 @@ struct ChatView: View {
             MascotAvatar(mood: model.mood)
                 .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 2) {
-                Text("YouAI").font(.headline)
+                Text("AI Assistant").font(.headline)
                 Text(model.isThinking ? "Thinking" : model.mood.title).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             if model.isThinking || model.pendingAction != nil {
                 Button { model.cancelTask() } label: {
                     Image(systemName: "stop.circle.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(YouAITheme.maroon)
                 }
                 .buttonStyle(.plain)
                 .help("Stop current task")
@@ -763,7 +763,7 @@ struct ChatView: View {
                 .textSelection(.enabled)
                 .padding(12)
                 .foregroundStyle(message.role == .error ? Color.red : Color.primary)
-                .background(message.role == .user ? Color.accentColor.opacity(0.14) : Color.secondary.opacity(0.10))
+                .background(message.role == .user ? YouAITheme.maroon.opacity(0.20) : Color.white.opacity(0.075))
                 .clipShape(RoundedRectangle(cornerRadius: 14))
             if message.role != .user { Spacer(minLength: 20) }
         }
@@ -814,12 +814,13 @@ struct ChatView: View {
                 .disabled(model.pendingAction != nil || model.isThinking || speech.isStarting || speech.isProcessing)
                 .onSubmit { model.send() }
             Button(action: model.send) {
-                Image(systemName: "arrow.up.circle.fill").font(.system(size: 28))
+                Image(systemName: "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 34, height: 34).background(YouAITheme.maroon, in: Circle())
             }
             .buttonStyle(.plain)
             .disabled(model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isThinking || speech.isStarting || speech.isProcessing || model.pendingAction != nil)
         }
         .padding(12)
-        .background(.ultraThinMaterial)
+        .background(YouAITheme.composerMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(YouAITheme.maroon.opacity(0.25), lineWidth: 1))
     }
 }
