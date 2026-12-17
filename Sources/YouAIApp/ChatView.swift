@@ -489,6 +489,7 @@ final class ChatViewModel: ObservableObject {
             }
             errorMessage = error.localizedDescription
             messages.append(ChatMessage(role: .error, text: error.localizedDescription))
+            persistConversation()
             _ = transition(to: .failed)
             mood = .error
         }
@@ -522,6 +523,7 @@ final class ChatViewModel: ObservableObject {
                 role: .assistant,
                 text: "I paused this task after \(maxToolCallsPerTurn) actions to keep it bounded. Tell me to continue if you want me to proceed."
             ))
+            persistConversation()
             _ = transition(to: .cancelled)
             mood = .idle
             isThinking = false
