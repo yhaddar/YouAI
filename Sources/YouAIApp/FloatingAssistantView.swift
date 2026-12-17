@@ -46,8 +46,8 @@ struct FloatingAssistantView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             } else {
                 ZStack {
-                    MascotAvatar(mood: model.mood)
-                        .frame(width: 64, height: 64)
+                    MascotAvatar(mood: model.mood, iconSize: 72)
+                        .frame(width: 76, height: 76)
                     NativeWindowDragSurface {
                         withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) { expanded = true }
                     }
