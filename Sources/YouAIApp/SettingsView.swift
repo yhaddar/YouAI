@@ -91,6 +91,13 @@ struct SettingsView: View {
                 Text("Microphone and Speech Recognition are requested only when you press Push to Talk. Automation permission is requested by macOS when a supported app-control integration needs it. File access is granted per folder through the native picker.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            Section("Activity & Privacy") {
+                Button("Open local action audit log in Finder") {
+                    ActionAuditLogger.shared.revealInFinder()
+                }
+                Text("The local audit log records timestamps, tool names and outcomes only. It does not store message text, file contents, recipient names, clipboard data or absolute file paths.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("macOS") {
                 Toggle("Launch YouAI at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in
