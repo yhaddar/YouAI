@@ -15,6 +15,7 @@
 - Approved clicks and exact-text entry into accessible controls; each UI mutation requires its own confirmation.
 - Accessibility control metadata is sent to FreeLLMAPI; text-field contents are not read during inspection.
 - User-selected folder access, filename search limited to that folder, and approved opening of search results.
+- Approved extraction from UTF-8 text files (128 KB maximum) and PDFs (20 MB maximum, text extraction only); extracted content is sent to FreeLLMAPI only after explicit confirmation.
 - Read-only file search executes only inside a folder explicitly selected by the user; file opening requires a separate approval.
 - Search results send matching filenames and opaque IDs to FreeLLMAPI; absolute paths and file contents remain local.
 - Choosing a replacement folder revokes the previous in-memory folder scope before the new selection dialog opens.
@@ -33,7 +34,7 @@
 ## Not yet implemented or verified
 
 - Live FreeLLMAPI connection, including function/tool-call compatibility against the user's installed version.
-- File content reading, PDF extraction, attachment preparation and secure file transfer.
+- Image/OCR extraction, richer document formats, attachment preparation and secure file transfer.
 - Robust multi-step Accessibility automation, window targeting, keyboard shortcuts and recovery.
 - macOS build/runtime verification of the Accessibility integration and TCC permission flow.
 - Unified permission dashboard and just-in-time flows for remaining capabilities; only the Accessibility status indicator/settings shortcut is implemented.
