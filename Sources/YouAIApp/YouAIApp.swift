@@ -8,7 +8,7 @@ struct YouAIApp: App {
     var body: some Scene {
         Settings {
             SettingsView()
-                .frame(width: 520, height: 420)
+                .frame(width: 540, height: 760)
         }
     }
 }
