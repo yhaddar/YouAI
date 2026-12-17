@@ -1,5 +1,7 @@
 import SwiftUI
 import ServiceManagement
+import ApplicationServices
+import AppKit
 
 struct SettingsView: View {
     @AppStorage("provider.endpoint") private var endpoint = "http://127.0.0.1:31415/v1/chat/completions"
@@ -7,6 +9,7 @@ struct SettingsView: View {
     @State private var apiKey = SecureCredentialStore.read()
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var isTestingConnection = false
+    @State private var accessibilityTrusted = AXIsProcessTrusted()
     @State private var statusMessage: String?
 
     var body: some View {
@@ -47,6 +50,21 @@ struct SettingsView: View {
                 Text("Use the unified key from FreeLLMAPI Desktop. YouAI sends it as an Authorization: Bearer header and stores it in Keychain, never in UserDefaults or source code.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            Section("Permissions") {
+                HStack {
+                    Text("Accessibility")
+                    Spacer()
+                    Text(accessibilityTrusted ? "Enabled" : "Not enabled")
+                        .foregroundStyle(accessibilityTrusted ? .green : .secondary)
+                }
+                Button("Open Accessibility Settings") {
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+                Text("Required only for inspecting and controlling other apps. YouAI asks before each click or text-entry action.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("macOS") {
                 Toggle("Launch YouAI at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in
@@ -67,6 +85,10 @@ struct SettingsView: View {
             }
         }
         .padding(20)
+        .onAppear { accessibilityTrusted = AXIsProcessTrusted() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            accessibilityTrusted = AXIsProcessTrusted()
+        }
     }
 
     @MainActor
