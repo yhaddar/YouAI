@@ -49,7 +49,8 @@
 - [x] Visible recording indicator and permission descriptions.
 - [ ] Verify microphone and Speech permission flows on macOS.
 - [ ] Validate transcription quality for Arabic/Darija and English/French.
-- [ ] Optional spoken responses.
+- [x] Optional spoken responses with language selection.
+- [ ] Verify voice availability and pronunciation quality on the target Mac.
 
 ## Phase 6 — Real workflows and hardening
 - [ ] WhatsApp file-send workflow with recipient/content/attachment confirmation.
