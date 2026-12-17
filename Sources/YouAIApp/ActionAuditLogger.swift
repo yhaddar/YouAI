@@ -38,6 +38,7 @@ final class ActionAuditLogger {
                 withIntermediateDirectories: true,
                 attributes: [.posixPermissions: 0o700]
             )
+            try fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
             if !fileManager.fileExists(atPath: logURL.path) {
                 fileManager.createFile(atPath: logURL.path, contents: nil, attributes: [.posixPermissions: 0o600])
             }
