@@ -178,7 +178,7 @@ final class LocalToolExecutor {
         case "open_file":
             let args = try decode(OpenFileArguments.self, from: action.call.function.arguments)
             guard let root = authorizedFolderURL else { throw LocalToolError.folderNotSelected }
-            let url = URL(fileURLWithPath: args.path).standardizedFileURL
+            let url = URL(fileURLWithPath: args.path).resolvingSymlinksInPath().standardizedFileURL
             guard FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
                 throw LocalToolError.fileOutsideAuthorizedFolder
             }
