@@ -124,8 +124,7 @@ final class ChatViewModel: ObservableObject {
                 "required": .array([.string("file_id")]),
                 "additionalProperties": .bool(false)
             ]
-        ))
-,
+        )),
         ProviderToolDefinition(function: .init(
             name: "inspect_running_app",
             description: "Ask the user to choose a running macOS app and inspect visible accessible control roles and labels. Do not read text-field contents.",
