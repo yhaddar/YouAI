@@ -24,7 +24,7 @@ xcodegen generate
 echo "==> Running Swift package tests"
 swift test
 
-echo "==> Building unsigned Release app"
+echo "==> Building Release app with ad-hoc code signing"
 xcodebuild \
   -project YouAI.xcodeproj \
   -scheme YouAI \
