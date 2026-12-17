@@ -78,6 +78,8 @@ final class ChatViewModel: ObservableObject {
     private var pendingToolIndex = 0
     private var toolCallsExecutedThisTurn = 0
     private let maxToolCallsPerTurn = 10
+    private var activeTask: Task<Void, Never>?
+    private var cancellationRequested = false
 
     private static let tools: [ProviderToolDefinition] = [
         ProviderToolDefinition(function: .init(
@@ -229,11 +231,12 @@ final class ChatViewModel: ObservableObject {
             return
         }
         toolCallsExecutedThisTurn = 0
+        cancellationRequested = false
         if suppliedText == draft { draft = "" }
         messages.append(ChatMessage(role: .user, text: text))
         conversation.append(ProviderMessage(role: "user", content: text))
         mood = .thinking
-        Task { await requestAssistantTurn() }
+        activeTask = Task { await requestAssistantTurn() }
     }
 
     func approvePendingAction() {
@@ -243,18 +246,22 @@ final class ChatViewModel: ObservableObject {
         mood = .working
         isThinking = true
 
-        Task {
+        activeTask = Task {
             do {
                 let result = try await executor.execute(action)
                 conversation.append(ProviderMessage(role: "tool", content: result, toolCallID: action.call.id))
             } catch {
                 conversation.append(ProviderMessage(role: "tool", content: "Action failed: \(error.localizedDescription)", toolCallID: action.call.id))
             }
+            pendingToolIndex += 1
+            if cancellationRequested || Task.isCancelled {
+                finishCancellation()
+                return
+            }
             guard transition(to: .planning) else {
                 isThinking = false
                 return
             }
-            pendingToolIndex += 1
             await continueToolSequence()
         }
     }
@@ -266,10 +273,47 @@ final class ChatViewModel: ObservableObject {
         guard transition(to: .planning) else { return }
         isThinking = true
         pendingToolIndex += 1
-        Task { await continueToolSequence() }
+        activeTask = Task { await continueToolSequence() }
+    }
+
+    func cancelTask() {
+        guard isThinking || pendingAction != nil else { return }
+        cancellationRequested = true
+        activeTask?.cancel()
+        if pendingAction != nil || activeTask == nil {
+            finishCancellation()
+        }
+    }
+
+    private func finishCancellation() {
+        guard agentState != .cancelled else { return }
+        if pendingToolIndex < pendingToolCalls.count {
+            for remainingCall in pendingToolCalls[pendingToolIndex...] {
+                conversation.append(ProviderMessage(
+                    role: "tool",
+                    content: "Cancelled by the user before this action ran.",
+                    toolCallID: remainingCall.id
+                ))
+            }
+        }
+        pendingAction = nil
+        pendingToolCalls = []
+        pendingToolIndex = 0
+        _ = transition(to: .cancelled)
+        messages.append(ChatMessage(
+            role: .assistant,
+            text: "Task stopped. An action already in progress may have completed; check the target app before retrying."
+        ))
+        mood = .idle
+        isThinking = false
+        activeTask = nil
     }
 
     private func requestAssistantTurn() async {
+        if cancellationRequested || Task.isCancelled {
+            finishCancellation()
+            return
+        }
         isThinking = true
         mood = .thinking
         do {
@@ -279,6 +323,10 @@ final class ChatViewModel: ObservableObject {
                 apiKey: SecureCredentialStore.read()
             )
             let response = try await client.send(messages: conversation, settings: settings, tools: Self.tools)
+            if cancellationRequested || Task.isCancelled {
+                finishCancellation()
+                return
+            }
             conversation.append(response)
 
             if let calls = response.toolCalls, !calls.isEmpty {
@@ -297,15 +345,24 @@ final class ChatViewModel: ObservableObject {
             }
             mood = .success
         } catch {
+            if cancellationRequested || Task.isCancelled || (error as? URLError)?.code == .cancelled {
+                finishCancellation()
+                return
+            }
             errorMessage = error.localizedDescription
             messages.append(ChatMessage(role: .error, text: error.localizedDescription))
             _ = transition(to: .failed)
             mood = .error
         }
         isThinking = false
+        activeTask = nil
     }
 
     private func continueToolSequence() async {
+        if cancellationRequested || Task.isCancelled {
+            finishCancellation()
+            return
+        }
         guard pendingToolIndex < pendingToolCalls.count else {
             pendingToolCalls = []
             pendingToolIndex = 0
@@ -348,11 +405,15 @@ final class ChatViewModel: ObservableObject {
                 } catch {
                     conversation.append(ProviderMessage(role: "tool", content: "Read-only tool failed: \(error.localizedDescription)", toolCallID: call.id))
                 }
+                pendingToolIndex += 1
+                if cancellationRequested || Task.isCancelled {
+                    finishCancellation()
+                    return
+                }
                 guard transition(to: .planning) else {
                     isThinking = false
                     return
                 }
-                pendingToolIndex += 1
                 await continueToolSequence()
 
             case .approvalRequired:
@@ -364,6 +425,10 @@ final class ChatViewModel: ObservableObject {
         } catch {
             conversation.append(ProviderMessage(role: "tool", content: "Tool could not be prepared: \(error.localizedDescription)", toolCallID: call.id))
             pendingToolIndex += 1
+            if cancellationRequested || Task.isCancelled {
+                finishCancellation()
+                return
+            }
             await continueToolSequence()
         }
     }
