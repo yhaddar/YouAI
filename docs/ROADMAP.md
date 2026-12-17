@@ -14,7 +14,8 @@
 - [x] Optional launch at login through SMAppService.
 - [x] Animated expressive mascot avatar with mood-dependent animation.
 - [x] Draggable/repositionable floating panel with saved window position.
-- [ ] Final visual polish and dedicated compact mascot-only mode.
+- [x] Dedicated compact mascot-only launcher; chat opens in a separate window.
+- [ ] Final visual polish and target-Mac interaction checks.
 - [ ] Verify floating behavior across Spaces, full-screen apps and display changes on M1.
 
 ## Phase 2 — AI conversation
