@@ -46,3 +46,17 @@ public enum ActionPolicy {
         }
     }
 }
+
+
+public enum SendControlPolicy {
+    private static let indicators = ["send", "envoyer", "submit", "إرسال", "ارسال"]
+
+    /// Generic accessibility clicks must never activate likely message/form submission controls.
+    /// A dedicated workflow must display the exact recipient and payload before enabling send.
+    public static func isSendControlLabel(_ label: String) -> Bool {
+        let normalized = label
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .lowercased()
+        return indicators.contains { normalized.contains($0) }
+    }
+}
