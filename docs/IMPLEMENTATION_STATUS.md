@@ -4,7 +4,8 @@
 
 - SwiftUI/AppKit floating-panel app target, generated with XcodeGen.
 - Menu-bar item with Show YouAI and Quit controls.
-- Mascot states for greeting, thinking, working, approval, success and error.
+- Mascot states for greeting, thinking, working, approval, success, idle and error.
+- Animated expressive mascot avatar with state-dependent glow/pulse, draggable floating panel and saved window position.
 - Text chat with in-memory conversation context.
 - FreeLLMAPI Desktop Chat Completions client using the local desktop endpoint, model `auto`, and Bearer unified-key authentication.
 - API key storage in macOS Keychain; endpoint/model preferences in UserDefaults.
@@ -13,7 +14,8 @@
 - Stop-current-task control cancels provider requests and halts subsequent tools; the UI warns that an action already in progress may have completed.
 - Local actions: launch an installed application and open an HTTP/HTTPS URL.
 - Basic Accessibility inspection of a user-selected running app, returning control roles/labels without reading text-field contents.
-- Approved clicks and exact-text entry into accessible controls; each UI mutation requires its own confirmation.
+- Approved clicks, exact-text entry and allowlisted keyboard shortcuts (`Return`, `Tab`, `Escape`, `Space`, `Command+A`, `Command+V`) in the selected app; each mutation requires its own confirmation.
+- Approved copying of a selected local file reference to the macOS clipboard, with the exact filename and WhatsApp recipient shown in the approval. This does not send the file.
 - Accessibility control metadata is sent to FreeLLMAPI; text-field contents are not read during inspection.
 - User-selected folder access, filename search limited to that folder, and approved opening of search results.
 - Approved extraction from UTF-8 text files (128 KB maximum) and PDFs (20 MB maximum, text extraction only); extracted content is sent to FreeLLMAPI only after explicit confirmation.
@@ -25,6 +27,7 @@
 - Speech recognition explicitly requires on-device support; microphone audio is not sent to Apple or a remote speech service. Unsupported locales are blocked with a user-visible message.
 - Optional spoken assistant responses and selectable Auto/Arabic/French/English speech recognition/output language using installed macOS voices.
 - Visible recording/recognition status and microphone/speech permission descriptions.
+- Permission dashboard showing Accessibility, Microphone, Speech Recognition and Automation status with direct System Settings shortcuts.
 - Optional launch-at-login registration through `SMAppService`.
 
 ## Automated verification
@@ -40,13 +43,13 @@
 - Image/OCR extraction, richer document formats, attachment preparation and secure file transfer.
 - Robust multi-step Accessibility automation, window targeting, keyboard shortcuts and recovery.
 - macOS build/runtime verification of the Accessibility integration and TCC permission flow.
-- Unified permission dashboard and just-in-time flows for remaining capabilities; only the Accessibility status indicator/settings shortcut is implemented.
+- Just-in-time permission request flows and runtime verification of each macOS permission on the target Mac.
 - Targeted Apple Events/Automation integrations.
 - Browser page interaction beyond opening a URL.
-- WhatsApp recipient resolution, attachment preparation, send confirmation and post-send verification.
-- Persistent conversation history, streaming, cancellation and robust retries.
+- End-to-end WhatsApp workflow is not yet verified: confirm recipient matching, paste/attachment behavior, final send approval and post-send confirmation on the target Mac.
+- Persistent conversation history, streaming and robust retries.
 - Verify speech output voice availability and quality on the M1 Mac; validate Moroccan Darija transcription quality.
-- Permission status dashboard and just-in-time permission flows.
+- Full permission-request lifecycle and runtime validation.
 - Duplicate-action prevention, action audit history and task recovery.
 - Code signing, notarization, packaging and installer.
 - Full acceptance test on the user's M1 Mac.
