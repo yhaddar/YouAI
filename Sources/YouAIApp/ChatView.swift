@@ -57,7 +57,7 @@ final class ChatViewModel: ObservableObject {
     private static let tools: [ProviderToolDefinition] = [
         ProviderToolDefinition(function: .init(
             name: "launch_application",
-            description: "Launch an installed macOS application. Always let YouAI request user approval before running this action.",
+            description: "Launch an installed macOS application. User approval is required.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
@@ -72,7 +72,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "open_url",
-            description: "Open a public HTTP or HTTPS URL in the user's default browser. Always let YouAI request user approval before running this action.",
+            description: "Open a public HTTP or HTTPS URL in the user's default browser. User approval is required.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
@@ -82,6 +82,46 @@ final class ChatViewModel: ObservableObject {
                     ])
                 ]),
                 "required": .array([.string("url")]),
+                "additionalProperties": .bool(false)
+            ]
+        )),
+        ProviderToolDefinition(function: .init(
+            name: "select_folder",
+            description: "Ask the user to choose one folder. YouAI may then search filenames inside that folder only. User approval is required.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([:]),
+                "required": .array([]),
+                "additionalProperties": .bool(false)
+            ]
+        )),
+        ProviderToolDefinition(function: .init(
+            name: "search_files",
+            description: "Search filenames inside the folder the user already selected. This read-only search is limited to that folder; do not search the whole Mac.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "query": .object([
+                        "type": .string("string"),
+                        "description": .string("A filename or partial filename to search for.")
+                    ])
+                ]),
+                "required": .array([.string("query")]),
+                "additionalProperties": .bool(false)
+            ]
+        )),
+        ProviderToolDefinition(function: .init(
+            name: "open_file",
+            description: "Open a file returned by search_files from the user-selected folder. User approval is required.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "path": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact path returned by search_files.")
+                    ])
+                ]),
+                "required": .array([.string("path")]),
                 "additionalProperties": .bool(false)
             ]
         ))
@@ -180,13 +220,30 @@ final class ChatViewModel: ObservableObject {
         let call = pendingToolCalls[pendingToolIndex]
         do {
             let action = try executor.prepare(call)
-            guard ActionPolicy.decision(for: action.proposal) == .approvalRequired else {
-                throw LocalToolError.invalidArguments
+            switch ActionPolicy.decision(for: action.proposal) {
+            case .allowed:
+                guard transition(to: .executing) else { return }
+                mood = .working
+                isThinking = true
+                do {
+                    let result = try await executor.execute(action)
+                    conversation.append(ProviderMessage(role: "tool", content: result, toolCallID: call.id))
+                } catch {
+                    conversation.append(ProviderMessage(role: "tool", content: "Read-only tool failed: \(error.localizedDescription)", toolCallID: call.id))
+                }
+                guard transition(to: .planning) else {
+                    isThinking = false
+                    return
+                }
+                pendingToolIndex += 1
+                await continueToolSequence()
+
+            case .approvalRequired:
+                guard transition(to: .awaitingApproval) else { return }
+                pendingAction = action
+                mood = .awaitingApproval
+                isThinking = false
             }
-            guard transition(to: .awaitingApproval) else { return }
-            pendingAction = action
-            mood = .awaitingApproval
-            isThinking = false
         } catch {
             conversation.append(ProviderMessage(role: "tool", content: "Tool could not be prepared: \(error.localizedDescription)", toolCallID: call.id))
             pendingToolIndex += 1
