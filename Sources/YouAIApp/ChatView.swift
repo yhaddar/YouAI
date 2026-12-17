@@ -434,6 +434,9 @@ struct ChatView: View {
         }
         .background(.regularMaterial)
         .sheet(isPresented: $showingSettings) { SettingsView().frame(width: 520, height: 620) }
+        .onChange(of: speakResponses) { _, enabled in
+            if !enabled { speechOutput.stop() }
+        }
         .frame(minWidth: 340, minHeight: 440)
     }
 
