@@ -12,6 +12,7 @@
 - Local actions: launch an installed application and open an HTTP/HTTPS URL.
 - User-selected folder access, filename search limited to that folder, and approved opening of search results.
 - Read-only file search executes only inside a folder explicitly selected by the user; file opening requires a separate approval.
+- Search results send matching filenames and opaque IDs to FreeLLMAPI; absolute paths and file contents remain local.
 - Core risk policy, explicit task state machine and file-scope path validation (including symlink escape rejection).
 - Push-to-talk speech capture; recording begins only after the microphone button is pressed.
 - Visible recording/recognition status and microphone/speech permission descriptions.
