@@ -253,7 +253,7 @@ final class LocalToolExecutor {
 
         case "press_keyboard_shortcut":
             let args = try decode(KeyboardShortcutArguments.self, from: call.function.arguments)
-            let allowedShortcuts = ["return", "tab", "escape", "space", "command+a", "command+v"]
+            let allowedShortcuts = ["tab", "escape", "command+a", "command+v"]
             let reason = args.reason.trimmingCharacters(in: .whitespacesAndNewlines)
             guard allowedShortcuts.contains(args.shortcut), !reason.isEmpty, reason.count <= 500 else {
                 throw LocalToolError.invalidArguments
