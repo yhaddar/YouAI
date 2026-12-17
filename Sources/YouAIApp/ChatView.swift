@@ -390,6 +390,9 @@ final class ChatViewModel: ObservableObject {
 struct ChatView: View {
     @StateObject private var model = ChatViewModel()
     @StateObject private var speech = PushToTalkManager()
+    @StateObject private var speechOutput = SpeechOutputManager()
+    @AppStorage("voice.speakResponses") private var speakResponses = false
+    @AppStorage("voice.language") private var voiceLanguage = "auto"
     @State private var showingSettings = false
 
     var body: some View {
@@ -410,7 +413,14 @@ struct ChatView: View {
                     }.padding()
                 }
                 .onChange(of: model.messages.count) { _, _ in
-                    if let last = model.messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
+                    if let last = model.messages.last {
+                        withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                        if last.role == .user {
+                            speechOutput.stop()
+                        } else if last.role == .assistant && speakResponses {
+                            speechOutput.speak(last.text, language: voiceLanguage)
+                        }
+                    }
                 }
             }
             if let action = model.pendingAction {
@@ -423,7 +433,7 @@ struct ChatView: View {
             composer
         }
         .background(.regularMaterial)
-        .sheet(isPresented: $showingSettings) { SettingsView().frame(width: 520, height: 520) }
+        .sheet(isPresented: $showingSettings) { SettingsView().frame(width: 520, height: 620) }
         .frame(minWidth: 340, minHeight: 440)
     }
 
