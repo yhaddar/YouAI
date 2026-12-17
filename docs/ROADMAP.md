@@ -31,7 +31,8 @@
 - [x] Symlink-aware path policy with tests preventing scope escape.
 - [ ] General tool registry, versioned schemas and execution audit.
 - [ ] File content reading and safe attachment preparation.
-- [ ] Permission status UI and just-in-time macOS permission requests.
+- [x] Accessibility permission status indicator and direct System Settings shortcut.
+- [ ] Unified permission dashboard and just-in-time requests for remaining capabilities.
 
 ## Phase 4 — Desktop automation
 - [x] Basic Accessibility inspection of a user-selected running app.
