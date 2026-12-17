@@ -1,6 +1,11 @@
 import AppKit
 import SwiftUI
 
+private final class FloatingAssistantPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
 @MainActor
 final class MascotPanelController: NSObject {
     private let model = ChatViewModel()
@@ -12,7 +17,7 @@ final class MascotPanelController: NSObject {
             return
         }
 
-        let window = NSPanel(
+        let window = FloatingAssistantPanel(
             contentRect: NSRect(x: 0, y: 0, width: 88, height: 88),
             styleMask: [.borderless],
             backing: .buffered,
