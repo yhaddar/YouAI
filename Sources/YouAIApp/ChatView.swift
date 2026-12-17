@@ -128,6 +128,21 @@ final class ChatViewModel: ObservableObject {
             ]
         )),
         ProviderToolDefinition(function: .init(
+            name: "read_file_text",
+            description: "Read a selected UTF-8 text file or PDF and send its extracted contents to FreeLLMAPI. Use only when the user asks you to read or analyze the contents, not merely to attach the file. Always require user approval.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "file_id": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact opaque file ID returned by search_files.")
+                    ])
+                ]),
+                "required": .array([.string("file_id")]),
+                "additionalProperties": .bool(false)
+            ]
+        )),
+        ProviderToolDefinition(function: .init(
             name: "inspect_running_app",
             description: "Ask the user to choose a running macOS app and inspect visible accessible control roles and labels. Do not read text-field contents.",
             parameters: [
