@@ -119,3 +119,26 @@ final class EndpointTransportPolicyTests: XCTestCase {
         XCTAssertFalse(EndpointTransportPolicy.allows(URL(string: "https://user:secret@api.example.com/v1")!))
     }
 }
+
+
+final class SendControlPolicyTests: XCTestCase {
+    func testBlocksEnglishSendAndSubmitLabels() {
+        XCTAssertTrue(SendControlPolicy.isSendControlLabel("Send"))
+        XCTAssertTrue(SendControlPolicy.isSendControlLabel("Send message"))
+        XCTAssertTrue(SendControlPolicy.isSendControlLabel("Submit"))
+        XCTAssertTrue(SendControlPolicy.isSendControlLabel("Resend"))
+    }
+
+    func testBlocksFrenchAndArabicSendLabels() {
+        XCTAssertTrue(SendControlPolicy.isSendControlLabel("Envoyer"))
+        XCTAssertTrue(SendControlPolicy.isSendControlLabel("Envoyer le message"))
+        XCTAssertTrue(SendControlPolicy.isSendControlLabel("إرسال"))
+        XCTAssertTrue(SendControlPolicy.isSendControlLabel("ارسال"))
+    }
+
+    func testAllowsOrdinaryControls() {
+        XCTAssertFalse(SendControlPolicy.isSendControlLabel("Search"))
+        XCTAssertFalse(SendControlPolicy.isSendControlLabel("Attach file"))
+        XCTAssertFalse(SendControlPolicy.isSendControlLabel("Open settings"))
+    }
+}
