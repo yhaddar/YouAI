@@ -142,7 +142,7 @@ final class MacAccessibilityService {
         )
     }
 
-    func pressKeyboardShortcut(_ shortcut: String) throws -> String {
+    func pressKeyboardShortcut(_ shortcut: String) async throws -> String {
         guard AXIsProcessTrusted() else { throw AccessibilityServiceError.permissionRequired }
         guard let processID = inspectedProcessID,
               let application = NSRunningApplication(processIdentifier: processID),
@@ -178,6 +178,7 @@ final class MacAccessibilityService {
         guard application.activate(options: [.activateIgnoringOtherApps]) else {
             throw AccessibilityServiceError.staleElement
         }
+        try await Task.sleep(nanoseconds: 180_000_000)
         guard let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true),
               let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: false) else {
             throw AccessibilityServiceError.unsupportedElement
