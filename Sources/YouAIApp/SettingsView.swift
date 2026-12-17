@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage("provider.model") private var model = "auto"
     @State private var apiKey = SecureCredentialStore.read()
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var isTestingConnection = false
     @State private var statusMessage: String?
 
     var body: some View {
@@ -16,14 +17,29 @@ struct SettingsView: View {
                 TextField("Model", text: $model).textFieldStyle(.roundedBorder)
                 SecureField("Unified API key", text: $apiKey)
                     .textFieldStyle(.roundedBorder)
-                Button("Save API key to macOS Keychain") {
-                    do {
-                        try SecureCredentialStore.save(apiKey)
-                        statusMessage = apiKey.isEmpty ? "Saved: API key cleared." : "API key saved securely in Keychain."
-                    } catch {
-                        statusMessage = error.localizedDescription
+                HStack {
+                    Button("Save API key to macOS Keychain") {
+                        do {
+                            try SecureCredentialStore.save(apiKey.trimmingCharacters(in: .whitespacesAndNewlines))
+                            apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+                            statusMessage = apiKey.isEmpty ? "Saved: API key cleared." : "API key saved securely in Keychain."
+                        } catch {
+                            statusMessage = error.localizedDescription
+                        }
                     }
+                    Button {
+                        Task { await testConnection() }
+                    } label: {
+                        if isTestingConnection {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Text("Test connection")
+                        }
+                    }
+                    .disabled(isTestingConnection)
                 }
+                Text("Test connection sends a short prompt to the configured provider. The key is not displayed.") 
+                    .font(.caption).foregroundStyle(.secondary)
                 Text("Default endpoint: http://127.0.0.1:31415/v1/chat/completions · Model: auto")
                     .font(.caption).foregroundStyle(.secondary)
                 Text("Use the unified key from FreeLLMAPI Desktop. YouAI sends it as an Authorization: Bearer header and stores it in Keychain, never in UserDefaults or source code.")
@@ -49,5 +65,28 @@ struct SettingsView: View {
             }
         }
         .padding(20)
+    }
+
+    @MainActor
+    private func testConnection() async {
+        isTestingConnection = true
+        defer { isTestingConnection = false }
+        do {
+            let response = try await FreeLLMAPIClient().send(
+                messages: [ProviderMessage(role: "user", content: "Reply with exactly: YouAI connection OK")],
+                settings: ProviderSettings(
+                    endpoint: endpoint,
+                    model: model,
+                    apiKey: apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+                ),
+                tools: []
+            )
+            guard let content = response.content, !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw ProviderError.emptyResponse
+            }
+            statusMessage = "Connection successful. A model response was received."
+        } catch {
+            statusMessage = "Connection failed: \(error.localizedDescription)"
+        }
     }
 }
