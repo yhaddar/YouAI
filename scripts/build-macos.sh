@@ -31,7 +31,8 @@ xcodebuild \
   -configuration Release \
   -destination 'platform=macOS' \
   -derivedDataPath "$DERIVED_DATA" \
-  CODE_SIGNING_ALLOWED=NO \
+  CODE_SIGNING_ALLOWED=YES \
+  CODE_SIGN_IDENTITY=- \
   build
 
 if [[ ! -d "$APP_SOURCE" ]]; then
@@ -42,6 +43,10 @@ fi
 mkdir -p "$ROOT_DIR/dist"
 ditto "$APP_SOURCE" "$APP_DEST"
 
+echo "==> Verifying app signature"
+codesign --force --deep --sign - --identifier com.yhaddar.YouAI "$APP_DEST"
+codesign --verify --deep --strict --verbose=2 "$APP_DEST"
+
 echo
 echo "Build complete: $APP_DEST"
-echo "This app is unsigned and intended for local testing. Signing/notarization is a separate release step."
+echo "The app is ad-hoc signed for local testing. A Developer ID signature is required for stable distribution and notarization."
