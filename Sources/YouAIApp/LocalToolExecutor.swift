@@ -353,7 +353,7 @@ final class LocalToolExecutor {
             for directory in directories {
                 guard let urls = try? FileManager.default.contentsOfDirectory(
                     at: directory,
-                    includingPropertiesForKeys: [.isApplicationKey],
+                    includingPropertiesForKeys: nil,
                     options: [.skipsHiddenFiles]
                 ) else { continue }
                 for url in urls where url.pathExtension.lowercased() == "app" {
