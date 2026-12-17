@@ -39,7 +39,8 @@ For a request to send a PDF:
 - Keep logs minimal and redact secrets and sensitive content.
 - Provide controls to clear locally stored conversation/task history.
 - Never upload local files to the AI provider unless the user requested an operation that requires their contents; disclose the transfer before sending sensitive content.
-- Filename search sends only matching filenames and opaque IDs to FreeLLMAPI; keep absolute local paths and file contents out of tool results.
+- Filename search sends only matching filenames and opaque IDs to FreeLLMAPI; keep absolute local paths and file contents out of search results.
+- Reading text/PDF contents requires a separate approval that warns the extracted content will be sent to FreeLLMAPI; enforce file-size limits.
 
 ## Threats to test
 
