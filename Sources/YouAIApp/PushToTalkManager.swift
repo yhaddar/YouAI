@@ -62,6 +62,10 @@ final class PushToTalkManager: ObservableObject {
                 finishWithoutRecording(message: "Speech recognition for \(localeIdentifier) is unavailable on this Mac. Choose another language in Settings.")
                 return
             }
+            guard speechRecognizer.supportsOnDeviceRecognition else {
+                finishWithoutRecording(message: "On-device speech recognition for \(localeIdentifier) is unavailable. Choose another language; YouAI will not send microphone audio to Apple.")
+                return
+            }
             do {
                 try beginRecognition(using: speechRecognizer)
             } catch {
@@ -73,6 +77,7 @@ final class PushToTalkManager: ObservableObject {
 
     private func beginRecognition(using recognizer: SFSpeechRecognizer) throws {
         let request = SFSpeechAudioBufferRecognitionRequest()
+        request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = true
         recognitionRequest = request
 
