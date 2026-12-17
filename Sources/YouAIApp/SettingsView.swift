@@ -4,6 +4,7 @@ import ApplicationServices
 import AppKit
 import AVFoundation
 import Speech
+import Security
 
 struct SettingsView: View {
     var onClose: () -> Void = {}
@@ -86,9 +87,14 @@ struct SettingsView: View {
             }
             Section("Permissions") {
                 permissionRow("Accessibility", status: accessibilityTrusted ? "Enabled" : "Not enabled")
+                Button("Request Accessibility Permission") {
+                    requestAccessibilityPermission()
+                }
                 Button("Open Accessibility Settings") {
                     openPrivacySettings("Privacy_Accessibility")
                 }
+                Text("After enabling YouAI, return here. The status refreshes when YouAI becomes active. macOS does not let apps grant this permission to themselves.")
+                    .font(.caption).foregroundStyle(.secondary)
 
                 permissionRow("Microphone", status: microphoneStatusText)
                 Button("Open Microphone Settings") {
@@ -100,12 +106,11 @@ struct SettingsView: View {
                     openPrivacySettings("Privacy_SpeechRecognition")
                 }
 
-                permissionRow("Automation", status: "Requested only when needed")
-                Button("Open Automation Settings") {
-                    openPrivacySettings("Privacy_Automation")
-                }
+                permissionRow("App control (Accessibility API)", status: accessibilityTrusted ? "Available" : "Needs approval")
+                Text("WhatsApp UI inspection uses Accessibility. It does not require the separate Automation permission unless a future feature controls apps through Apple Events.")
+                    .font(.caption).foregroundStyle(.secondary)
 
-                Text("Microphone and Speech Recognition are requested only when you press Push to Talk. Automation permission is requested by macOS when a supported app-control integration needs it. File access is granted per folder through the native picker.")
+                Text("Microphone and Speech Recognition are requested only when you press Push to Talk. File access is granted per folder through the native picker. Full Disk Access is not required for the current features and is intentionally not requested.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Conversation history") {
@@ -181,6 +186,14 @@ struct SettingsView: View {
         accessibilityTrusted = AXIsProcessTrusted()
         microphoneStatus = AVCaptureDevice.authorizationStatus(for: .audio)
         speechStatus = SFSpeechRecognizer.authorizationStatus()
+    }
+
+    private func requestAccessibilityPermission() {
+        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+        accessibilityTrusted = AXIsProcessTrustedWithOptions(options)
+        if !accessibilityTrusted {
+            openPrivacySettings("Privacy_Accessibility")
+        }
     }
 
     private func openPrivacySettings(_ pane: String) {
