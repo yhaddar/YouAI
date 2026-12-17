@@ -110,12 +110,11 @@ final class LocalToolExecutor {
             return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Search filenames in the folder you selected")
 
         case "inspect_running_app":
-            let needsPermissionApproval = !accessibility.isTrusted()
             let proposal = ActionProposal(
                 toolID: call.function.name,
                 summary: "Inspect accessible controls in an app you choose",
                 risk: .readOnly,
-                requiresExplicitApproval: needsPermissionApproval
+                requiresExplicitApproval: true
             )
             return PendingLocalAction(
                 id: call.id,
