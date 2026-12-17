@@ -1,4 +1,5 @@
 import AppKit
+import PDFKit
 import Foundation
 import YouAICore
 
@@ -47,6 +48,9 @@ final class LocalToolExecutor {
         let query: String
     }
     private struct OpenFileArguments: Decodable {
+        let file_id: String
+    }
+    private struct ReadFileTextArguments: Decodable {
         let file_id: String
     }
     private struct ElementIDArguments: Decodable {
@@ -139,6 +143,29 @@ final class LocalToolExecutor {
                 call: call,
                 proposal: proposal,
                 summary: "Enter this exact text in the “\(details.label)” field in \(details.applicationName):\n\(args.text)"
+            )
+
+        case "read_file_text":
+            let args = try decode(ReadFileTextArguments.self, from: call.function.arguments)
+            guard let root = authorizedFolderURL else { throw LocalToolError.folderNotSelected }
+            guard let url = selectedFiles[args.file_id],
+                  FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
+                throw LocalToolError.fileNotFound
+            }
+            let ext = url.pathExtension.lowercased()
+            guard ["txt", "md", "csv", "json", "log", "yaml", "yml", "xml", "pdf"].contains(ext) else {
+                throw LocalToolError.invalidArguments
+            }
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Read file contents and send them to FreeLLMAPI",
+                risk: .externalSideEffect
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "Read “\(url.lastPathComponent)” and send its extracted text to FreeLLMAPI so it can answer your request. This may disclose private document content."
             )
 
         case "open_file":
@@ -243,6 +270,36 @@ final class LocalToolExecutor {
         case "set_accessibility_text":
             let args = try decode(SetAccessibilityTextArguments.self, from: action.call.function.arguments)
             return try accessibility.setText(args.text, for: args.element_id)
+
+        case "read_file_text":
+            let args = try decode(ReadFileTextArguments.self, from: action.call.function.arguments)
+            guard let root = authorizedFolderURL,
+                  let selectedURL = selectedFiles[args.file_id] else {
+                throw LocalToolError.fileNotFound
+            }
+            let url = selectedURL.resolvingSymlinksInPath().standardizedFileURL
+            guard FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
+                throw LocalToolError.fileOutsideAuthorizedFolder
+            }
+            let ext = url.pathExtension.lowercased()
+            if ext == "pdf" {
+                let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+                let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
+                guard size <= 20 * 1_024 * 1_024 else { throw LocalToolError.invalidArguments }
+                guard let document = PDFDocument(url: url),
+                      let extracted = document.string,
+                      !extracted.isEmpty else {
+                    throw LocalToolError.invalidArguments
+                }
+                return "Extracted PDF text from \(url.lastPathComponent) (truncated to 100,000 characters):\n\(String(extracted.prefix(100_000)))"
+            }
+
+            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+            let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
+            guard size <= 128 * 1_024 else { throw LocalToolError.invalidArguments }
+            let data = try Data(contentsOf: url, options: [.mappedIfSafe])
+            guard let text = String(data: data, encoding: .utf8) else { throw LocalToolError.invalidArguments }
+            return "Read text file \(url.lastPathComponent) (truncated to 100,000 characters):\n\(String(text.prefix(100_000)))"
 
         case "open_file":
             let args = try decode(OpenFileArguments.self, from: action.call.function.arguments)
