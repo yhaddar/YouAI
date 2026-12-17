@@ -116,12 +116,12 @@ final class ChatViewModel: ObservableObject {
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
-                    "path": .object([
+                    "file_id": .object([
                         "type": .string("string"),
-                        "description": .string("The exact path returned by search_files.")
+                        "description": .string("The exact opaque file ID returned by search_files.")
                     ])
                 ]),
-                "required": .array([.string("path")]),
+                "required": .array([.string("file_id")]),
                 "additionalProperties": .bool(false)
             ]
         ))
