@@ -34,7 +34,9 @@
 - [ ] Permission status UI and just-in-time macOS permission requests.
 
 ## Phase 4 — Desktop automation
-- [ ] Accessibility-based UI inspection and interaction.
+- [x] Basic Accessibility inspection of a user-selected running app.
+- [x] Approved click and text-entry actions for accessible controls.
+- [ ] Robust multi-step Accessibility automation, window targeting and recovery.
 - [ ] Targeted Automation/Apple Events integrations.
 - [ ] Browser and common app workflows.
 - [ ] Robust waits, timeouts, retries and cancellation.
