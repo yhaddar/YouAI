@@ -14,6 +14,7 @@ enum YouAITheme {
 
 struct MascotAvatar: View {
     let mood: MascotMood
+    var iconSize: CGFloat = 58
 
     private var isAnimating: Bool {
         switch mood {
@@ -31,7 +32,7 @@ struct MascotAvatar: View {
                 .resizable()
                 .renderingMode(.original)
                 .scaledToFit()
-                .frame(width: 58, height: 58)
+                .frame(width: iconSize, height: iconSize)
                 .scaleEffect(pulse)
         }
         .accessibilityLabel("AI assistant, \(mood.title)")
