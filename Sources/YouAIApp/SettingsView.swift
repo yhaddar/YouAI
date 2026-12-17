@@ -2,6 +2,8 @@ import SwiftUI
 import ServiceManagement
 import ApplicationServices
 import AppKit
+import AVFoundation
+import Speech
 
 struct SettingsView: View {
     @AppStorage("provider.endpoint") private var endpoint = "http://127.0.0.1:31415/v1/chat/completions"
@@ -12,6 +14,8 @@ struct SettingsView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var isTestingConnection = false
     @State private var accessibilityTrusted = AXIsProcessTrusted()
+    @State private var microphoneStatus = AVCaptureDevice.authorizationStatus(for: .audio)
+    @State private var speechStatus = SFSpeechRecognizer.authorizationStatus()
     @State private var statusMessage: String?
 
     var body: some View {
@@ -64,18 +68,27 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Permissions") {
-                HStack {
-                    Text("Accessibility")
-                    Spacer()
-                    Text(accessibilityTrusted ? "Enabled" : "Not enabled")
-                        .foregroundStyle(accessibilityTrusted ? Color.green : Color.secondary)
-                }
+                permissionRow("Accessibility", status: accessibilityTrusted ? "Enabled" : "Not enabled")
                 Button("Open Accessibility Settings") {
-                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                        NSWorkspace.shared.open(url)
-                    }
+                    openPrivacySettings("Privacy_Accessibility")
                 }
-                Text("Required only for inspecting and controlling other apps. YouAI asks before each click or text-entry action.")
+
+                permissionRow("Microphone", status: microphoneStatusText)
+                Button("Open Microphone Settings") {
+                    openPrivacySettings("Privacy_Microphone")
+                }
+
+                permissionRow("Speech Recognition", status: speechStatusText)
+                Button("Open Speech Recognition Settings") {
+                    openPrivacySettings("Privacy_SpeechRecognition")
+                }
+
+                permissionRow("Automation", status: "Requested only when needed")
+                Button("Open Automation Settings") {
+                    openPrivacySettings("Privacy_Automation")
+                }
+
+                Text("Microphone and Speech Recognition are requested only when you press Push to Talk. Automation permission is requested by macOS when a supported app-control integration needs it. File access is granted per folder through the native picker.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("macOS") {
@@ -98,10 +111,49 @@ struct SettingsView: View {
             }
         }
         .padding(20)
-        .onAppear { accessibilityTrusted = AXIsProcessTrusted() }
+        .onAppear { refreshPermissionStatus() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            accessibilityTrusted = AXIsProcessTrusted()
+            refreshPermissionStatus()
         }
+    }
+
+    private var microphoneStatusText: String {
+        switch microphoneStatus {
+        case .authorized: return "Allowed"
+        case .denied: return "Denied"
+        case .restricted: return "Restricted"
+        case .notDetermined: return "Not requested"
+        @unknown default: return "Unknown"
+        }
+    }
+
+    private var speechStatusText: String {
+        switch speechStatus {
+        case .authorized: return "Allowed"
+        case .denied: return "Denied"
+        case .restricted: return "Restricted"
+        case .notDetermined: return "Not requested"
+        @unknown default: return "Unknown"
+        }
+    }
+
+    private func permissionRow(_ title: String, status: String) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(status).foregroundStyle(.secondary)
+        }
+    }
+
+    private func refreshPermissionStatus() {
+        accessibilityTrusted = AXIsProcessTrusted()
+        microphoneStatus = AVCaptureDevice.authorizationStatus(for: .audio)
+        speechStatus = SFSpeechRecognizer.authorizationStatus()
+    }
+
+    private func openPrivacySettings(_ pane: String) {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\\(pane)") else { return }
+        NSWorkspace.shared.open(url)
     }
 
     @MainActor
