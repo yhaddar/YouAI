@@ -277,7 +277,13 @@ final class ChatViewModel: ObservableObject {
             }
             pendingToolCalls = []
             pendingToolIndex = 0
-            await requestAssistantTurn()
+            messages.append(ChatMessage(
+                role: .assistant,
+                text: "I paused this task after \(maxToolCallsPerTurn) actions to keep it bounded. Tell me to continue if you want me to proceed."
+            ))
+            _ = transition(to: .cancelled)
+            mood = .idle
+            isThinking = false
             return
         }
 
