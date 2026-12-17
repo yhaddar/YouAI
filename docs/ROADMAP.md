@@ -51,7 +51,8 @@
 - [x] Installed-app discovery by name for launch workflows.
 - [x] Running-app listing and user-approved graceful quit requests.
 - [ ] Browser and common app workflows.
-- [x] Small allowlist of approved keyboard shortcuts for the selected app.
+- [x] Small allowlist of approved keyboard shortcuts for the selected app (Tab, Escape, Command+A, Command+V only).
+- [x] Block generic Send/Envoyer/Submit clicks and Return/Space shortcuts until message-specific approval is implemented.
 - [ ] Robust waits, timeouts, retries and window-change recovery.
 - [ ] Prompt-injection boundaries for web pages and documents.
 
@@ -65,8 +66,7 @@
 
 ## Phase 6 — Real workflows and hardening
 - [x] WhatsApp building blocks: installed-app discovery, approved local file-reference clipboard copy and approved allowlisted paste shortcut.
-- [ ] Verify recipient title, attachment preview, exact message, separate final send approval and post-send confirmation on the target Mac.
-- [ ] End-to-end WhatsApp file-send workflow with verified recipient, attachment preview, exact message confirmation and post-send verification.
+- [ ] Dedicated WhatsApp send workflow with verified recipient, attachment preview, exact message confirmation, separate final approval and post-send verification.
 - [x] Duplicate side-effect blocking within a task.
 - [ ] Post-action verification and recovery.
 - [ ] Security, privacy, accessibility and performance review.
