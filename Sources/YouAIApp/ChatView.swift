@@ -521,6 +521,14 @@ struct ChatView: View {
                 Text(model.isThinking ? "Thinking" : model.mood.title).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
+            if model.isThinking || model.pendingAction != nil {
+                Button { model.cancelTask() } label: {
+                    Image(systemName: "stop.circle.fill")
+                        .foregroundStyle(.red)
+                }
+                .buttonStyle(.plain)
+                .help("Stop current task")
+            }
             Button { showingSettings = true } label: { Image(systemName: "gearshape") }
                 .buttonStyle(.plain).help("Settings")
         }
