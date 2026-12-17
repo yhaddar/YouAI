@@ -125,6 +125,51 @@ final class ChatViewModel: ObservableObject {
                 "additionalProperties": .bool(false)
             ]
         ))
+,
+        ProviderToolDefinition(function: .init(
+            name: "inspect_running_app",
+            description: "Ask the user to choose a running macOS app and inspect visible accessible control roles and labels. Do not read text-field contents.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([:]),
+                "required": .array([]),
+                "additionalProperties": .bool(false)
+            ]
+        )),
+        ProviderToolDefinition(function: .init(
+            name: "click_accessibility_element",
+            description: "Click a control from the most recent inspect_running_app result. Always require user approval.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "element_id": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact opaque element ID returned by inspect_running_app.")
+                    ])
+                ]),
+                "required": .array([.string("element_id")]),
+                "additionalProperties": .bool(false)
+            ]
+        )),
+        ProviderToolDefinition(function: .init(
+            name: "set_accessibility_text",
+            description: "Enter exact text into a text field from the most recent inspect_running_app result. Always require user approval.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "element_id": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact opaque element ID returned by inspect_running_app.")
+                    ]),
+                    "text": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact text to enter. The user must see and approve this text before it is entered.")
+                    ])
+                ]),
+                "required": .array([.string("element_id"), .string("text")]),
+                "additionalProperties": .bool(false)
+            ]
+        ))
     ]
 
     func send() { send(text: draft) }
