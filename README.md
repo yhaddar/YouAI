@@ -32,18 +32,19 @@ Install XcodeGen once:
 brew install xcodegen
 ```
 
-Generate the Xcode project and build:
+Build the unsigned Release app bundle and run the portable core tests:
 
 ```sh
-xcodegen generate
-xcodebuild -project YouAI.xcodeproj -scheme YouAI -configuration Debug -destination 'platform=macOS' build
+bash scripts/build-macos.sh
 ```
 
-Run the core unit tests:
+The script runs `xcodegen generate`, `swift test`, and an Xcode Release build, then copies `YouAI.app` into `dist/`. Launch it with:
 
 ```sh
-swift test
+bash scripts/run-macos.sh
 ```
+
+Or use `make build`, `make run`, and `make test`. The local build is unsigned and intended for testing; signing and notarization are separate release steps.
 
 ## FreeLLMAPI Desktop
 
