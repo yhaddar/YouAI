@@ -52,7 +52,7 @@
 - Verify speech output voice availability and quality on the M1 Mac; validate Moroccan Darija transcription quality.
 - Full permission-request lifecycle and runtime validation.
 - Duplicate-action prevention, action audit history and task recovery.
-- Code signing, notarization, packaging and installer.
+- Reproducible local unsigned Release build and launch scripts are available; code signing, notarization, DMG packaging and installer remain.
 - Full acceptance test on the user's M1 Mac.
 
 ## Local verification on the target Mac
