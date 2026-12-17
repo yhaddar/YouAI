@@ -53,6 +53,8 @@ final class ChatViewModel: ObservableObject {
     private var conversation: [ProviderMessage] = []
     private var pendingToolCalls: [ProviderToolCall] = []
     private var pendingToolIndex = 0
+    private var toolCallsExecutedThisTurn = 0
+    private let maxToolCallsPerTurn = 10
 
     private static let tools: [ProviderToolDefinition] = [
         ProviderToolDefinition(function: .init(
@@ -180,6 +182,7 @@ final class ChatViewModel: ObservableObject {
             messages.append(ChatMessage(role: .error, text: errorMessage ?? "YouAI could not start this task."))
             return
         }
+        toolCallsExecutedThisTurn = 0
         if suppliedText == draft { draft = "" }
         messages.append(ChatMessage(role: .user, text: text))
         conversation.append(ProviderMessage(role: "user", content: text))
@@ -264,7 +267,22 @@ final class ChatViewModel: ObservableObject {
             return
         }
 
+        if toolCallsExecutedThisTurn >= maxToolCallsPerTurn {
+            for remainingCall in pendingToolCalls[pendingToolIndex...] {
+                conversation.append(ProviderMessage(
+                    role: "tool",
+                    content: "Tool not executed: YouAI reached the per-turn action limit. Ask the user before starting another task.",
+                    toolCallID: remainingCall.id
+                ))
+            }
+            pendingToolCalls = []
+            pendingToolIndex = 0
+            await requestAssistantTurn()
+            return
+        }
+
         let call = pendingToolCalls[pendingToolIndex]
+        toolCallsExecutedThisTurn += 1
         do {
             let action = try executor.prepare(call)
             switch ActionPolicy.decision(for: action.proposal) {
