@@ -3,7 +3,7 @@
 Your personal native macOS AI desktop assistant for Apple Silicon.
 
 YouAI combines:
-- **AI brain:** FreeLLMAPI Desktop local Responses API.
+- **AI brain:** FreeLLMAPI Desktop through its OpenAI-compatible Chat Completions API.
 - **Local execution:** native macOS capabilities with explicit permission boundaries.
 - **Interface:** persistent floating mascot and chat panel.
 - **Interaction:** text chat and push-to-talk voice input.
@@ -14,7 +14,7 @@ YouAI combines:
 2. Least privilege: request macOS permissions only when a feature needs them.
 3. Human approval: sending messages/files, deleting data, publishing, purchases, and other external or destructive actions require confirmation.
 4. Transparent operation: show the current task, planned actions, permission state, and result.
-5. No hidden listening: microphone capture will start only after the user presses the push-to-talk control.
+5. No hidden listening: microphone capture starts only after the user presses the push-to-talk control.
 
 ## Requirements
 
@@ -46,17 +46,19 @@ swift test
 
 ## FreeLLMAPI Desktop
 
-Start FreeLLMAPI Desktop on the same Mac. YouAI defaults to the existing local provider configuration:
+Start FreeLLMAPI Desktop on the same Mac. YouAI uses the OpenAI-compatible Chat Completions endpoint:
 
-- Endpoint: `http://127.0.0.1:31415/v1/responses`
+- Endpoint: `http://127.0.0.1:31415/v1/chat/completions`
 - Model: `auto`
-- Protocol: OpenAI-compatible Responses API
-- Standard OpenAI Authorization header: not sent (the existing provider configuration uses `requires_openai_auth=false`).
+- Authentication: unified key from FreeLLMAPI Desktop, sent as `Authorization: Bearer <key>`
+- API key storage: macOS Keychain
 
-You can change the endpoint and model in YouAI Settings. The provider's exact response/tool-calling compatibility still needs live integration testing.
+YouAI Settings lets you change the endpoint/model and save or clear the key. Do not put API keys in source control. The official FreeLLMAPI API reference documents Chat Completions and Bearer authentication: https://github.com/emmgmm/FreeLLMAPI/blob/main/docs/en/api/01-rest-api.md
 
-## Development status
+## Current capability boundary
+
+The current agent can request approval to launch an installed macOS application or open an HTTP/HTTPS URL. The file, Accessibility, browser-interaction and WhatsApp workflows are not yet implemented. The provider integration is coded against Chat Completions, but still needs a live test against the user's running FreeLLMAPI Desktop instance, including function/tool-call compatibility.
 
 See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), and [docs/SECURITY.md](docs/SECURITY.md).
 
-Do not place API keys in source control. Do not mark macOS runtime behavior verified until it has been tested on the target Mac.
+Do not mark macOS runtime behavior verified until it has been tested on the target Mac.
