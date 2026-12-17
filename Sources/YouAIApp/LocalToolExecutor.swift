@@ -157,7 +157,7 @@ final class LocalToolExecutor {
             }
             authorizedFolderURL = selectedURL.resolvingSymlinksInPath().standardizedFileURL
             selectedFiles.removeAll()
-            return "Folder access granted for this YouAI session: \(selectedURL.lastPathComponent). YouAI can search filenames inside this folder only."
+            return "Folder access granted for this YouAI session. YouAI can search filenames inside this folder only."
 
         case "search_files":
             let args = try decode(SearchFilesArguments.self, from: action.call.function.arguments)
