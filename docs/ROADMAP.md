@@ -24,7 +24,7 @@
 - [x] In-memory conversation context and basic function/tool-call decoding.
 - [ ] Live verify endpoint, authentication, model routing and tool-calling compatibility.
 - [ ] Streaming responses, cancellation, retry and timeout recovery.
-- [ ] Conversation history and user-controlled local data clearing.
+- [x] Opt-in encrypted local conversation history with Keychain-held AES-GCM key and user-controlled clear action.
 
 ## Phase 3 — Safe local agent
 - [x] Core tool risk policy and explicit task lifecycle state machine.
