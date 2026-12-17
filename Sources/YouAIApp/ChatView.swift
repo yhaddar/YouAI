@@ -515,7 +515,7 @@ final class ChatViewModel: ObservableObject {
 }
 
 struct ChatView: View {
-    @StateObject private var model = ChatViewModel()
+    @ObservedObject var model: ChatViewModel
     @StateObject private var speech = PushToTalkManager()
     @StateObject private var speechOutput = SpeechOutputManager()
     @AppStorage("voice.speakResponses") private var speakResponses = false
