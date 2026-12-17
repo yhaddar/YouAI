@@ -63,7 +63,10 @@ final class ChatViewModel: ObservableObject {
             - Do not read file contents merely to attach or open a file. Read text/PDF content only when the user asks you to read or analyze it; the app will require explicit approval before sending extracted content to FreeLLMAPI.
             - Use only the folder the user explicitly selected for file search. Never attempt whole-disk search or infer absolute paths.
             - Inspect a running app only after the user has requested an app task. Choose the target app with the native picker. Use only IDs from the latest inspection.
-            - Every click and text-entry action requires fresh user approval. Include a clear intended-effect reason with each click, and show the exact text and destination/purpose for every text entry. For message sending, the approval must identify the recipient, attachment and message content. Never claim a click, message, upload or other action succeeded unless the tool confirms it.
+            - Every click, text-entry action, keyboard shortcut and clipboard file-reference action requires fresh user approval. Include a clear intended-effect reason with each click/shortcut, and show the exact text and destination/purpose for every text entry.
+            - For WhatsApp, identify the exact recipient before preparing an attachment or message. Copying a file reference to the clipboard is not sending it. Pasting and clicking Send are separate actions and require separate approvals. Before the final Send click, the approval must identify the recipient, exact attachment filename and exact message content. Never claim a file or message was sent unless the app provides clear confirmation; a posted keystroke alone is not confirmation.
+            - Use only the explicit keyboard shortcut allowlist. Never invent arbitrary key codes or use Return to send a message without a separate, explicit approval that names recipient and exact message content.
+            - Never claim a click, message, upload or other action succeeded unless the tool confirms it.
             - Do not attempt to bypass, weaken or work around the app's approval policy or macOS permissions.
             - If an action is rejected, do not retry it unless the user explicitly asks again.
             - If a requested capability is unavailable, say so clearly and offer the nearest safe next step.
@@ -216,6 +219,47 @@ final class ChatViewModel: ObservableObject {
                     ])
                 ]),
                 "required": .array([.string("element_id"), .string("text"), .string("reason")]),
+                "additionalProperties": .bool(false)
+            ]
+        )),
+        ProviderToolDefinition(function: .init(
+            name: "copy_file_to_clipboard",
+            description: "After approval, copy a file reference from the user-selected folder to the macOS clipboard so it can be pasted as an attachment in WhatsApp. This does not send or upload the file. Always identify the exact WhatsApp recipient and require approval.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "file_id": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact opaque file ID returned by search_files.")
+                    ]),
+                    "recipient": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact WhatsApp chat recipient whose conversation is currently being prepared.")
+                    ])
+                ]),
+                "required": .array([.string("file_id"), .string("recipient")]),
+                "additionalProperties": .bool(false)
+            ]
+        )),
+        ProviderToolDefinition(function: .init(
+            name: "press_keyboard_shortcut",
+            description: "After approval, send one allowlisted keyboard shortcut to the app selected in the latest Accessibility inspection. Allowed values: return, tab, escape, space, command+a, command+v. Explain the exact intended effect. Never use Return to send a WhatsApp message unless the approval explicitly identifies the recipient and exact message.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "shortcut": .object([
+                        "type": .string("string"),
+                        "enum": .array([
+                            .string("return"), .string("tab"), .string("escape"),
+                            .string("space"), .string("command+a"), .string("command+v")
+                        ])
+                    ]),
+                    "reason": .object([
+                        "type": .string("string"),
+                        "description": .string("Describe exactly what this keystroke will do in the selected app.")
+                    ])
+                ]),
+                "required": .array([.string("shortcut"), .string("reason")]),
                 "additionalProperties": .bool(false)
             ]
         ))
