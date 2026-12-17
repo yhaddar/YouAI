@@ -53,7 +53,7 @@ Start FreeLLMAPI Desktop on the same Mac. YouAI uses the OpenAI-compatible Chat 
 - Authentication: unified key from FreeLLMAPI Desktop, sent as `Authorization: Bearer <key>`
 - API key storage: macOS Keychain
 
-YouAI Settings lets you change the endpoint/model and save or clear the key. Do not put API keys in source control. The official FreeLLMAPI API reference documents Chat Completions and Bearer authentication: https://github.com/emmgmm/FreeLLMAPI/blob/main/docs/en/api/01-rest-api.md
+YouAI Settings lets you change the endpoint/model, save or clear the key, and test the live connection. Do not put API keys in source control. The official FreeLLMAPI API reference documents Chat Completions and Bearer authentication: https://github.com/emmgmm/FreeLLMAPI/blob/main/docs/en/api/01-rest-api.md
 
 ## Current capability boundary
 
