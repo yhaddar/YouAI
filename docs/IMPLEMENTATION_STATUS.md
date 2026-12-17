@@ -22,7 +22,7 @@
 
 ## Automated verification
 
-- 15 core unit tests pass using Swift 6.2.1 on Linux, covering approval policy, task-state transitions and file-scope boundaries.
+- 19 core unit tests pass using Swift 6.2.1 on Linux, covering approval policy, task-state transitions, file-scope boundaries and endpoint transport security.
 - GitHub Actions is configured to run Swift package build/tests, generate the Xcode project, and build/test the macOS app on a macOS runner.
 - The latest GitHub Actions attempt was cancelled before producing build/test results; macOS CI is not green yet.
 - No live FreeLLMAPI call or macOS runtime behavior has been verified on the user's M1 Mac.
