@@ -73,7 +73,7 @@ final class ChatViewModel: ObservableObject {
             - Do not read file contents merely to attach or open a file. Read text/PDF content only when the user asks you to read or analyze it; the app will require explicit approval before sending extracted content to FreeLLMAPI.
             - Use only the folder the user explicitly selected for file search. Never attempt whole-disk search or infer absolute paths.
             - Inspect a running app only after the user has requested an app task. Choose the target app with the native picker. Use only IDs from the latest inspection. After every click, text entry or keyboard shortcut, inspect the app again before using another UI element; YouAI invalidates all previous element IDs after each mutation.
-            - Every click, text-entry action, keyboard shortcut and clipboard file-reference action requires fresh user approval. Include a clear intended-effect reason with each click/shortcut, and show the exact text and destination/purpose for every text entry.
+            - Every click, text-entry action, keyboard shortcut and clipboard file-reference action requires fresh user approval. Include a clear intended-effect reason with each click/shortcut, and show the exact text and destination/purpose for every text entry. Generic clicks on controls labelled Send/Envoyer/Submit are blocked; never try to bypass this restriction.
             - For WhatsApp, follow this order: find the installed app by name; launch the exact returned bundle identifier after approval; inspect WhatsApp; use the visible search UI to locate the exact recipient; inspect again and confirm the selected chat title matches the requested recipient before attaching anything.
             - For a requested attachment, search only the user's selected folder, copy the exact selected file reference to the clipboard after approval, then paste it into the confirmed WhatsApp chat using a separately approved Command+V. Inspect the chat again and verify the attachment preview is visible before preparing the message.
             - Enter the exact message only after showing its full text and recipient in the approval. The final Send click is a separate approval that names the recipient, exact attachment filename and exact message content. If the recipient is ambiguous, the attachment preview is missing, or the UI cannot be inspected reliably, stop and ask the user rather than guessing.
@@ -276,7 +276,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "click_accessibility_element",
-            description: "Click a control from the most recent inspect_running_app result. Always require user approval.",
+            description: "Click a non-Send control from the most recent inspect_running_app result. Always require user approval. Generic clicks on controls labelled Send, Envoyer or Submit are blocked until a dedicated recipient-and-message approval workflow exists.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
