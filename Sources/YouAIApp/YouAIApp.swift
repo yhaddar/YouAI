@@ -33,9 +33,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: "YouAI")
         let menu = NSMenu()
 
-        let show = NSMenuItem(title: "Show YouAI", action: #selector(showPanel), keyEquivalent: "")
-        show.target = self
-        menu.addItem(show)
+        let showChat = NSMenuItem(title: "Open YouAI Chat", action: #selector(showPanel), keyEquivalent: "")
+        showChat.target = self
+        menu.addItem(showChat)
+
+        let showMascot = NSMenuItem(title: "Show Mascot", action: #selector(showMascot), keyEquivalent: "")
+        showMascot.target = self
+        menu.addItem(showMascot)
         menu.addItem(.separator())
 
         let quit = NSMenuItem(title: "Quit YouAI", action: #selector(quit), keyEquivalent: "q")
@@ -48,6 +52,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func showPanel() {
         panelController?.show()
+    }
+
+    @objc private func showMascot() {
+        panelController?.showMascot()
     }
 
     @objc private func quit() {
