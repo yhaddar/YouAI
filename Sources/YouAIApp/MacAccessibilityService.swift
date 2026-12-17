@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import Darwin
 import Foundation
 
 enum AccessibilityServiceError: LocalizedError {
@@ -67,7 +68,7 @@ final class MacAccessibilityService {
         let alert = NSAlert()
         alert.messageText = "Choose an application to inspect"
         alert.informativeText = "YouAI reads visible control labels and roles only. Text-field contents are not read."
-        let picker = NSPopUpButton(frame: .zero, pullsDown: false)
+        let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 320, height: 26), pullsDown: false)
         for application in applications.prefix(30) {
             picker.addItem(withTitle: application.localizedName ?? application.bundleIdentifier ?? "Unknown app")
             picker.lastItem?.representedObject = application
@@ -131,10 +132,12 @@ final class MacAccessibilityService {
         }
         let title = stringAttribute(element, kAXTitleAttribute as CFString)
             ?? stringAttribute(element, kAXDescriptionAttribute as CFString)
+            ?? stringAttribute(element, kAXIdentifierAttribute as CFString)
+        guard let title, !title.isEmpty else { throw AccessibilityServiceError.unsupportedElement }
         return ElementDetails(
             applicationName: application.localizedName ?? "the selected app",
             role: role,
-            label: String((title ?? role).prefix(100))
+            label: String(title.prefix(100))
         )
     }
 
@@ -153,7 +156,7 @@ final class MacAccessibilityService {
         guard let element = elements.removeValue(forKey: elementID) else {
             throw AccessibilityServiceError.staleElement
         }
-        let status = AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, text as CFTypeRef)
+        let status = AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, text as CFString)
         guard status == .success else { throw AccessibilityServiceError.actionFailed(status) }
         return "Entered text in the \(details.label) field in \(details.applicationName)."
     }
