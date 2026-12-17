@@ -116,6 +116,12 @@ final class ChatViewModel: ObservableObject {
         pendingAction = nil
         pendingToolCalls = []
         pendingToolIndex = 0
+        toolCallsExecutedThisTurn = 0
+        cancellationRequested = false
+        activeTask = nil
+        draft = ""
+        errorMessage = nil
+        agentState = .idle
         isThinking = false
         mood = .greeting
     }
