@@ -109,6 +109,10 @@ final class ChatViewModel: ObservableObject {
         try? ConversationStore.shared.save(messages: messages, conversation: conversation)
     }
 
+    func saveConversationIfEnabled() {
+        persistConversation()
+    }
+
     func clearConversation() {
         ConversationStore.shared.clear()
         messages = [ChatMessage(role: .assistant, text: "Salam! أنا YouAI. كتب ليا شنو بغيتي ندير.")]
@@ -596,6 +600,7 @@ struct ChatView: View {
     @StateObject private var speechOutput = SpeechOutputManager()
     @AppStorage("voice.speakResponses") private var speakResponses = false
     @AppStorage("voice.language") private var voiceLanguage = "auto"
+    @AppStorage("privacy.saveConversationHistory") private var saveConversationHistory = false
     @State private var showingSettings = false
     @State private var showingClearConfirmation = false
 
@@ -652,6 +657,9 @@ struct ChatView: View {
         }
         .onChange(of: speakResponses) { _, enabled in
             if !enabled { speechOutput.stop() }
+        }
+        .onChange(of: saveConversationHistory) { _, enabled in
+            if enabled { model.saveConversationIfEnabled() }
         }
         .onDisappear { speechOutput.stop() }
         .frame(minWidth: 340, minHeight: 440)
