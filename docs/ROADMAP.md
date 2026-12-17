@@ -8,25 +8,28 @@
 
 ## Phase 1 — Native macOS shell
 - [x] SwiftUI/AppKit floating mascot panel.
-- [x] Mascot greeting, thinking, success and error expressions.
+- [x] Mascot task-state expressions.
 - [x] Chat panel and in-memory task conversation.
+- [x] Menu-bar controls.
 - [x] Optional launch at login through SMAppService.
-- [ ] Final visual polish, menu-bar controls and idle/sleep behavior.
+- [ ] Final visual polish, draggable/repositionable mascot and idle/sleep behavior.
 - [ ] Verify floating behavior across Spaces, full-screen apps and display changes on M1.
 
 ## Phase 2 — AI conversation
-- [x] Local FreeLLMAPI Responses API client and configurable endpoint/model.
-- [x] In-memory conversation context.
-- [ ] Live verify FreeLLMAPI endpoint, model routing and response parsing.
-- [ ] Streaming responses, cancellation and retry/error handling.
-- [ ] Verify structured tool-calling support before enabling model-directed execution.
+- [x] FreeLLMAPI Desktop Chat Completions client and configurable endpoint/model.
+- [x] Keychain storage for the unified API key.
+- [x] In-memory conversation context and basic function/tool-call decoding.
+- [ ] Live verify endpoint, authentication, model routing and tool-calling compatibility.
+- [ ] Streaming responses, cancellation, retry and timeout recovery.
+- [ ] Conversation history and user-controlled local data clearing.
 
 ## Phase 3 — Safe local agent
 - [x] Core tool risk policy and approval requirement rules.
 - [x] Explicit task lifecycle state machine and unit tests.
-- [ ] Tool registry, schemas and local execution.
-- [ ] Approval UI and immutable per-action approval records.
-- [ ] App launching and user-authorized file discovery/opening.
+- [x] Approval UI wired to app-launch and URL-open tools.
+- [x] Local execution for launching installed apps and opening HTTP/HTTPS URLs.
+- [ ] General tool registry, versioned schemas and execution audit.
+- [ ] File discovery/opening with user-selected scope.
 - [ ] Permission status UI and just-in-time macOS permission requests.
 
 ## Phase 4 — Desktop automation
@@ -34,6 +37,7 @@
 - [ ] Targeted Automation/Apple Events integrations.
 - [ ] Browser and common app workflows.
 - [ ] Robust waits, timeouts, retries and cancellation.
+- [ ] Prompt-injection boundaries for web pages and documents.
 
 ## Phase 5 — Voice
 - [x] Push-to-talk capture only; no always-listening mode.
