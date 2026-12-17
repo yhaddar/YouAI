@@ -123,7 +123,7 @@ final class ChatViewModel: ObservableObject {
 
     func clearConversation() {
         ConversationStore.shared.clear()
-        messages = [ChatMessage(role: .assistant, text: "Salam! أنا YouAI. كتب ليا شنو بغيتي ندير.")]
+        messages = [ChatMessage(role: .assistant, text: "Hello! I’m YouAI. What would you like me to do?")]
         conversation = Array(conversation.prefix(1))
         pendingAction = nil
         pendingToolCalls = []
