@@ -59,12 +59,12 @@ struct SettingsView: View {
             }
             Section("Voice") {
                 Toggle("Speak assistant responses", isOn: $speakResponses)
-                Picker("Speech language (input & output)", selection: $voiceLanguage) {
-                    Text("Arabic").tag("ar")
-                    Text("French").tag("fr")
-                    Text("English").tag("en")
+                HStack {
+                    Text("Speech language (input & output)")
+                    Spacer()
+                    Text("English").foregroundStyle(.secondary)
                 }
-                Text("English is the default for push-to-talk recognition and spoken replies. You can change this setting to Arabic or French if needed. If a language lacks on-device recognition support, YouAI will not send microphone audio over the network.")
+                Text("Push-to-Talk recognition and spoken replies are set to English.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Permissions") {
