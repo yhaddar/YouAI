@@ -2,10 +2,14 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class MascotPanelController {
+final class MascotPanelController: NSObject, NSWindowDelegate {
     private let model = ChatViewModel()
     private var mascotPanel: NSPanel?
     private var chatPanel: NSPanel?
+
+    override init() {
+        super.init()
+    }
 
     func show() {
         showMascot()
@@ -65,6 +69,7 @@ final class MascotPanelController {
             defer: false
         )
         window.title = "YouAI"
+        window.delegate = self
         window.titlebarAppearsTransparent = true
         window.isFloatingPanel = true
         window.level = .floating
@@ -81,5 +86,15 @@ final class MascotPanelController {
         window.orderFrontRegardless()
         chatPanel = window
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let closingWindow = notification.object as? NSWindow else { return }
+        if closingWindow === chatPanel {
+            chatPanel = nil
+        }
+        if closingWindow === mascotPanel {
+            mascotPanel = nil
+        }
     }
 }
