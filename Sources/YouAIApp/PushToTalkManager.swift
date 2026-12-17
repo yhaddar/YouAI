@@ -5,6 +5,8 @@ import SwiftUI
 @MainActor
 final class PushToTalkManager: ObservableObject {
     @Published private(set) var isRecording = false
+    @Published private(set) var isStarting = false
+    @Published private(set) var isProcessing = false
     @Published private(set) var statusMessage: String?
 
     private let audioEngine = AVAudioEngine()
@@ -16,7 +18,11 @@ final class PushToTalkManager: ObservableObject {
     private var onFinalTranscript: ((String) -> Void)?
 
     func toggle(onTranscript: @escaping (String) -> Void) {
-        if isRecording { stop() } else { start(onTranscript: onTranscript) }
+        if isRecording {
+            stop()
+        } else if !isStarting && !isProcessing {
+            start(onTranscript: onTranscript)
+        }
     }
 
     func stop() {
@@ -25,34 +31,34 @@ final class PushToTalkManager: ObservableObject {
         removeAudioTapIfNeeded()
         recognitionRequest?.endAudio()
         isRecording = false
+        isProcessing = true
         statusMessage = "Processing voice input…"
     }
 
     private func start(onTranscript: @escaping (String) -> Void) {
-        guard !isRecording else { return }
-        statusMessage = nil
+        guard !isRecording, !isStarting, !isProcessing else { return }
+        isStarting = true
+        statusMessage = "Requesting microphone and speech permissions…"
         latestTranscript = ""
         onFinalTranscript = onTranscript
-        recognitionTask?.cancel()
-        recognitionTask = nil
 
         Task {
             guard await requestMicrophonePermission() else {
-                statusMessage = "Microphone permission denied. Enable it in System Settings → Privacy & Security → Microphone."
+                finishWithoutRecording(message: "Microphone permission denied. Enable it in System Settings → Privacy & Security → Microphone.")
                 return
             }
             guard await requestSpeechPermission() else {
-                statusMessage = "Speech Recognition permission denied. Enable it in System Settings → Privacy & Security → Speech Recognition."
+                finishWithoutRecording(message: "Speech Recognition permission denied. Enable it in System Settings → Privacy & Security → Speech Recognition.")
                 return
             }
             guard let speechRecognizer, speechRecognizer.isAvailable else {
-                statusMessage = "Speech recognition is currently unavailable on this Mac."
+                finishWithoutRecording(message: "Speech recognition is currently unavailable on this Mac.")
                 return
             }
             do {
                 try beginRecognition(using: speechRecognizer)
             } catch {
-                statusMessage = "Could not start recording: \(error.localizedDescription)"
+                finishWithoutRecording(message: "Could not start recording: \(error.localizedDescription)")
                 tearDownAudio()
             }
         }
@@ -72,6 +78,7 @@ final class PushToTalkManager: ObservableObject {
 
         audioEngine.prepare()
         try audioEngine.start()
+        isStarting = false
         isRecording = true
         statusMessage = "Recording — press the microphone again to finish."
 
@@ -85,6 +92,8 @@ final class PushToTalkManager: ObservableObject {
                 if isFinal || errorText != nil {
                     let finalText = self.latestTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
                     self.tearDownAudio()
+                    self.recognitionTask = nil
+                    self.isProcessing = false
                     self.statusMessage = errorText
                     if !finalText.isEmpty {
                         self.onFinalTranscript?(finalText)
@@ -97,11 +106,20 @@ final class PushToTalkManager: ObservableObject {
         }
     }
 
+    private func finishWithoutRecording(message: String) {
+        isStarting = false
+        isProcessing = false
+        isRecording = false
+        statusMessage = message
+        onFinalTranscript = nil
+    }
+
     private func tearDownAudio() {
         if audioEngine.isRunning { audioEngine.stop() }
         removeAudioTapIfNeeded()
         recognitionRequest = nil
         isRecording = false
+        isStarting = false
     }
 
     private func removeAudioTapIfNeeded() {
