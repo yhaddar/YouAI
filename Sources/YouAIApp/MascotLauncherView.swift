@@ -6,23 +6,22 @@ struct MascotLauncherView: View {
 
     var body: some View {
         Button(action: onOpenChat) {
-            VStack(spacing: 4) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            .stroke(.white.opacity(0.28), lineWidth: 1)
+                    }
                 MascotAvatar(mood: model.mood)
-                    .frame(width: 64, height: 64)
-                Text("YouAI")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .padding(13)
             }
-            .padding(9)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(.white.opacity(0.35), lineWidth: 1)
-            }
-            .shadow(color: .black.opacity(0.16), radius: 12, y: 5)
+            .frame(width: 88, height: 88)
+            .shadow(color: YouAITheme.maroon.opacity(0.30), radius: 18, y: 7)
+            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
         .buttonStyle(.plain)
-        .help("Open YouAI chat")
-        .accessibilityLabel("Open YouAI chat")
+        .help("Open AI assistant")
+        .accessibilityLabel("Open AI assistant")
     }
 }
