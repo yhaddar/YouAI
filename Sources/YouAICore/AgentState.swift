@@ -22,14 +22,16 @@ public enum AgentStateTransitionError: Error, Equatable {
 }
 
 public enum AgentStateMachine {
-    /// Only explicitly listed transitions are accepted. Starting a new task
-    /// from a terminal state is allowed; terminal states cannot resume themselves.
+    /// Only explicitly listed transitions are accepted. A normal assistant
+    /// response can complete directly from planning; tool execution follows
+    /// the approval/execution path. A terminal state may start a new task.
     public static func transition(from current: AgentState, to next: AgentState) throws {
         let allowed: Bool
         switch (current, next) {
         case (.idle, .planning),
              (.planning, .awaitingApproval),
              (.planning, .executing),
+             (.planning, .succeeded),
              (.planning, .failed),
              (.planning, .cancelled),
              (.awaitingApproval, .executing),
