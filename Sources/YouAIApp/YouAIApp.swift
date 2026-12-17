@@ -51,7 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func showPanel() {
-        panelController?.show()
+        panelController?.showChat()
     }
 
     @objc private func showMascot() {
