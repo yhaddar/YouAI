@@ -101,3 +101,21 @@ extension FileScopePolicyTests {
         XCTAssertFalse(FileScopePolicy.isWithinAuthorizedRoot(candidate: escapeLink, root: root))
     }
 }
+
+final class EndpointTransportPolicyTests: XCTestCase {
+    func testAllowsLocalFreeLLMAPIHTTP() {
+        XCTAssertTrue(EndpointTransportPolicy.allows(URL(string: "http://127.0.0.1:31415/v1/chat/completions")!))
+    }
+
+    func testRejectsRemoteHTTP() {
+        XCTAssertFalse(EndpointTransportPolicy.allows(URL(string: "http://api.example.com/v1/chat/completions")!))
+    }
+
+    func testAllowsRemoteHTTPS() {
+        XCTAssertTrue(EndpointTransportPolicy.allows(URL(string: "https://api.example.com/v1/chat/completions")!))
+    }
+
+    func testRejectsCredentialsEmbeddedInURL() {
+        XCTAssertFalse(EndpointTransportPolicy.allows(URL(string: "https://user:secret@api.example.com/v1")!))
+    }
+}
