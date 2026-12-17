@@ -3,10 +3,10 @@
 ## Implemented in the current native-app foundation
 
 - SwiftUI/AppKit floating-panel app target, generated with XcodeGen.
-- Menu-bar item with Show YouAI and Quit controls.
+- Menu-bar item with Open YouAI Chat, Show Mascot and Quit controls.
 - Mascot states for greeting, thinking, working, approval, success, idle and error.
 - Animated expressive mascot avatar with state-dependent glow/pulse in a compact borderless floating launcher; a separate chat window opens on click and can close without hiding the mascot. Both windows are draggable and save their positions.
-- Text chat with in-memory conversation context.
+- Text chat with in-memory conversation context and optional AES-GCM encrypted local persistence.
 - FreeLLMAPI Desktop Chat Completions client using the local desktop endpoint, model `auto`, and Bearer unified-key authentication.
 - API key storage in macOS Keychain; endpoint/model preferences in UserDefaults.
 - Settings includes a live provider connection-test action.
@@ -43,16 +43,16 @@
 
 - Live FreeLLMAPI connection, including function/tool-call compatibility against the user's installed version.
 - Image/OCR extraction, richer document formats, attachment preparation and secure file transfer.
-- Robust multi-step Accessibility automation, window targeting, keyboard shortcuts and recovery.
+- Robust multi-step Accessibility automation, reliable window targeting, waits and recovery; the current keyboard shortcut allowlist is implemented.
 - macOS build/runtime verification of the Accessibility integration and TCC permission flow.
 - Just-in-time permission request flows and runtime verification of each macOS permission on the target Mac.
 - Targeted Apple Events/Automation integrations.
 - Browser page interaction beyond opening a URL.
 - WhatsApp sequence is specified in the agent policy: verify recipient chat title, copy/paste file reference, verify attachment preview, show exact message, require a separate final Send approval, and verify the sent result. This sequence is not yet end-to-end verified on the target Mac.
-- Persistent conversation history, streaming and robust retries.
+- Streaming responses, robust retries and timeout recovery.
 - Verify speech output voice availability and quality on the M1 Mac; validate Moroccan Darija transcription quality.
 - Full permission-request lifecycle and runtime validation.
-- Duplicate-action prevention, action audit history and task recovery.
+- Post-action verification, richer action audit details and task recovery; basic duplicate side-effect blocking and minimal local audit are implemented.
 - Reproducible local unsigned Release build and launch scripts are available; code signing, notarization, DMG packaging and installer remain.
 - Full acceptance test on the user's M1 Mac.
 
