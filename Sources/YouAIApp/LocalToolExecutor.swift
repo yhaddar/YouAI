@@ -236,6 +236,9 @@ final class LocalToolExecutor {
             guard !recipient.isEmpty, recipient.count <= 120, !recipient.contains("\n") else {
                 throw LocalToolError.invalidArguments
             }
+            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+            let fileSize = (attributes[.size] as? NSNumber)?.int64Value ?? 0
+            let formattedSize = ByteCountFormatter.string(fromByteCount: fileSize, countStyle: .file)
             let proposal = ActionProposal(
                 toolID: call.function.name,
                 summary: "Copy a selected file reference to the clipboard",
@@ -245,7 +248,7 @@ final class LocalToolExecutor {
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "Copy “\(url.lastPathComponent)” to the clipboard so it can be attached in the WhatsApp chat with “\(recipient)”. The clipboard will contain a local file reference, not upload the file. Any app you paste into may access that file."
+                summary: "Copy “\(url.lastPathComponent)” (\(formattedSize)) to the clipboard so it can be attached in the WhatsApp chat with “\(recipient)”. The clipboard will contain a local file reference, not upload the file. Any app you paste into may access that file."
             )
 
         case "press_keyboard_shortcut":
