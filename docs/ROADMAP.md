@@ -24,7 +24,8 @@
 - [x] In-memory conversation context and basic function/tool-call decoding.
 - [ ] Live verify endpoint, authentication, model routing and tool-calling compatibility.
 - [x] Task cancellation with a persistent Stop control.
-- [ ] Streaming responses, retry and timeout recovery.
+- [x] Bounded retry for transient network failures and HTTP 429/5xx responses.
+- [ ] Streaming responses and richer timeout/recovery UX.
 - [x] Opt-in encrypted local conversation history with Keychain-held AES-GCM key and user-controlled clear action.
 
 ## Phase 3 — Safe local agent
