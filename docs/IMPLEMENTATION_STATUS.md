@@ -12,7 +12,7 @@
 - Settings includes a live provider connection-test action.
 - Basic function/tool-call request and response parsing.
 - Stop-current-task control cancels provider requests and halts subsequent tools; the UI warns that an action already in progress may have completed.
-- Local actions: discover installed applications by name, launch an installed application and open an HTTP/HTTPS URL.
+- Local actions: list running applications, discover installed applications by name, launch an installed application, request graceful app quit (never force-quit), and open an HTTP/HTTPS URL.
 - Basic Accessibility inspection of a user-selected running app, returning control roles/labels without reading text-field contents.
 - Approved clicks, exact-text entry and allowlisted keyboard shortcuts (`Return`, `Tab`, `Escape`, `Space`, `Command+A`, `Command+V`) in the selected app; each mutation requires its own confirmation.
 - Approved copying of a selected local file reference to the macOS clipboard, with the exact filename and WhatsApp recipient shown in the approval. This does not send the file.
