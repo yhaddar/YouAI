@@ -1,7 +1,7 @@
 import SwiftUI
 import YouAICore
 
-enum MascotMood {
+enum MascotMood: Equatable {
     case greeting, thinking, working, awaitingApproval, success, error, idle
 
     var symbol: String {
