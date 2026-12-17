@@ -687,6 +687,16 @@ struct ChatView: View {
                         }
                     }.padding()
                 }
+                .onAppear {
+                    // Reopening the chat does not change the message count, so
+                    // explicitly restore the view to the newest message.
+                    if let last = model.messages.last {
+                        Task { @MainActor in
+                            await Task.yield()
+                            proxy.scrollTo(last.id, anchor: .bottom)
+                        }
+                    }
+                }
                 .onChange(of: model.messages.count) { _, _ in
                     if let last = model.messages.last {
                         withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
