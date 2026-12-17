@@ -331,14 +331,17 @@ final class ChatViewModel: ObservableObject {
         guard let action = pendingAction else { return }
         pendingAction = nil
         guard transition(to: .executing) else { return }
+        audit.record(tool: action.call.function.name, outcome: "approved")
         mood = .working
         isThinking = true
 
         activeTask = Task {
             do {
                 let result = try await executor.execute(action)
+                audit.record(tool: action.call.function.name, outcome: "completed")
                 conversation.append(ProviderMessage(role: "tool", content: result, toolCallID: action.call.id))
             } catch {
+                audit.record(tool: action.call.function.name, outcome: "failed")
                 conversation.append(ProviderMessage(role: "tool", content: "Action failed: \(error.localizedDescription)", toolCallID: action.call.id))
             }
             pendingToolIndex += 1
@@ -491,8 +494,10 @@ final class ChatViewModel: ObservableObject {
                 isThinking = true
                 do {
                     let result = try await executor.execute(action)
+                    audit.record(tool: call.function.name, outcome: "completed")
                     conversation.append(ProviderMessage(role: "tool", content: result, toolCallID: call.id))
                 } catch {
+                    audit.record(tool: call.function.name, outcome: "failed")
                     conversation.append(ProviderMessage(role: "tool", content: "Read-only tool failed: \(error.localizedDescription)", toolCallID: call.id))
                 }
                 pendingToolIndex += 1
