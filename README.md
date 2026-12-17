@@ -16,6 +16,7 @@ YouAI combines:
 4. Transparent operation: show the current task, planned actions, permission state, and result.
 5. No hidden listening: microphone capture starts only after the user presses the push-to-talk control.
 6. Minimal local audit: action timestamps, tool names and outcomes are stored locally; message text, file contents, recipients and absolute paths are excluded.
+7. Conversation history is off by default; when enabled, it is AES-GCM encrypted with a Keychain-held key and can be cleared from the chat window.
 
 ## Requirements
 
