@@ -43,6 +43,9 @@ enum LocalToolError: LocalizedError {
 
 @MainActor
 final class LocalToolExecutor {
+    private struct FindApplicationsArguments: Decodable {
+        let query: String
+    }
     private struct LaunchApplicationArguments: Decodable {
         let bundle_identifier: String
     }
@@ -80,6 +83,10 @@ final class LocalToolExecutor {
         let name: String
         let isDirectory: Bool
     }
+    private struct ApplicationSearchResult: Encodable {
+        let name: String
+        let bundleIdentifier: String
+    }
 
     private var authorizedFolderURL: URL?
     private var selectedFiles: [String: URL] = [:]
@@ -87,6 +94,17 @@ final class LocalToolExecutor {
 
     func prepare(_ call: ProviderToolCall) throws -> PendingLocalAction {
         switch call.function.name {
+        case "find_installed_applications":
+            let args = try decode(FindApplicationsArguments.self, from: call.function.arguments)
+            let query = args.query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !query.isEmpty, query.count <= 100 else { throw LocalToolError.invalidArguments }
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Find installed apps matching “\\(query)”",
+                risk: .readOnly
+            )
+            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Search common Applications folders for app names matching “\\(query)”. Only app names and bundle identifiers are returned.")
+
         case "launch_application":
             let args = try decode(LaunchApplicationArguments.self, from: call.function.arguments)
             guard args.bundle_identifier.range(of: #"^[A-Za-z0-9.-]+$"#, options: .regularExpression) != nil else {
@@ -261,6 +279,36 @@ final class LocalToolExecutor {
 
     func execute(_ action: PendingLocalAction) async throws -> String {
         switch action.call.function.name {
+        case "find_installed_applications":
+            let args = try decode(FindApplicationsArguments.self, from: action.call.function.arguments)
+            let query = args.query.trimmingCharacters(in: .whitespacesAndNewlines)
+            let directories = [
+                URL(fileURLWithPath: "/Applications", isDirectory: true),
+                URL(fileURLWithPath: "/System/Applications", isDirectory: true),
+                FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications", isDirectory: true)
+            ]
+            var seen = Set<String>()
+            var matches: [ApplicationSearchResult] = []
+            for directory in directories {
+                guard let urls = try? FileManager.default.contentsOfDirectory(
+                    at: directory,
+                    includingPropertiesForKeys: [.isApplicationKey],
+                    options: [.skipsHiddenFiles]
+                ) else { continue }
+                for url in urls where url.pathExtension.lowercased() == "app" {
+                    guard let bundle = Bundle(url: url),
+                          let identifier = bundle.bundleIdentifier else { continue }
+                    let name = url.deletingPathExtension().lastPathComponent
+                    guard name.localizedCaseInsensitiveContains(query) || identifier.localizedCaseInsensitiveContains(query),
+                          seen.insert(identifier).inserted else { continue }
+                    matches.append(ApplicationSearchResult(name: name, bundleIdentifier: identifier))
+                    if matches.count >= 30 { break }
+                }
+                if matches.count >= 30 { break }
+            }
+            let data = try JSONEncoder().encode(matches)
+            return "Matching installed applications (maximum 30): \\(String(data: data, encoding: .utf8) ?? "[]")"
+
         case "launch_application":
             let args = try decode(LaunchApplicationArguments.self, from: action.call.function.arguments)
             guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: args.bundle_identifier) else {
