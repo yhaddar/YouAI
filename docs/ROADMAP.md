@@ -12,7 +12,9 @@
 - [x] Chat panel and in-memory task conversation.
 - [x] Menu-bar controls.
 - [x] Optional launch at login through SMAppService.
-- [ ] Final visual polish, draggable/repositionable mascot and idle/sleep behavior.
+- [x] Animated expressive mascot avatar with mood-dependent animation.
+- [x] Draggable/repositionable floating panel with saved window position.
+- [ ] Final visual polish and dedicated compact mascot-only mode.
 - [ ] Verify floating behavior across Spaces, full-screen apps and display changes on M1.
 
 ## Phase 2 — AI conversation
@@ -34,7 +36,8 @@
 - [x] Approved text and PDF extraction from the user-selected folder with size limits.
 - [ ] Image/OCR extraction, richer document formats and safe attachment preparation.
 - [x] Accessibility permission status indicator and direct System Settings shortcut.
-- [ ] Unified permission dashboard and just-in-time requests for remaining capabilities.
+- [x] Permission status dashboard for Accessibility, Microphone, Speech Recognition and Automation with Settings shortcuts.
+- [ ] Verify all permission prompts and denial/recovery flows on the target Mac.
 
 ## Phase 4 — Desktop automation
 - [x] Basic Accessibility inspection of a user-selected running app.
@@ -42,6 +45,7 @@
 - [ ] Robust multi-step Accessibility automation, window targeting and recovery.
 - [ ] Targeted Automation/Apple Events integrations.
 - [ ] Browser and common app workflows.
+- [x] Small allowlist of approved keyboard shortcuts for the selected app.
 - [ ] Robust waits, timeouts, retries and cancellation.
 - [ ] Prompt-injection boundaries for web pages and documents.
 
@@ -54,7 +58,8 @@
 - [ ] Verify voice availability and pronunciation quality on the target Mac.
 
 ## Phase 6 — Real workflows and hardening
-- [ ] WhatsApp file-send workflow with recipient/content/attachment confirmation.
+- [x] WhatsApp building blocks: approved local file-reference clipboard copy and approved paste shortcut.
+- [ ] End-to-end WhatsApp file-send workflow with verified recipient, attachment preview, exact message confirmation and post-send verification.
 - [ ] Duplicate-action prevention and post-action verification.
 - [ ] Security, privacy, accessibility and performance review.
 - [ ] Package/sign/notarize strategy and installation guide.
