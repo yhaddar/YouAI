@@ -6,12 +6,12 @@ final class MascotPanelController {
     private var panel: NSPanel?
 
     func show() {
-        guard panel == nil else { panel?.orderFrontRegardless(); return }
+        guard panel == nil else { panel?.makeKeyAndOrderFront(nil); return }
         let content = ChatView()
         let hosting = NSHostingView(rootView: content)
         let window = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 380, height: 560),
-            styleMask: [.titled, .closable, .nonactivatingPanel, .fullSizeContentView],
+            styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
