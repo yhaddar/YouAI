@@ -14,7 +14,7 @@
 - Stop-current-task control cancels provider requests and halts subsequent tools; the UI warns that an action already in progress may have completed.
 - Local actions: list running applications, discover installed applications by name, launch an installed application, request graceful app quit (never force-quit), and open an HTTP/HTTPS URL.
 - Basic Accessibility inspection of a user-selected running app, returning control roles/labels without reading text-field contents.
-- Approved clicks, exact-text entry and allowlisted keyboard shortcuts (`Return`, `Tab`, `Escape`, `Space`, `Command+A`, `Command+V`) in the selected app; each mutation requires its own confirmation.
+- Approved non-Send control clicks, exact-text entry and allowlisted keyboard shortcuts (`Tab`, `Escape`, `Command+A`, `Command+V`) in the selected app; each mutation requires its own confirmation. Generic Send/Envoyer/Submit clicks and Return/Space shortcuts are blocked until a recipient- and message-specific send approval flow exists.
 - Approved copying of a selected local file reference to the macOS clipboard, with the exact filename and WhatsApp recipient shown in the approval. This does not send the file.
 - Accessibility control metadata is sent to FreeLLMAPI; text-field contents are not read during inspection.
 - User-selected folder access, filename search limited to that folder, and approved opening of search results.
@@ -34,7 +34,8 @@
 
 ## Automated verification
 
-- 19 core unit tests pass using Swift 6.2.1 on Linux, covering approval policy, task-state transitions, file-scope boundaries and endpoint transport security.
+- 19 existing core unit tests passed earlier using Swift 6.2.1 on Linux, covering approval policy, task-state transitions, file-scope boundaries and endpoint transport security.
+- The new send-control policy's 3 focused tests passed in an isolated Swift 6.2.1/Linux package. The complete repository suite has not yet been rerun with these latest changes.
 - GitHub Actions is configured to run Swift package build/tests, generate the Xcode project, and build/test the macOS app on a macOS runner.
 - The latest GitHub Actions attempt was cancelled before producing build/test results; macOS CI is not green yet.
 - No live FreeLLMAPI call or macOS runtime behavior has been verified on the user's M1 Mac.
@@ -48,7 +49,7 @@
 - Just-in-time permission request flows and runtime verification of each macOS permission on the target Mac.
 - Targeted Apple Events/Automation integrations.
 - Browser page interaction beyond opening a URL.
-- WhatsApp sequence is specified in the agent policy: verify recipient chat title, copy/paste file reference, verify attachment preview, show exact message, require a separate final Send approval, and verify the sent result. This sequence is not yet end-to-end verified on the target Mac.
+- WhatsApp preparation sequence is specified in the agent policy, but generic Send controls are intentionally blocked. A dedicated workflow must verify the recipient chat title, attachment preview and exact message before enabling a separate final Send approval and post-send verification. This is not yet implemented or end-to-end verified on the target Mac.
 - Streaming responses, robust retries and timeout recovery.
 - Verify speech output voice availability and quality on the M1 Mac; validate Moroccan Darija transcription quality.
 - Full permission-request lifecycle and runtime validation.
