@@ -374,21 +374,22 @@ struct ChatView: View {
             Button {
                 speech.toggle { transcript in model.send(text: transcript) }
             } label: {
-                Image(systemName: speech.isRecording ? "stop.circle.fill" : "mic.circle")
+                Image(systemName: speech.isRecording ? "stop.circle.fill" : (speech.isStarting || speech.isProcessing ? "hourglass.circle" : "mic.circle"))
                     .font(.system(size: 27))
                     .foregroundStyle(speech.isRecording ? Color.red : Color.secondary)
             }
             .buttonStyle(.plain)
-            .disabled(model.pendingAction != nil || model.isThinking)
+             .disabled(model.pendingAction != nil || model.isThinking || speech.isStarting || speech.isProcessing)
             .help(speech.isRecording ? "Stop recording" : "Push to Talk")
             TextField("كتب رسالة لـ YouAI...", text: $model.draft, axis: .vertical)
-                .textFieldStyle(.plain).lineLimit(1...4)
+                 .textFieldStyle(.plain).lineLimit(1...4)
+                .disabled(model.pendingAction != nil || model.isThinking || speech.isStarting || speech.isProcessing)
                 .onSubmit { model.send() }
             Button(action: model.send) {
                 Image(systemName: "arrow.up.circle.fill").font(.system(size: 28))
             }
             .buttonStyle(.plain)
-            .disabled(model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isThinking)
+             .disabled(model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isThinking || speech.isStarting || speech.isProcessing || model.pendingAction != nil)
         }
         .padding(12)
         .background(.ultraThinMaterial)
