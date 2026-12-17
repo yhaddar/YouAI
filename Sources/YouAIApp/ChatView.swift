@@ -50,6 +50,7 @@ final class ChatViewModel: ObservableObject {
 
     private let client = FreeLLMAPIClient()
     private let executor = LocalToolExecutor()
+    private let audit = ActionAuditLogger.shared
     private var conversation: [ProviderMessage] = [
         ProviderMessage(
             role: "system",
@@ -356,6 +357,7 @@ final class ChatViewModel: ObservableObject {
     func rejectPendingAction() {
         guard let action = pendingAction else { return }
         pendingAction = nil
+        audit.record(tool: action.call.function.name, outcome: "rejected")
         conversation.append(ProviderMessage(role: "tool", content: "The user rejected this action. Do not retry it unless the user explicitly asks again.", toolCallID: action.call.id))
         guard transition(to: .planning) else { return }
         isThinking = true
@@ -366,6 +368,7 @@ final class ChatViewModel: ObservableObject {
     func cancelTask() {
         guard isThinking || pendingAction != nil else { return }
         cancellationRequested = true
+        audit.record(tool: pendingAction?.call.function.name ?? "task", outcome: "cancelled")
         activeTask?.cancel()
         if pendingAction != nil || activeTask == nil {
             finishCancellation()
