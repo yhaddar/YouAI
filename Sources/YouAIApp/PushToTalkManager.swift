@@ -41,20 +41,22 @@ final class PushToTalkManager: ObservableObject {
         latestTranscript = ""
         onFinalTranscript = onTranscript
 
-        let localeIdentifier: String
+        let candidateLocales: [String]
         switch language {
-        case "ar": localeIdentifier = "ar"
-        case "fr": localeIdentifier = "fr-FR"
-        case "en": localeIdentifier = "en-US"
-        default: localeIdentifier = Locale.current.identifier
+        case "ar": candidateLocales = ["ar-MA", "ar"]
+        case "fr": candidateLocales = ["fr-FR", "fr"]
+        case "en": candidateLocales = ["en-US", "en"]
+        default:
+            let current = Locale.current.identifier
+            candidateLocales = current.lowercased().hasPrefix("ar")
+                ? [current, "ar-MA", "ar"]
+                : [current]
         }
-        guard let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: localeIdentifier)),
-              speechRecognizer.isAvailable else {
-            finishWithoutRecording(message: "Speech recognition for \(localeIdentifier) is unavailable on this Mac. Choose another language in Settings.")
-            return
-        }
-        guard speechRecognizer.supportsOnDeviceRecognition else {
-            finishWithoutRecording(message: "On-device speech recognition for \(localeIdentifier) is unavailable. Choose another language; YouAI will not send microphone audio to Apple.")
+        let speechRecognizer = candidateLocales
+            .compactMap { SFSpeechRecognizer(locale: Locale(identifier: $0)) }
+            .first { $0.isAvailable && $0.supportsOnDeviceRecognition }
+        guard let speechRecognizer else {
+            finishWithoutRecording(message: "No on-device speech recognition voice is available for the selected language on this Mac. YouAI will not send microphone audio to Apple.")
             return
         }
 
