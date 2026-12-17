@@ -67,7 +67,8 @@
 - [ ] End-to-end WhatsApp file-send workflow with verified recipient, attachment preview, exact message confirmation and post-send verification.
 - [ ] Duplicate-action prevention and post-action verification.
 - [ ] Security, privacy, accessibility and performance review.
-- [ ] Package/sign/notarize strategy and installation guide.
+- [x] Reproducible unsigned macOS Release build and launch scripts.
+- [ ] Package/sign/notarize strategy, DMG/installer and installation guide.
 - [ ] Full acceptance test on the user's M1 Mac.
 
 ## Definition of done
