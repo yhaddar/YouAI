@@ -6,10 +6,26 @@ private final class FloatingAssistantPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+extension Notification.Name {
+    static let youAIExpandAssistant = Notification.Name("YouAI.ExpandAssistant")
+    static let youAICollapseAssistant = Notification.Name("YouAI.CollapseAssistant")
+}
+
 @MainActor
 final class MascotPanelController: NSObject {
     private let model = ChatViewModel()
     private var assistantPanel: NSPanel?
+
+    func showChat() {
+        show()
+        assistantPanel?.makeKeyAndOrderFront(nil)
+        NotificationCenter.default.post(name: .youAIExpandAssistant, object: nil)
+    }
+
+    func showMascot() {
+        show()
+        NotificationCenter.default.post(name: .youAICollapseAssistant, object: nil)
+    }
 
     func show() {
         guard assistantPanel == nil else {
