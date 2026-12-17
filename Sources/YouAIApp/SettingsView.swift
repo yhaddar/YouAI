@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage("provider.model") private var model = "auto"
     @AppStorage("voice.speakResponses") private var speakResponses = false
     @AppStorage("voice.language") private var voiceLanguage = "auto"
+    @AppStorage("privacy.saveConversationHistory") private var saveConversationHistory = false
     @State private var apiKey = SecureCredentialStore.read()
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var isTestingConnection = false
@@ -89,6 +90,13 @@ struct SettingsView: View {
                 }
 
                 Text("Microphone and Speech Recognition are requested only when you press Push to Talk. Automation permission is requested by macOS when a supported app-control integration needs it. File access is granted per folder through the native picker.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Conversation history") {
+                Toggle("Save encrypted chat history on this Mac", isOn: $saveConversationHistory)
+                Text("When enabled, chat messages and provider tool context are encrypted with AES-GCM. The encryption key is stored in macOS Keychain and the local history file uses restricted permissions. If you approve reading a document, its extracted text may be included in this encrypted history.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Text("Turning this off stops future saves but does not erase existing history. Use the trash button in the chat header to clear the current conversation and its saved history.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Activity & Privacy") {
