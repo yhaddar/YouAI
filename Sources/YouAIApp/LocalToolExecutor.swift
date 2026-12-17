@@ -21,6 +21,7 @@ enum LocalToolError: LocalizedError {
     case invalidBundleIdentifier
     case applicationNotFound(String)
     case applicationCouldNotQuit(String)
+    case sendActionRequiresDedicatedFlow
     case invalidURL
     case folderNotSelected
     case userCancelled
@@ -33,6 +34,8 @@ enum LocalToolError: LocalizedError {
         case .invalidArguments: return "The model supplied invalid tool arguments."
         case .invalidBundleIdentifier: return "The application bundle identifier is invalid."
         case let .applicationNotFound(id): return "No installed application was found for \(id)."
+        case let .applicationCouldNotQuit(name): return "Could not request a graceful quit from \(name)."
+        case .sendActionRequiresDedicatedFlow: return "This appears to be a Send/Submit control. YouAI blocks generic clicks on send controls until a dedicated approval can display and verify the exact recipient and message."
         case .invalidURL: return "Only valid HTTP and HTTPS URLs can be opened."
         case .folderNotSelected: return "Select a folder before searching its files."
         case .userCancelled: return "The folder selection was cancelled."
@@ -195,6 +198,13 @@ final class LocalToolExecutor {
             let reason = args.reason.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !reason.isEmpty, reason.count <= 500 else { throw LocalToolError.invalidArguments }
             let details = try accessibility.details(for: args.element_id)
+            let normalizedLabel = details.label
+                .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+                .lowercased()
+            let sendIndicators = ["send", "envoyer", "submit", "إرسال", "ارسال"]
+            guard !sendIndicators.contains(where: { normalizedLabel.contains($0) }) else {
+                throw LocalToolError.sendActionRequiresDedicatedFlow
+            }
             let proposal = ActionProposal(toolID: call.function.name, summary: "Click a control in \(details.applicationName)", risk: .localMutation)
             return PendingLocalAction(
                 id: call.id,
