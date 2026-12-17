@@ -29,11 +29,22 @@ final class ActionPolicyTests: XCTestCase {
 }
 
 final class AgentStateMachineTests: XCTestCase {
+    func testNormalChatResponseCanCompleteFromPlanning() throws {
+        XCTAssertNoThrow(try AgentStateMachine.transition(from: .idle, to: .planning))
+        XCTAssertNoThrow(try AgentStateMachine.transition(from: .planning, to: .succeeded))
+    }
+
     func testNormalApprovalExecutionLifecycle() throws {
         XCTAssertNoThrow(try AgentStateMachine.transition(from: .idle, to: .planning))
         XCTAssertNoThrow(try AgentStateMachine.transition(from: .planning, to: .awaitingApproval))
         XCTAssertNoThrow(try AgentStateMachine.transition(from: .awaitingApproval, to: .executing))
-        XCTAssertNoThrow(try AgentStateMachine.transition(from: .executing, to: .succeeded))
+        XCTAssertNoThrow(try AgentStateMachine.transition(from: .executing, to: .planning))
+        XCTAssertNoThrow(try AgentStateMachine.transition(from: .planning, to: .succeeded))
+    }
+
+    func testPlanningCanFailOrBeCancelled() {
+        XCTAssertNoThrow(try AgentStateMachine.transition(from: .planning, to: .failed))
+        XCTAssertNoThrow(try AgentStateMachine.transition(from: .planning, to: .cancelled))
     }
 
     func testTerminalStateCanOnlyStartANewTask() {
@@ -41,8 +52,9 @@ final class AgentStateMachineTests: XCTestCase {
         XCTAssertThrowsError(try AgentStateMachine.transition(from: .succeeded, to: .executing))
     }
 
-    func testCannotExecuteWithoutPlanningOrApproval() {
+    func testCannotSkipPlanningOrApproval() {
         XCTAssertThrowsError(try AgentStateMachine.transition(from: .idle, to: .executing))
+        XCTAssertThrowsError(try AgentStateMachine.transition(from: .idle, to: .succeeded))
         XCTAssertThrowsError(try AgentStateMachine.transition(from: .awaitingApproval, to: .succeeded))
     }
 }
