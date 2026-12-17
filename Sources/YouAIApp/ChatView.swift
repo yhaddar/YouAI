@@ -95,7 +95,7 @@ final class ChatViewModel: ObservableObject {
         if suppliedText == draft { draft = "" }
         messages.append(ChatMessage(role: .user, text: text))
         conversation.append(ProviderMessage(role: "user", content: text))
-        transition(to: .planning)
+        guard transition(to: .planning) else { return }
         mood = .thinking
         Task { await requestAssistantTurn() }
     }
@@ -103,7 +103,7 @@ final class ChatViewModel: ObservableObject {
     func approvePendingAction() {
         guard let action = pendingAction else { return }
         pendingAction = nil
-        transition(to: .executing)
+        guard transition(to: .executing) else { return }
         mood = .working
         isThinking = true
 
@@ -114,7 +114,10 @@ final class ChatViewModel: ObservableObject {
             } catch {
                 conversation.append(ProviderMessage(role: "tool", content: "Action failed: \(error.localizedDescription)", toolCallID: action.call.id))
             }
-            transition(to: .planning)
+            guard transition(to: .planning) else {
+                isThinking = false
+                return
+            }
             pendingToolIndex += 1
             await continueToolSequence()
         }
@@ -124,7 +127,8 @@ final class ChatViewModel: ObservableObject {
         guard let action = pendingAction else { return }
         pendingAction = nil
         conversation.append(ProviderMessage(role: "tool", content: "The user rejected this action. Do not retry it unless the user explicitly asks again.", toolCallID: action.call.id))
-        transition(to: .planning)
+        guard transition(to: .planning) else { return }
+        isThinking = true
         pendingToolIndex += 1
         Task { await continueToolSequence() }
     }
@@ -152,12 +156,14 @@ final class ChatViewModel: ObservableObject {
             let answer = response.content?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard !answer.isEmpty else { throw ProviderError.emptyResponse }
             messages.append(ChatMessage(role: .assistant, text: answer))
-            transition(to: .succeeded)
+            guard transition(to: .succeeded) else {
+                throw AgentStateTransitionError.invalidTransition(from: agentState, to: .succeeded)
+            }
             mood = .success
         } catch {
             errorMessage = error.localizedDescription
             messages.append(ChatMessage(role: .error, text: error.localizedDescription))
-            transition(to: .failed)
+            _ = transition(to: .failed)
             mood = .error
         }
         isThinking = false
@@ -177,8 +183,8 @@ final class ChatViewModel: ObservableObject {
             guard ActionPolicy.decision(for: action.proposal) == .approvalRequired else {
                 throw LocalToolError.invalidArguments
             }
+            guard transition(to: .awaitingApproval) else { return }
             pendingAction = action
-            transition(to: .awaitingApproval)
             mood = .awaitingApproval
             isThinking = false
         } catch {
@@ -188,13 +194,21 @@ final class ChatViewModel: ObservableObject {
         }
     }
 
-    private func transition(to next: AgentState) {
+    @discardableResult
+    private func transition(to next: AgentState) -> Bool {
         do {
             try AgentStateMachine.transition(from: agentState, to: next)
             agentState = next
+            return true
         } catch {
-            agentState = .failed
             errorMessage = "Internal task-state error: \(error.localizedDescription)"
+            agentState = .failed
+            pendingAction = nil
+            pendingToolCalls = []
+            pendingToolIndex = 0
+            isThinking = false
+            mood = .error
+            return false
         }
     }
 }
