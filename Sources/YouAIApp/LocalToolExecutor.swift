@@ -49,6 +49,13 @@ final class LocalToolExecutor {
     private struct OpenFileArguments: Decodable {
         let file_id: String
     }
+    private struct ElementIDArguments: Decodable {
+        let element_id: String
+    }
+    private struct SetAccessibilityTextArguments: Decodable {
+        let element_id: String
+        let text: String
+    }
     private struct SearchResult: Encodable {
         let id: String
         let name: String
@@ -57,6 +64,7 @@ final class LocalToolExecutor {
 
     private var authorizedFolderURL: URL?
     private var selectedFiles: [String: URL] = [:]
+    private let accessibility = MacAccessibilityService()
 
     func prepare(_ call: ProviderToolCall) throws -> PendingLocalAction {
         switch call.function.name {
@@ -94,6 +102,44 @@ final class LocalToolExecutor {
             guard authorizedFolderURL != nil else { throw LocalToolError.folderNotSelected }
             let proposal = ActionProposal(toolID: call.function.name, summary: "Search filenames in your selected folder", risk: .readOnly)
             return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Search filenames in the folder you selected")
+
+        case "inspect_running_app":
+            let needsPermissionApproval = !accessibility.isTrusted()
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Inspect accessible controls in an app you choose",
+                risk: .readOnly,
+                requiresExplicitApproval: needsPermissionApproval
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "Choose a running app and inspect its visible control labels and roles. This UI metadata is sent to FreeLLMAPI; text-field contents are not read."
+            )
+
+        case "click_accessibility_element":
+            let args = try decode(ElementIDArguments.self, from: call.function.arguments)
+            let details = try accessibility.details(for: args.element_id)
+            let proposal = ActionProposal(toolID: call.function.name, summary: "Click a control in \(details.applicationName)", risk: .localMutation)
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "Click “\(details.label)” (\(details.role)) in \(details.applicationName)"
+            )
+
+        case "set_accessibility_text":
+            let args = try decode(SetAccessibilityTextArguments.self, from: call.function.arguments)
+            guard !args.text.isEmpty, args.text.count <= 4_000 else { throw LocalToolError.invalidArguments }
+            let details = try accessibility.details(for: args.element_id, requireTextField: true)
+            let proposal = ActionProposal(toolID: call.function.name, summary: "Enter text in \(details.applicationName)", risk: .localMutation)
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "Enter this exact text in the “\(details.label)” field in \(details.applicationName):\n\(args.text)"
+            )
 
         case "open_file":
             let args = try decode(OpenFileArguments.self, from: call.function.arguments)
@@ -186,6 +232,17 @@ final class LocalToolExecutor {
             let data = try JSONEncoder().encode(matches)
             let json = String(data: data, encoding: .utf8) ?? "[]"
             return "Searched up to \(inspected) items. Matching files/folders (maximum 25): \(json)"
+
+        case "inspect_running_app":
+            return try accessibility.inspectSelectedApplication()
+
+        case "click_accessibility_element":
+            let args = try decode(ElementIDArguments.self, from: action.call.function.arguments)
+            return try accessibility.press(args.element_id)
+
+        case "set_accessibility_text":
+            let args = try decode(SetAccessibilityTextArguments.self, from: action.call.function.arguments)
+            return try accessibility.setText(args.text, for: args.element_id)
 
         case "open_file":
             let args = try decode(OpenFileArguments.self, from: action.call.function.arguments)
