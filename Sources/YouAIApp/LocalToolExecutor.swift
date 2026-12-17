@@ -198,11 +198,7 @@ final class LocalToolExecutor {
             let reason = args.reason.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !reason.isEmpty, reason.count <= 500 else { throw LocalToolError.invalidArguments }
             let details = try accessibility.details(for: args.element_id)
-            let normalizedLabel = details.label
-                .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
-                .lowercased()
-            let sendIndicators = ["send", "envoyer", "submit", "إرسال", "ارسال"]
-            guard !sendIndicators.contains(where: { normalizedLabel.contains($0) }) else {
+            guard !SendControlPolicy.isSendControlLabel(details.label) else {
                 throw LocalToolError.sendActionRequiresDedicatedFlow
             }
             let proposal = ActionProposal(toolID: call.function.name, summary: "Click a control in \(details.applicationName)", risk: .localMutation)
