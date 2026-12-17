@@ -6,7 +6,7 @@ YouAI combines:
 - **AI brain:** FreeLLMAPI Desktop through its OpenAI-compatible Chat Completions API.
 - **Local execution:** native macOS capabilities with explicit permission boundaries.
 - **Interface:** persistent floating mascot and chat panel.
-- **Interaction:** text chat and push-to-talk voice input.
+- **Interaction:** text chat, push-to-talk voice input and optional spoken assistant replies.
 
 ## Product principles
 
