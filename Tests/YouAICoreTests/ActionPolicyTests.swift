@@ -83,3 +83,21 @@ final class FileScopePolicyTests: XCTestCase {
         XCTAssertFalse(FileScopePolicy.isWithinAuthorizedRoot(candidate: parent, root: root))
     }
 }
+
+extension FileScopePolicyTests {
+    func testRejectsSymlinkThatEscapesAuthorizedFolder() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let root = base.appendingPathComponent("allowed", isDirectory: true)
+        let outside = base.appendingPathComponent("private", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+
+        let secret = outside.appendingPathComponent("secret.pdf")
+        try Data("private".utf8).write(to: secret)
+        let escapeLink = root.appendingPathComponent("shortcut.pdf")
+        try FileManager.default.createSymbolicLink(at: escapeLink, withDestinationURL: secret)
+
+        XCTAssertFalse(FileScopePolicy.isWithinAuthorizedRoot(candidate: escapeLink, root: root))
+    }
+}
