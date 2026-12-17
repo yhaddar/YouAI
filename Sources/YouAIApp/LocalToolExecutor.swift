@@ -58,6 +58,14 @@ final class LocalToolExecutor {
     private struct ReadFileTextArguments: Decodable {
         let file_id: String
     }
+    private struct CopyFileToClipboardArguments: Decodable {
+        let file_id: String
+        let recipient: String
+    }
+    private struct KeyboardShortcutArguments: Decodable {
+        let shortcut: String
+        let reason: String
+    }
     private struct ElementIDArguments: Decodable {
         let element_id: String
         let reason: String
@@ -154,6 +162,55 @@ final class LocalToolExecutor {
                 call: call,
                 proposal: proposal,
                 summary: "Enter this exact text in the “\(details.label)” field in \(details.applicationName). Purpose: \(reason)\nText:\n\(args.text)"
+            )
+
+        case "copy_file_to_clipboard":
+            let args = try decode(CopyFileToClipboardArguments.self, from: call.function.arguments)
+            guard let root = authorizedFolderURL,
+                  let selectedURL = selectedFiles[args.file_id] else {
+                throw LocalToolError.fileNotFound
+            }
+            let url = selectedURL.resolvingSymlinksInPath().standardizedFileURL
+            guard FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
+                throw LocalToolError.fileOutsideAuthorizedFolder
+            }
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+                throw LocalToolError.fileNotFound
+            }
+            let recipient = args.recipient.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !recipient.isEmpty, recipient.count <= 120, !recipient.contains("\\n") else {
+                throw LocalToolError.invalidArguments
+            }
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Copy a selected file reference to the clipboard",
+                risk: .localMutation
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "Copy “\\(url.lastPathComponent)” to the clipboard so it can be attached in the WhatsApp chat with “\\(recipient)”. The clipboard will contain a local file reference, not upload the file. Any app you paste into may access that file."
+            )
+
+        case "press_keyboard_shortcut":
+            let args = try decode(KeyboardShortcutArguments.self, from: call.function.arguments)
+            let allowedShortcuts = ["return", "tab", "escape", "space", "command+a", "command+v"]
+            let reason = args.reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard allowedShortcuts.contains(args.shortcut), !reason.isEmpty, reason.count <= 500 else {
+                throw LocalToolError.invalidArguments
+            }
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Send an approved keyboard shortcut to the selected app",
+                risk: .localMutation
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "Press “\\(args.shortcut)” in the app selected during the latest Accessibility inspection. Intended effect: \\(reason). macOS will receive the keystroke; YouAI cannot guarantee the app's response."
             )
 
         case "read_file_text":
@@ -292,6 +349,29 @@ final class LocalToolExecutor {
         case "set_accessibility_text":
             let args = try decode(SetAccessibilityTextArguments.self, from: action.call.function.arguments)
             return try accessibility.setText(args.text, for: args.element_id)
+
+        case "copy_file_to_clipboard":
+            let args = try decode(CopyFileToClipboardArguments.self, from: action.call.function.arguments)
+            guard let root = authorizedFolderURL,
+                  let selectedURL = selectedFiles[args.file_id] else {
+                throw LocalToolError.fileNotFound
+            }
+            let url = selectedURL.resolvingSymlinksInPath().standardizedFileURL
+            guard FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
+                throw LocalToolError.fileOutsideAuthorizedFolder
+            }
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+                throw LocalToolError.fileNotFound
+            }
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+            guard pasteboard.writeObjects([url as NSURL]) else { throw LocalToolError.invalidArguments }
+            return "Copied a file reference for \\(url.lastPathComponent) to the clipboard. The file has not been sent."
+
+        case "press_keyboard_shortcut":
+            let args = try decode(KeyboardShortcutArguments.self, from: action.call.function.arguments)
+            return try accessibility.pressKeyboardShortcut(args.shortcut)
 
         case "read_file_text":
             let args = try decode(ReadFileTextArguments.self, from: action.call.function.arguments)
