@@ -102,7 +102,10 @@ final class LocalToolExecutor {
             guard FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
                 throw LocalToolError.fileOutsideAuthorizedFolder
             }
-            guard FileManager.default.fileExists(atPath: url.path) else { throw LocalToolError.fileNotFound }
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+                throw LocalToolError.fileNotFound
+            }
             let proposal = ActionProposal(toolID: call.function.name, summary: "Open a file from your selected folder", risk: .localMutation)
             return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Open \(url.lastPathComponent)")
 
