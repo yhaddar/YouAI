@@ -35,6 +35,7 @@ For a request to send a PDF:
 ## Logging and privacy
 
 - Do not record microphone audio unless push-to-talk is actively held/triggered.
+- Require on-device speech recognition support and set `requiresOnDeviceRecognition`; never fall back to network speech recognition.
 - Make microphone activity visible.
 - Keep logs minimal and redact secrets and sensitive content.
 - Provide controls to clear locally stored conversation/task history.
