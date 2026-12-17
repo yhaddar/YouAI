@@ -141,7 +141,6 @@ struct SettingsView: View {
                 Text(statusMessage).font(.caption).foregroundStyle(.secondary)
             }
         }
-            }
             .formStyle(.grouped)
         }
         .onAppear { refreshPermissionStatus() }
