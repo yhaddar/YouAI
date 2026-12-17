@@ -93,6 +93,7 @@ final class ChatViewModel: ObservableObject {
     private var pendingToolCalls: [ProviderToolCall] = []
     private var pendingToolIndex = 0
     private var toolCallsExecutedThisTurn = 0
+    private var handledSideEffectFingerprints: Set<String> = []
     private let maxToolCallsPerTurn = 10
     private var activeTask: Task<Void, Never>?
     private var cancellationRequested = false
@@ -121,6 +122,7 @@ final class ChatViewModel: ObservableObject {
         pendingToolCalls = []
         pendingToolIndex = 0
         toolCallsExecutedThisTurn = 0
+        handledSideEffectFingerprints.removeAll()
         cancellationRequested = false
         activeTask = nil
         draft = ""
@@ -375,6 +377,7 @@ final class ChatViewModel: ObservableObject {
         pendingAction = nil
         guard transition(to: .executing) else { return }
         audit.record(tool: action.call.function.name, outcome: "approved")
+        handledSideEffectFingerprints.insert(actionFingerprint(action.call))
         mood = .working
         isThinking = true
 
@@ -404,6 +407,7 @@ final class ChatViewModel: ObservableObject {
         guard let action = pendingAction else { return }
         pendingAction = nil
         audit.record(tool: action.call.function.name, outcome: "rejected")
+        handledSideEffectFingerprints.insert(actionFingerprint(action.call))
         conversation.append(ProviderMessage(role: "tool", content: "The user rejected this action. Do not retry it unless the user explicitly asks again.", toolCallID: action.call.id))
         guard transition(to: .planning) else { return }
         isThinking = true
@@ -531,6 +535,23 @@ final class ChatViewModel: ObservableObject {
         }
 
         let call = pendingToolCalls[pendingToolIndex]
+        let sideEffectTools: Set<String> = [
+            "launch_application", "open_url", "select_folder", "open_file", "read_file_text",
+            "click_accessibility_element", "set_accessibility_text", "copy_file_to_clipboard",
+            "press_keyboard_shortcut", "quit_application"
+        ]
+        let fingerprint = actionFingerprint(call)
+        if sideEffectTools.contains(call.function.name), handledSideEffectFingerprints.contains(fingerprint) {
+            audit.record(tool: call.function.name, outcome: "blocked")
+            conversation.append(ProviderMessage(
+                role: "tool",
+                content: "Duplicate action blocked: YouAI already handled this exact action during the current task. Do not retry it.",
+                toolCallID: call.id
+            ))
+            pendingToolIndex += 1
+            await continueToolSequence()
+            return
+        }
         toolCallsExecutedThisTurn += 1
         do {
             let action = try executor.prepare(call)
@@ -573,6 +594,10 @@ final class ChatViewModel: ObservableObject {
             }
             await continueToolSequence()
         }
+    }
+
+    private func actionFingerprint(_ call: ProviderToolCall) -> String {
+        "\\(call.function.name)|\\(call.function.arguments)"
     }
 
     @discardableResult
