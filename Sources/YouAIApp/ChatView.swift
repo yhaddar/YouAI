@@ -103,6 +103,12 @@ final class ChatViewModel: ObservableObject {
               let snapshot = ConversationStore.shared.load() else { return }
         messages = snapshot.messages
         conversation = snapshot.conversation
+        if conversation.last?.role == "user" {
+            let interruption = "The previous task was interrupted before YouAI received a final response. No pending action was resumed. Check the target app before asking YouAI to repeat anything."
+            messages.append(ChatMessage(role: .assistant, text: interruption))
+            conversation.append(ProviderMessage(role: "assistant", content: interruption))
+            persistConversation()
+        }
     }
 
     private func persistConversation() {
