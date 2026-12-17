@@ -185,7 +185,7 @@ final class MacAccessibilityService {
         keyUp.flags = flags
         keyDown.post(tap: .cghidEventTap)
         keyUp.post(tap: .cghidEventTap)
-        return "Sent the approved keyboard shortcut \\(shortcut) to \\(application.localizedName ?? "the selected app"). This confirms only that the keystroke was posted, not that the app completed the requested action."
+        return "Sent the approved keyboard shortcut \(shortcut) to \(application.localizedName ?? "the selected app"). This confirms only that the keystroke was posted, not that the app completed the requested action."
     }
 
     func press(_ elementID: String) throws -> String {
