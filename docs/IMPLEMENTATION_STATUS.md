@@ -9,24 +9,25 @@
 - FreeLLMAPI Desktop Chat Completions client using the local desktop endpoint, model `auto`, and Bearer unified-key authentication.
 - API key storage in macOS Keychain; endpoint/model preferences in UserDefaults.
 - Basic function/tool-call request and response parsing.
-- Two local actions: launch an installed application and open an HTTP/HTTPS URL.
-- Explicit approval UI before either local action executes.
-- Core risk policy and task state machine, including the normal chat-completion transition.
+- Local actions: launch an installed application and open an HTTP/HTTPS URL.
+- User-selected folder access, filename search limited to that folder, and approved opening of search results.
+- Read-only file search executes only inside a folder explicitly selected by the user; file opening requires a separate approval.
+- Core risk policy, explicit task state machine and file-scope path validation (including symlink escape rejection).
 - Push-to-talk speech capture; recording begins only after the microphone button is pressed.
 - Visible recording/recognition status and microphone/speech permission descriptions.
 - Optional launch-at-login registration through `SMAppService`.
 
 ## Automated verification
 
-- Core unit tests cover action-risk approval and task-state transitions.
+- 15 core unit tests pass using Swift 6.2.1 on Linux, covering approval policy, task-state transitions and file-scope boundaries.
 - GitHub Actions is configured to run Swift package build/tests, generate the Xcode project, and build/test the macOS app on a macOS runner.
-- A successful run for the current branch is still required before calling CI green.
+- The latest GitHub Actions attempt was cancelled before producing build/test results; macOS CI is not green yet.
 - No live FreeLLMAPI call or macOS runtime behavior has been verified on the user's M1 Mac.
 
 ## Not yet implemented or verified
 
 - Live FreeLLMAPI connection, including function/tool-call compatibility against the user's installed version.
-- File search/open/attach workflows and user-selected folder access.
+- File content reading, PDF extraction, attachment preparation and secure file transfer.
 - Accessibility-based UI inspection and interaction.
 - Targeted Apple Events/Automation integrations.
 - Browser page interaction beyond opening a URL.
