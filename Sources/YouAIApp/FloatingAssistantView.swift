@@ -156,7 +156,7 @@ private final class DragSurfaceView: NSView {
         let initialOrigin = window.frame.origin
         var didDrag = false
 
-        while let next = window.nextEvent(
+        while let next = NSApp.nextEvent(
             matching: [.leftMouseDragged, .leftMouseUp],
             until: .distantFuture,
             inMode: .eventTracking,
