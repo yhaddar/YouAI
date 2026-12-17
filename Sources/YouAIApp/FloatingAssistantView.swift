@@ -5,28 +5,8 @@ struct FloatingAssistantView: View {
     @ObservedObject var model: ChatViewModel
     @State private var expanded = false
     @State private var assistantWindow: NSWindow?
-    @State private var lastDragTranslation: CGSize = .zero
-
-    private func moveWindow(with translation: CGSize) {
-        guard let window = assistantWindow else { return }
-        let deltaX = translation.width - lastDragTranslation.width
-        let deltaY = translation.height - lastDragTranslation.height
-        lastDragTranslation = translation
-        var origin = window.frame.origin
-        origin.x += deltaX
-        origin.y -= deltaY
-        window.setFrameOrigin(origin)
-    }
-
-    private func finishWindowDrag() {
-        lastDragTranslation = .zero
-    }
-
-    private var windowDragGesture: some Gesture {
-        DragGesture(minimumDistance: 4)
-            .onChanged { moveWindow(with: $0.translation) }
-            .onEnded { _ in finishWindowDrag() }
-    }
+    // Let AppKit handle window movement natively. SwiftUI DragGesture updates
+    // the frame through the view-render loop and can feel delayed or jittery.
 
     private var assistantWidth: CGFloat {
         let available = NSScreen.main?.visibleFrame.width ?? 444
@@ -54,7 +34,6 @@ struct FloatingAssistantView: View {
                     .padding(.horizontal, 16).padding(.vertical, 12)
                     .background(.white.opacity(0.035))
                     .contentShape(Rectangle())
-                    .simultaneousGesture(windowDragGesture)
 
                     ChatView(model: model, showsHeader: false)
                         .frame(width: assistantWidth, height: 500)
@@ -69,7 +48,6 @@ struct FloatingAssistantView: View {
                 MascotLauncherView(model: model) {
                     withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) { expanded = true }
                 }
-                .simultaneousGesture(windowDragGesture)
                 .transition(.scale(scale: 0.82).combined(with: .opacity))
             }
         }
