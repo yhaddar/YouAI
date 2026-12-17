@@ -5,6 +5,11 @@ struct FloatingAssistantView: View {
     @ObservedObject var model: ChatViewModel
     @State private var expanded = false
 
+    private var assistantWidth: CGFloat {
+        let available = NSScreen.main?.visibleFrame.width ?? 444
+        return min(420, max(320, available - 24))
+    }
+
     var body: some View {
         Group {
             if expanded {
@@ -26,10 +31,10 @@ struct FloatingAssistantView: View {
                     .padding(.horizontal, 16).padding(.vertical, 12)
                     .background(.white.opacity(0.035))
 
-                    ChatView(model: model)
-                        .frame(width: 420, height: 500)
+                    ChatView(model: model, showsHeader: false)
+                        .frame(width: assistantWidth, height: 500)
                 }
-                .frame(width: 420, height: 560)
+                .frame(width: assistantWidth, height: 560)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(.white.opacity(0.17), lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
@@ -69,11 +74,18 @@ private struct WindowSizeSynchronizer: NSViewRepresentable {
     func updateNSView(_ view: NSView, context: Context) {
         DispatchQueue.main.async {
             guard let window = view.window else { return }
-            let size = expanded ? NSSize(width: 420, height: 560) : NSSize(width: 88, height: 88)
+            let available = NSScreen.main?.visibleFrame.width ?? 444
+            let expandedWidth = min(420, max(320, available - 24))
+            let size = expanded ? NSSize(width: expandedWidth, height: 560) : NSSize(width: 88, height: 88)
             guard window.frame.size != size else { return }
             var frame = window.frame
+            frame.origin.x += frame.width - size.width
             frame.origin.y += frame.height - size.height
             frame.size = size
+            if let visible = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame {
+                frame.origin.x = min(max(frame.origin.x, visible.minX + 12), visible.maxX - size.width - 12)
+                frame.origin.y = min(max(frame.origin.y, visible.minY + 12), visible.maxY - size.height - 12)
+            }
             window.setFrame(frame, display: true, animate: true)
         }
     }
