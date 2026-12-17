@@ -700,6 +700,7 @@ struct ChatView: View {
             composer
         }
         .background(YouAITheme.panelMaterial)
+        .tint(YouAITheme.maroon)
         .sheet(isPresented: $showingSettings) { SettingsView().frame(width: 540, height: 760) }
         .confirmationDialog(
             "Clear YouAI conversation?",
@@ -791,7 +792,7 @@ struct ChatView: View {
             }
         }
         .padding(14)
-        .background(Color.orange.opacity(0.12))
+        .background(YouAITheme.maroon.opacity(0.10))
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
