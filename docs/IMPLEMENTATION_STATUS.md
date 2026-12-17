@@ -28,6 +28,7 @@
 - Optional spoken assistant responses and selectable Auto/Arabic/French/English speech recognition/output language using installed macOS voices.
 - Visible recording/recognition status and microphone/speech permission descriptions.
 - Permission dashboard showing Accessibility, Microphone, Speech Recognition and Automation status with direct System Settings shortcuts.
+- Local JSONL action audit with restrictive directory/file permissions; records timestamp, tool name and outcome only, excluding message text, recipients, file contents, clipboard data and absolute paths. Settings provides a Finder shortcut.
 - Optional launch-at-login registration through `SMAppService`.
 
 ## Automated verification
