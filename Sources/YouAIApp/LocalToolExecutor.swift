@@ -20,6 +20,7 @@ enum LocalToolError: LocalizedError {
     case invalidArguments
     case invalidBundleIdentifier
     case applicationNotFound(String)
+    case applicationCouldNotQuit(String)
     case invalidURL
     case folderNotSelected
     case userCancelled
@@ -45,6 +46,9 @@ enum LocalToolError: LocalizedError {
 final class LocalToolExecutor {
     private struct FindApplicationsArguments: Decodable {
         let query: String
+    }
+    private struct QuitApplicationArguments: Decodable {
+        let bundle_identifier: String
     }
     private struct LaunchApplicationArguments: Decodable {
         let bundle_identifier: String
@@ -87,6 +91,11 @@ final class LocalToolExecutor {
         let name: String
         let bundleIdentifier: String
     }
+    private struct RunningApplicationResult: Encodable {
+        let name: String
+        let bundleIdentifier: String
+        let isActive: Bool
+    }
 
     private var authorizedFolderURL: URL?
     private var selectedFiles: [String: URL] = [:]
@@ -94,6 +103,33 @@ final class LocalToolExecutor {
 
     func prepare(_ call: ProviderToolCall) throws -> PendingLocalAction {
         switch call.function.name {
+        case "list_running_applications":
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "List currently running applications",
+                risk: .readOnly
+            )
+            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "List running app names and bundle identifiers only.")
+
+        case "quit_application":
+            let args = try decode(QuitApplicationArguments.self, from: call.function.arguments)
+            guard args.bundle_identifier.range(of: #"^[A-Za-z0-9.-]+$"#, options: .regularExpression) != nil,
+                  let application = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == args.bundle_identifier && $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }) else {
+                throw LocalToolError.applicationNotFound(args.bundle_identifier)
+            }
+            let name = application.localizedName ?? args.bundle_identifier
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Ask \(name) to quit",
+                risk: .localMutation
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "Send a graceful quit request to \(name). Unsaved work may trigger an app prompt; YouAI will not force-quit the app or discard unsaved changes."
+            )
+
         case "find_installed_applications":
             let args = try decode(FindApplicationsArguments.self, from: call.function.arguments)
             let query = args.query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -279,6 +315,31 @@ final class LocalToolExecutor {
 
     func execute(_ action: PendingLocalAction) async throws -> String {
         switch action.call.function.name {
+        case "list_running_applications":
+            let applications = NSWorkspace.shared.runningApplications
+                .filter { $0.activationPolicy == .regular && $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
+                .compactMap { app -> RunningApplicationResult? in
+                    guard let name = app.localizedName, let bundleIdentifier = app.bundleIdentifier else { return nil }
+                    return RunningApplicationResult(name: name, bundleIdentifier: bundleIdentifier, isActive: app.isActive)
+                }
+                .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            let data = try JSONEncoder().encode(applications)
+            return "Running applications: \(String(data: data, encoding: .utf8) ?? "[]")"
+
+        case "quit_application":
+            let args = try decode(QuitApplicationArguments.self, from: action.call.function.arguments)
+            guard let application = NSWorkspace.shared.runningApplications.first(where: {
+                $0.bundleIdentifier == args.bundle_identifier &&
+                $0.processIdentifier != ProcessInfo.processInfo.processIdentifier
+            }) else {
+                throw LocalToolError.applicationNotFound(args.bundle_identifier)
+            }
+            let name = application.localizedName ?? args.bundle_identifier
+            guard application.terminate() else {
+                throw LocalToolError.applicationCouldNotQuit(name)
+            }
+            return "Sent a graceful quit request to \(name). Check the app to confirm it closed; YouAI did not force-quit it."
+
         case "find_installed_applications":
             let args = try decode(FindApplicationsArguments.self, from: action.call.function.arguments)
             let query = args.query.trimmingCharacters(in: .whitespacesAndNewlines)
