@@ -437,6 +437,7 @@ struct ChatView: View {
         .onChange(of: speakResponses) { _, enabled in
             if !enabled { speechOutput.stop() }
         }
+        .onDisappear { speechOutput.stop() }
         .frame(minWidth: 340, minHeight: 440)
     }
 
