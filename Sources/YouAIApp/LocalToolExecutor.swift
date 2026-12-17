@@ -179,7 +179,7 @@ final class LocalToolExecutor {
                 throw LocalToolError.fileNotFound
             }
             let recipient = args.recipient.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !recipient.isEmpty, recipient.count <= 120, !recipient.contains("\\n") else {
+            guard !recipient.isEmpty, recipient.count <= 120, !recipient.contains("\n") else {
                 throw LocalToolError.invalidArguments
             }
             let proposal = ActionProposal(
@@ -191,7 +191,7 @@ final class LocalToolExecutor {
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "Copy “\\(url.lastPathComponent)” to the clipboard so it can be attached in the WhatsApp chat with “\\(recipient)”. The clipboard will contain a local file reference, not upload the file. Any app you paste into may access that file."
+                summary: "Copy “\(url.lastPathComponent)” to the clipboard so it can be attached in the WhatsApp chat with “\(recipient)”. The clipboard will contain a local file reference, not upload the file. Any app you paste into may access that file."
             )
 
         case "press_keyboard_shortcut":
@@ -210,7 +210,7 @@ final class LocalToolExecutor {
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "Press “\\(args.shortcut)” in the app selected during the latest Accessibility inspection. Intended effect: \\(reason). macOS will receive the keystroke; YouAI cannot guarantee the app's response."
+                summary: "Press “\(args.shortcut)” in the app selected during the latest Accessibility inspection. Intended effect: \(reason). macOS will receive the keystroke; YouAI cannot guarantee the app's response."
             )
 
         case "read_file_text":
@@ -367,7 +367,7 @@ final class LocalToolExecutor {
             let pasteboard = NSPasteboard.general
             pasteboard.clearContents()
             guard pasteboard.writeObjects([url as NSURL]) else { throw LocalToolError.invalidArguments }
-            return "Copied a file reference for \\(url.lastPathComponent) to the clipboard. The file has not been sent."
+            return "Copied a file reference for \(url.lastPathComponent) to the clipboard. The file has not been sent."
 
         case "press_keyboard_shortcut":
             let args = try decode(KeyboardShortcutArguments.self, from: action.call.function.arguments)
