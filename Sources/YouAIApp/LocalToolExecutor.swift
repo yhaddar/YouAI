@@ -480,7 +480,7 @@ final class LocalToolExecutor {
 
         case "press_keyboard_shortcut":
             let args = try decode(KeyboardShortcutArguments.self, from: action.call.function.arguments)
-            return try accessibility.pressKeyboardShortcut(args.shortcut)
+            return try await accessibility.pressKeyboardShortcut(args.shortcut)
 
         case "read_file_text":
             let args = try decode(ReadFileTextArguments.self, from: action.call.function.arguments)
