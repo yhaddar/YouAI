@@ -167,7 +167,7 @@ final class MacAccessibilityService {
         let title = stringAttribute(element, kAXTitleAttribute as CFString)
         let description = stringAttribute(element, kAXDescriptionAttribute as CFString)
         let identifier = stringAttribute(element, kAXIdentifierAttribute as CFString)
-        let actionableRoles = ["AXButton", "AXTextField", "AXTextArea", "AXComboBox", "AXCheckBox", "AXRadioButton", "AXPopUpButton"]
+        let actionableRoles = ["AXButton", "AXTextField", "AXTextArea", "AXComboBox", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXRow", "AXCell", "AXLink", "AXMenuItem", "AXDisclosureTriangle", "AXTabGroup", "AXSwitch"]
         var elementID: String?
         if actionableRoles.contains(role) {
             elementID = UUID().uuidString
