@@ -184,9 +184,13 @@ final class ChatViewModel: ObservableObject {
                     "element_id": .object([
                         "type": .string("string"),
                         "description": .string("The exact opaque element ID returned by inspect_running_app.")
+                    ]),
+                    "reason": .object([
+                        "type": .string("string"),
+                        "description": .string("Describe the exact intended effect of clicking this control so the user can review it.")
                     ])
                 ]),
-                "required": .array([.string("element_id")]),
+                "required": .array([.string("element_id"), .string("reason")]),
                 "additionalProperties": .bool(false)
             ]
         )),
@@ -203,9 +207,13 @@ final class ChatViewModel: ObservableObject {
                     "text": .object([
                         "type": .string("string"),
                         "description": .string("The exact text to enter. The user must see and approve this text before it is entered.")
+                    ]),
+                    "reason": .object([
+                        "type": .string("string"),
+                        "description": .string("Explain where this text is going and why it is being entered.")
                     ])
                 ]),
-                "required": .array([.string("element_id"), .string("text")]),
+                "required": .array([.string("element_id"), .string("text"), .string("reason")]),
                 "additionalProperties": .bool(false)
             ]
         ))
