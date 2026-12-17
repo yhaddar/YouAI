@@ -5,7 +5,7 @@
 - SwiftUI/AppKit floating-panel app target, generated with XcodeGen.
 - Menu-bar item with Show YouAI and Quit controls.
 - Mascot states for greeting, thinking, working, approval, success, idle and error.
-- Animated expressive mascot avatar with state-dependent glow/pulse, draggable floating panel and saved window position.
+- Animated expressive mascot avatar with state-dependent glow/pulse in a compact borderless floating launcher; a separate chat window opens on click and can close without hiding the mascot. Both windows are draggable and save their positions.
 - Text chat with in-memory conversation context.
 - FreeLLMAPI Desktop Chat Completions client using the local desktop endpoint, model `auto`, and Bearer unified-key authentication.
 - API key storage in macOS Keychain; endpoint/model preferences in UserDefaults.
