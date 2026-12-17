@@ -55,7 +55,7 @@ struct SettingsView: View {
                     Text("Accessibility")
                     Spacer()
                     Text(accessibilityTrusted ? "Enabled" : "Not enabled")
-                        .foregroundStyle(accessibilityTrusted ? .green : .secondary)
+                        .foregroundStyle(accessibilityTrusted ? Color.green : Color.secondary)
                 }
                 Button("Open Accessibility Settings") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
