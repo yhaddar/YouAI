@@ -46,6 +46,7 @@
 - [ ] Robust multi-step Accessibility automation, window targeting and recovery.
 - [ ] Targeted Automation/Apple Events integrations.
 - [x] Installed-app discovery by name for launch workflows.
+- [x] Running-app listing and user-approved graceful quit requests.
 - [ ] Browser and common app workflows.
 - [x] Small allowlist of approved keyboard shortcuts for the selected app.
 - [ ] Robust waits, timeouts, retries and cancellation.
