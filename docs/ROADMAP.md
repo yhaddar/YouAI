@@ -30,7 +30,8 @@
 - [x] User-selected folder access and filename search scoped to that folder.
 - [x] Symlink-aware path policy with tests preventing scope escape.
 - [ ] General tool registry, versioned schemas and execution audit.
-- [ ] File content reading and safe attachment preparation.
+- [x] Approved text and PDF extraction from the user-selected folder with size limits.
+- [ ] Image/OCR extraction, richer document formats and safe attachment preparation.
 - [x] Accessibility permission status indicator and direct System Settings shortcut.
 - [ ] Unified permission dashboard and just-in-time requests for remaining capabilities.
 
