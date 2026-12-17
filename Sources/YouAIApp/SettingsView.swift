@@ -6,6 +6,8 @@ import AppKit
 struct SettingsView: View {
     @AppStorage("provider.endpoint") private var endpoint = "http://127.0.0.1:31415/v1/chat/completions"
     @AppStorage("provider.model") private var model = "auto"
+    @AppStorage("voice.speakResponses") private var speakResponses = false
+    @AppStorage("voice.language") private var voiceLanguage = "auto"
     @State private var apiKey = SecureCredentialStore.read()
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var isTestingConnection = false
@@ -48,6 +50,17 @@ struct SettingsView: View {
                 Text("For security, HTTP is allowed only for the local 127.0.0.1 service. Remote provider endpoints must use HTTPS.")
                     .font(.caption).foregroundStyle(.secondary)
                 Text("Use the unified key from FreeLLMAPI Desktop. YouAI sends it as an Authorization: Bearer header and stores it in Keychain, never in UserDefaults or source code.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Voice") {
+                Toggle("Speak assistant responses", isOn: $speakResponses)
+                Picker("Speech language", selection: $voiceLanguage) {
+                    Text("Auto").tag("auto")
+                    Text("Arabic").tag("ar")
+                    Text("French").tag("fr")
+                    Text("English").tag("en")
+                }
+                Text("Voice replies use installed macOS voices. Auto detects Arabic script and otherwise uses language detection; availability varies by Mac.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Permissions") {
