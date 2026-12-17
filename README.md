@@ -5,7 +5,7 @@ Your personal native macOS AI desktop assistant for Apple Silicon.
 YouAI combines:
 - **AI brain:** FreeLLMAPI Desktop through its OpenAI-compatible Chat Completions API.
 - **Local execution:** native macOS capabilities with explicit permission boundaries.
-- **Interface:** persistent floating mascot and chat panel, with an animated expressive avatar and saved window position.
+- **Interface:** a compact always-visible floating mascot launcher plus a separate chat window; both can be repositioned and remember their positions.
 - **Interaction:** text chat, push-to-talk voice input and optional spoken assistant replies. Speech recognition is on-device only; unsupported locales are blocked rather than sent to a speech service.
 
 ## Product principles
