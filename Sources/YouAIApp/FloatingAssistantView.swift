@@ -4,6 +4,29 @@ import AppKit
 struct FloatingAssistantView: View {
     @ObservedObject var model: ChatViewModel
     @State private var expanded = false
+    @State private var assistantWindow: NSWindow?
+    @State private var lastDragTranslation: CGSize = .zero
+
+    private func moveWindow(with translation: CGSize) {
+        guard let window = assistantWindow else { return }
+        let deltaX = translation.width - lastDragTranslation.width
+        let deltaY = translation.height - lastDragTranslation.height
+        lastDragTranslation = translation
+        var origin = window.frame.origin
+        origin.x += deltaX
+        origin.y -= deltaY
+        window.setFrameOrigin(origin)
+    }
+
+    private func finishWindowDrag() {
+        lastDragTranslation = .zero
+    }
+
+    private var windowDragGesture: some Gesture {
+        DragGesture(minimumDistance: 4)
+            .onChanged { moveWindow(with: $0.translation) }
+            .onEnded { _ in finishWindowDrag() }
+    }
 
     private var assistantWidth: CGFloat {
         let available = NSScreen.main?.visibleFrame.width ?? 444
@@ -30,6 +53,8 @@ struct FloatingAssistantView: View {
                     }
                     .padding(.horizontal, 16).padding(.vertical, 12)
                     .background(.white.opacity(0.035))
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(windowDragGesture)
 
                     ChatView(model: model, showsHeader: false)
                         .frame(width: assistantWidth, height: 500)
@@ -44,10 +69,16 @@ struct FloatingAssistantView: View {
                 MascotLauncherView(model: model) {
                     withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) { expanded = true }
                 }
+                .simultaneousGesture(windowDragGesture)
                 .transition(.scale(scale: 0.82).combined(with: .opacity))
             }
         }
-        .background(WindowSizeSynchronizer(expanded: expanded).frame(width: 0, height: 0))
+        .background {
+            WindowAccessor { assistantWindow = $0 }
+                .frame(width: 0, height: 0)
+            WindowSizeSynchronizer(expanded: expanded)
+                .frame(width: 0, height: 0)
+        }
         .animation(.spring(response: 0.38, dampingFraction: 0.84), value: expanded)
         .onReceive(NotificationCenter.default.publisher(for: .youAIExpandAssistant)) { _ in
             withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) { expanded = true }
@@ -88,5 +119,20 @@ private struct WindowSizeSynchronizer: NSViewRepresentable {
             }
             window.setFrame(frame, display: true, animate: true)
         }
+    }
+}
+
+
+private struct WindowAccessor: NSViewRepresentable {
+    let onResolve: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView(frame: .zero)
+        DispatchQueue.main.async { onResolve(view.window) }
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        DispatchQueue.main.async { onResolve(view.window) }
     }
 }
