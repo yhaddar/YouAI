@@ -596,6 +596,7 @@ struct ChatView: View {
     @AppStorage("voice.speakResponses") private var speakResponses = false
     @AppStorage("voice.language") private var voiceLanguage = "auto"
     @State private var showingSettings = false
+    @State private var showingClearConfirmation = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -636,6 +637,18 @@ struct ChatView: View {
         }
         .background(.regularMaterial)
         .sheet(isPresented: $showingSettings) { SettingsView().frame(width: 540, height: 760) }
+        .confirmationDialog(
+            "Clear YouAI conversation?",
+            isPresented: $showingClearConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Clear Conversation", role: .destructive) {
+                model.clearConversation()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This clears the current chat and deletes the encrypted conversation history stored on this Mac.")
+        }
         .onChange(of: speakResponses) { _, enabled in
             if !enabled { speechOutput.stop() }
         }
@@ -660,6 +673,12 @@ struct ChatView: View {
                 .buttonStyle(.plain)
                 .help("Stop current task")
             }
+            Button { showingClearConfirmation = true } label: {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(.plain)
+            .disabled(model.messages.count <= 1 || model.isThinking || model.pendingAction != nil)
+            .help("Clear conversation")
             Button { showingSettings = true } label: { Image(systemName: "gearshape") }
                 .buttonStyle(.plain).help("Settings")
         }
