@@ -12,7 +12,7 @@
 - Settings includes a live provider connection-test action.
 - Basic function/tool-call request and response parsing.
 - Stop-current-task control cancels provider requests and halts subsequent tools; the UI warns that an action already in progress may have completed.
-- Local actions: launch an installed application and open an HTTP/HTTPS URL.
+- Local actions: discover installed applications by name, launch an installed application and open an HTTP/HTTPS URL.
 - Basic Accessibility inspection of a user-selected running app, returning control roles/labels without reading text-field contents.
 - Approved clicks, exact-text entry and allowlisted keyboard shortcuts (`Return`, `Tab`, `Escape`, `Space`, `Command+A`, `Command+V`) in the selected app; each mutation requires its own confirmation.
 - Approved copying of a selected local file reference to the macOS clipboard, with the exact filename and WhatsApp recipient shown in the approval. This does not send the file.
@@ -46,7 +46,7 @@
 - Just-in-time permission request flows and runtime verification of each macOS permission on the target Mac.
 - Targeted Apple Events/Automation integrations.
 - Browser page interaction beyond opening a URL.
-- End-to-end WhatsApp workflow is not yet verified: confirm recipient matching, paste/attachment behavior, final send approval and post-send confirmation on the target Mac.
+- WhatsApp sequence is specified in the agent policy: verify recipient chat title, copy/paste file reference, verify attachment preview, show exact message, require a separate final Send approval, and verify the sent result. This sequence is not yet end-to-end verified on the target Mac.
 - Persistent conversation history, streaming and robust retries.
 - Verify speech output voice availability and quality on the M1 Mac; validate Moroccan Darija transcription quality.
 - Full permission-request lifecycle and runtime validation.
