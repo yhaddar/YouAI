@@ -152,6 +152,10 @@ final class LocalToolExecutor {
                   FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
                 throw LocalToolError.fileNotFound
             }
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+                throw LocalToolError.fileNotFound
+            }
             let ext = url.pathExtension.lowercased()
             guard ["txt", "md", "csv", "json", "log", "yaml", "yml", "xml", "pdf"].contains(ext) else {
                 throw LocalToolError.invalidArguments
