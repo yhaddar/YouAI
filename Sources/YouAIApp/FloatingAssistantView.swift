@@ -45,9 +45,14 @@ struct FloatingAssistantView: View {
                 .shadow(color: YouAITheme.deepMaroon.opacity(0.45), radius: 28, y: 12)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             } else {
-                MascotLauncherView(model: model) {
-                    withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) { expanded = true }
+                ZStack {
+                    MascotAvatar(mood: model.mood)
+                        .frame(width: 64, height: 64)
+                    NativeWindowDragSurface {
+                        withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) { expanded = true }
+                    }
                 }
+                .frame(width: 88, height: 88)
                 .transition(.scale(scale: 0.82).combined(with: .opacity))
             }
         }
@@ -88,9 +93,17 @@ private struct WindowSizeSynchronizer: NSViewRepresentable {
             let size = expanded ? NSSize(width: expandedWidth, height: 560) : NSSize(width: 88, height: 88)
             guard window.frame.size != size else { return }
             var frame = window.frame
-            frame.origin.x += frame.width - size.width
-            frame.origin.y += frame.height - size.height
             frame.size = size
+            if !expanded {
+                // Every collapse returns the launcher to its default bottom-right position.
+                if let visible = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame {
+                    frame.origin = NSPoint(x: visible.maxX - size.width - 24, y: visible.minY + 72)
+                }
+            } else {
+                // Keep the launcher's current right edge and bottom edge anchored while expanding.
+                frame.origin.x += window.frame.width - size.width
+                frame.origin.y += window.frame.height - size.height
+            }
             if let visible = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame {
                 frame.origin.x = min(max(frame.origin.x, visible.minX + 12), visible.maxX - size.width - 12)
                 frame.origin.y = min(max(frame.origin.y, visible.minY + 12), visible.maxY - size.height - 12)
@@ -112,5 +125,60 @@ private struct WindowAccessor: NSViewRepresentable {
 
     func updateNSView(_ view: NSView, context: Context) {
         DispatchQueue.main.async { onResolve(view.window) }
+    }
+}
+
+
+/// Tracks mouse events in AppKit's event loop so dragging stays smooth even
+/// when SwiftUI is busy rendering. A click without movement still opens chat.
+private struct NativeWindowDragSurface: NSViewRepresentable {
+    let onClick: () -> Void
+
+    func makeNSView(context: Context) -> DragSurfaceView {
+        let view = DragSurfaceView()
+        view.onClick = onClick
+        return view
+    }
+
+    func updateNSView(_ view: DragSurfaceView, context: Context) {
+        view.onClick = onClick
+    }
+}
+
+private final class DragSurfaceView: NSView {
+    var onClick: (() -> Void)?
+
+    override var acceptsFirstMouse: Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        guard let window else { return }
+        let initialMouse = NSEvent.mouseLocation
+        let initialOrigin = window.frame.origin
+        var didDrag = false
+
+        while let next = window.nextEvent(
+            matching: [.leftMouseDragged, .leftMouseUp],
+            until: .distantFuture,
+            inMode: .eventTracking,
+            dequeue: true
+        ) {
+            if next.type == .leftMouseUp { break }
+
+            let currentMouse = NSEvent.mouseLocation
+            let dx = currentMouse.x - initialMouse.x
+            let dy = currentMouse.y - initialMouse.y
+            if abs(dx) + abs(dy) > 3 { didDrag = true }
+
+            if didDrag {
+                window.setFrameOrigin(NSPoint(
+                    x: initialOrigin.x + dx,
+                    y: initialOrigin.y + dy
+                ))
+            }
+        }
+
+        if !didDrag {
+            onClick?()
+        }
     }
 }
