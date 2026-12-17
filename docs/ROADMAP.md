@@ -23,7 +23,8 @@
 - [x] Keychain storage for the unified API key.
 - [x] In-memory conversation context and basic function/tool-call decoding.
 - [ ] Live verify endpoint, authentication, model routing and tool-calling compatibility.
-- [ ] Streaming responses, cancellation, retry and timeout recovery.
+- [x] Task cancellation with a persistent Stop control.
+- [ ] Streaming responses, retry and timeout recovery.
 - [x] Opt-in encrypted local conversation history with Keychain-held AES-GCM key and user-controlled clear action.
 
 ## Phase 3 — Safe local agent
@@ -50,7 +51,7 @@
 - [x] Running-app listing and user-approved graceful quit requests.
 - [ ] Browser and common app workflows.
 - [x] Small allowlist of approved keyboard shortcuts for the selected app.
-- [ ] Robust waits, timeouts, retries and cancellation.
+- [ ] Robust waits, timeouts, retries and window-change recovery.
 - [ ] Prompt-injection boundaries for web pages and documents.
 
 ## Phase 5 — Voice
@@ -65,7 +66,8 @@
 - [x] WhatsApp building blocks: installed-app discovery, approved local file-reference clipboard copy and approved allowlisted paste shortcut.
 - [ ] Verify recipient title, attachment preview, exact message, separate final send approval and post-send confirmation on the target Mac.
 - [ ] End-to-end WhatsApp file-send workflow with verified recipient, attachment preview, exact message confirmation and post-send verification.
-- [ ] Duplicate-action prevention and post-action verification.
+- [x] Duplicate side-effect blocking within a task.
+- [ ] Post-action verification and recovery.
 - [ ] Security, privacy, accessibility and performance review.
 - [x] Reproducible unsigned macOS Release build and launch scripts.
 - [ ] Package/sign/notarize strategy, DMG/installer and installation guide.
