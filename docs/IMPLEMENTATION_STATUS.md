@@ -17,7 +17,7 @@
 - User-selected folder access, filename search limited to that folder, and approved opening of search results.
 - Approved extraction from UTF-8 text files (128 KB maximum) and PDFs (20 MB maximum, text extraction only); extracted content is sent to FreeLLMAPI only after explicit confirmation.
 - Read-only file search executes only inside a folder explicitly selected by the user; file opening requires a separate approval.
-- Search results send matching filenames and opaque IDs to FreeLLMAPI; absolute paths and file contents remain local.
+- Filename search sends matching filenames and opaque IDs to FreeLLMAPI; absolute paths stay local. File contents are sent only through the separately approved read-file action.
 - Choosing a replacement folder revokes the previous in-memory folder scope before the new selection dialog opens.
 - Core risk policy, explicit task state machine and file-scope path validation (including symlink escape rejection).
 - Push-to-talk speech capture; recording begins only after the microphone button is pressed, with separate starting/recording/processing states to prevent overlapping capture requests.
