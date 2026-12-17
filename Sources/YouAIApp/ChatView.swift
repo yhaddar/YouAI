@@ -29,11 +29,20 @@ enum MascotMood: Equatable {
     }
 }
 
-struct ChatMessage: Identifiable {
-    let id = UUID()
+struct ChatMessage: Identifiable, Codable {
+    let id: UUID
     let role: Role
     let text: String
-    enum Role { case user, assistant, error }
+
+    enum Role: String, Codable {
+        case user, assistant, error
+    }
+
+    init(id: UUID = UUID(), role: Role, text: String) {
+        self.id = id
+        self.role = role
+        self.text = text
+    }
 }
 
 @MainActor
@@ -87,6 +96,29 @@ final class ChatViewModel: ObservableObject {
     private let maxToolCallsPerTurn = 10
     private var activeTask: Task<Void, Never>?
     private var cancellationRequested = false
+
+    init() {
+        guard UserDefaults.standard.bool(forKey: "privacy.saveConversationHistory"),
+              let snapshot = ConversationStore.shared.load() else { return }
+        messages = snapshot.messages
+        conversation = snapshot.conversation
+    }
+
+    private func persistConversation() {
+        guard UserDefaults.standard.bool(forKey: "privacy.saveConversationHistory") else { return }
+        try? ConversationStore.shared.save(messages: messages, conversation: conversation)
+    }
+
+    func clearConversation() {
+        ConversationStore.shared.clear()
+        messages = [ChatMessage(role: .assistant, text: "Salam! أنا YouAI. كتب ليا شنو بغيتي ندير.")]
+        conversation = Array(conversation.prefix(1))
+        pendingAction = nil
+        pendingToolCalls = []
+        pendingToolIndex = 0
+        isThinking = false
+        mood = .greeting
+    }
 
     private static let tools: [ProviderToolDefinition] = [
         ProviderToolDefinition(function: .init(
@@ -323,6 +355,7 @@ final class ChatViewModel: ObservableObject {
         if suppliedText == draft { draft = "" }
         messages.append(ChatMessage(role: .user, text: text))
         conversation.append(ProviderMessage(role: "user", content: text))
+        persistConversation()
         mood = .thinking
         activeTask = Task { await requestAssistantTurn() }
     }
@@ -340,9 +373,11 @@ final class ChatViewModel: ObservableObject {
                 let result = try await executor.execute(action)
                 audit.record(tool: action.call.function.name, outcome: "completed")
                 conversation.append(ProviderMessage(role: "tool", content: result, toolCallID: action.call.id))
+                persistConversation()
             } catch {
                 audit.record(tool: action.call.function.name, outcome: "failed")
                 conversation.append(ProviderMessage(role: "tool", content: "Action failed: \(error.localizedDescription)", toolCallID: action.call.id))
+                persistConversation()
             }
             pendingToolIndex += 1
             if cancellationRequested || Task.isCancelled {
@@ -362,6 +397,7 @@ final class ChatViewModel: ObservableObject {
         pendingAction = nil
         audit.record(tool: action.call.function.name, outcome: "rejected")
         conversation.append(ProviderMessage(role: "tool", content: "The user rejected this action. Do not retry it unless the user explicitly asks again.", toolCallID: action.call.id))
+        persistConversation()
         guard transition(to: .planning) else { return }
         isThinking = true
         pendingToolIndex += 1
@@ -400,6 +436,7 @@ final class ChatViewModel: ObservableObject {
         mood = .idle
         isThinking = false
         activeTask = nil
+        persistConversation()
     }
 
     private func requestAssistantTurn() async {
@@ -421,6 +458,7 @@ final class ChatViewModel: ObservableObject {
                 return
             }
             conversation.append(response)
+            persistConversation()
 
             if let calls = response.toolCalls, !calls.isEmpty {
                 pendingToolCalls = calls
@@ -433,6 +471,7 @@ final class ChatViewModel: ObservableObject {
             let answer = response.content?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard !answer.isEmpty else { throw ProviderError.emptyResponse }
             messages.append(ChatMessage(role: .assistant, text: answer))
+            persistConversation()
             guard transition(to: .succeeded) else {
                 throw AgentStateTransitionError.invalidTransition(from: agentState, to: .succeeded)
             }
@@ -496,9 +535,11 @@ final class ChatViewModel: ObservableObject {
                     let result = try await executor.execute(action)
                     audit.record(tool: call.function.name, outcome: "completed")
                     conversation.append(ProviderMessage(role: "tool", content: result, toolCallID: call.id))
+                    persistConversation()
                 } catch {
                     audit.record(tool: call.function.name, outcome: "failed")
                     conversation.append(ProviderMessage(role: "tool", content: "Read-only tool failed: \(error.localizedDescription)", toolCallID: call.id))
+                    persistConversation()
                 }
                 pendingToolIndex += 1
                 if cancellationRequested || Task.isCancelled {
@@ -519,6 +560,7 @@ final class ChatViewModel: ObservableObject {
             }
         } catch {
             conversation.append(ProviderMessage(role: "tool", content: "Tool could not be prepared: \(error.localizedDescription)", toolCallID: call.id))
+            persistConversation()
             pendingToolIndex += 1
             if cancellationRequested || Task.isCancelled {
                 finishCancellation()
