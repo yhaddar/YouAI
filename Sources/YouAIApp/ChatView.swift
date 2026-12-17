@@ -659,7 +659,7 @@ struct ChatView: View {
     @StateObject private var speech = PushToTalkManager()
     @StateObject private var speechOutput = SpeechOutputManager()
     @AppStorage("voice.speakResponses") private var speakResponses = false
-    @AppStorage("voice.language") private var voiceLanguage = "auto"
+    @AppStorage("voice.language") private var voiceLanguage = "en"
     @AppStorage("privacy.saveConversationHistory") private var saveConversationHistory = false
     @State private var showingSettings = false
     @State private var showingClearConfirmation = false
@@ -676,7 +676,7 @@ struct ChatView: View {
                         if model.isThinking {
                             HStack(spacing: 8) {
                                 ProgressView().controlSize(.small)
-                                Text("YouAI كاتفكر...").font(.caption).foregroundStyle(.secondary)
+                                Text("YouAI is thinking…").font(.caption).foregroundStyle(.secondary)
                             }.padding(.horizontal, 14)
                         }
                     }.padding()
@@ -812,7 +812,7 @@ struct ChatView: View {
             .buttonStyle(.plain)
             .disabled(model.pendingAction != nil || model.isThinking || speech.isStarting || speech.isProcessing)
             .help(speech.isRecording ? "Stop recording" : "Push to Talk")
-            TextField("كتب رسالة لـ YouAI...", text: $model.draft, axis: .vertical)
+            TextField("Type a message to YouAI…", text: $model.draft, axis: .vertical)
                 .textFieldStyle(.plain).lineLimit(1...4)
                 .disabled(model.pendingAction != nil || model.isThinking || speech.isStarting || speech.isProcessing)
                 .onSubmit { model.send() }
