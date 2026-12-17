@@ -16,7 +16,11 @@ targets:
     platform: macOS
     sources:
       - path: Sources/YouAICore
+    info:
+      path: Config/YouAICore-Info.plist
     settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yhaddar.YouAI.Core
   YouAI:
