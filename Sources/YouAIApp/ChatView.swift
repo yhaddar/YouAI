@@ -63,7 +63,7 @@ final class ChatViewModel: ObservableObject {
             - Do not read file contents merely to attach or open a file. Read text/PDF content only when the user asks you to read or analyze it; the app will require explicit approval before sending extracted content to FreeLLMAPI.
             - Use only the folder the user explicitly selected for file search. Never attempt whole-disk search or infer absolute paths.
             - Inspect a running app only after the user has requested an app task. Choose the target app with the native picker. Use only IDs from the latest inspection.
-            - Every click and text-entry action requires fresh user approval. Show the exact text to be entered. Never claim a click, message, upload or other action succeeded unless the tool confirms it.
+            - Every click and text-entry action requires fresh user approval. Include a clear intended-effect reason with each click, and show the exact text and destination/purpose for every text entry. For message sending, the approval must identify the recipient, attachment and message content. Never claim a click, message, upload or other action succeeded unless the tool confirms it.
             - Do not attempt to bypass, weaken or work around the app's approval policy or macOS permissions.
             - If an action is rejected, do not retry it unless the user explicitly asks again.
             - If a requested capability is unavailable, say so clearly and offer the nearest safe next step.
