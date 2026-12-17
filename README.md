@@ -5,7 +5,7 @@ Your personal native macOS AI desktop assistant for Apple Silicon.
 YouAI combines:
 - **AI brain:** FreeLLMAPI Desktop through its OpenAI-compatible Chat Completions API.
 - **Local execution:** native macOS capabilities with explicit permission boundaries.
-- **Interface:** persistent floating mascot and chat panel.
+- **Interface:** persistent floating mascot and chat panel, with an animated expressive avatar and saved window position.
 - **Interaction:** text chat, push-to-talk voice input and optional spoken assistant replies. Speech recognition is on-device only; unsupported locales are blocked rather than sent to a speech service.
 
 ## Product principles
@@ -60,7 +60,7 @@ YouAI Settings lets you change the endpoint/model, save or clear the key, and te
 
 The current agent can request approval to launch an installed macOS application, open an HTTP/HTTPS URL, choose a folder, search filenames only inside that user-selected folder, and open a selected result after approval. It can also extract text from selected UTF-8 text files and PDFs, but only after a separate approval that explicitly warns the content will be sent to FreeLLMAPI. Folder access is session-scoped and does not grant whole-disk search. Search results send only matching filenames and opaque file IDs to FreeLLMAPI; absolute paths stay on the Mac. File contents are sent only if you separately approve the read-file action.
 
-Basic Accessibility inspection and approved control clicking/text entry are implemented for a running app the user selects, after macOS Accessibility permission is granted. Inspection requires approval before UI labels/roles are sent to FreeLLMAPI and does not read text-field values. This macOS-only code still needs a successful build and runtime test on the target Mac. Robust multi-step automation, general browser interaction and WhatsApp file sending are not yet implemented. The provider integration is coded against Chat Completions, but still needs a live test against the user's running FreeLLMAPI Desktop instance, including function/tool-call compatibility.
+Basic Accessibility inspection, approved control clicking/text entry, and a small allowlist of approved keyboard shortcuts are implemented for a running app the user selects, after macOS Accessibility permission is granted. Inspection requires approval before UI labels/roles are sent to FreeLLMAPI and does not read text-field values. This macOS-only code still needs a successful build and runtime test on the target Mac. The first WhatsApp building blocks are present: after approval, YouAI can copy a selected file reference to the clipboard and send allowlisted shortcuts (including paste) to the selected app. This is not a completed or verified WhatsApp send workflow; recipient matching, attachment appearance, final Send approval and post-send verification still need end-to-end testing on the target Mac. Robust multi-step automation and general browser interaction are not yet implemented. The provider integration is coded against Chat Completions, but still needs a live test against the user's running FreeLLMAPI Desktop instance, including function/tool-call compatibility.
 
 See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), and [docs/SECURITY.md](docs/SECURITY.md).
 
