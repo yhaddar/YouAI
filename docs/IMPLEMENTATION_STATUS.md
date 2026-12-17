@@ -10,6 +10,7 @@
 - API key storage in macOS Keychain; endpoint/model preferences in UserDefaults.
 - Settings includes a live provider connection-test action.
 - Basic function/tool-call request and response parsing.
+- Stop-current-task control cancels provider requests and halts subsequent tools; the UI warns that an action already in progress may have completed.
 - Local actions: launch an installed application and open an HTTP/HTTPS URL.
 - Basic Accessibility inspection of a user-selected running app, returning control roles/labels without reading text-field contents.
 - Approved clicks and exact-text entry into accessible controls; each UI mutation requires its own confirmation.
