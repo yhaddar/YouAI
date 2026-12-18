@@ -189,6 +189,16 @@ final class MacAccessibilityService {
 
     func press(_ elementID: String) throws -> String {
         let details = try details(for: elementID)
+        // Re-check the WhatsApp default-deny policy at execution time as well
+        // as during proposal preparation. The Accessibility tree may change
+        // while an approval is pending, so preparation-time checks are not enough.
+        guard !WhatsAppInteractionPolicy.shouldBlockClick(
+            isWhatsAppContext: inspectedWhatsAppContext,
+            role: details.role,
+            label: details.label
+        ) else {
+            throw AccessibilityServiceError.whatsappAttachmentRequiresDedicatedFlow
+        }
         guard let element = elements.removeValue(forKey: elementID) else {
             throw AccessibilityServiceError.staleElement
         }
