@@ -359,7 +359,7 @@ struct TaskHistorySection: View {
                 Button("Cancel", role: .cancel) { }
                 Button("Clear History & Queue", role: .destructive) { store.clear() }
             } message: {
-                Text("This permanently removes encrypted task history and all queued prompts from this Mac. It does not undo actions already completed in other apps.")
+                Text("This permanently removes encrypted task history and all queued prompts from this Mac. It does not stop an active task or undo actions already completed in other apps; an active task may lose its saved recovery record.")
             }
             .confirmationDialog(
                 "Resume this task from the beginning?",
