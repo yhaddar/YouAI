@@ -89,7 +89,7 @@ final class ContactsDirectory {
                 let digits = item.value.stringValue.filter(\.isNumber)
                 return PhoneOption(
                     index: index,
-                    label: item.label ?? "Phone",
+                    label: item.label.map { CNLabeledValue<NSString>.localizedString(forLabel: $0) } ?? "Phone",
                     lastFourDigits: String(digits.suffix(4))
                 )
             }
