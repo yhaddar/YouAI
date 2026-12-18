@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: swift-ci-${{ github.event.pull_request.head.ref || github.ref }}
+  group: swift-ci-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
