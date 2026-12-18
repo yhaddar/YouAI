@@ -3,16 +3,30 @@ import Combine
 import NaturalLanguage
 import Foundation
 
+extension Notification.Name {
+    static let youAISpeechStarted = Notification.Name("YouAI.SpeechStarted")
+    static let youAISpeechEnded = Notification.Name("YouAI.SpeechEnded")
+}
+
 @MainActor
 final class SpeechOutputManager: ObservableObject {
     static let shared = SpeechOutputManager()
     private let synthesizer = AVSpeechSynthesizer()
+    private var speechEndTask: Task<Void, Never>?
 
     func speak(_ text: String, language preference: String) {
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty else { return }
 
-        synthesizer.stopSpeaking(at: .immediate)
+        stop()
+        NotificationCenter.default.post(name: .youAISpeechStarted, object: nil)
+        let duration = min(max(Double(cleaned.count) / 13.0, 1.0), 45.0)
+        speechEndTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            NotificationCenter.default.post(name: .youAISpeechEnded, object: nil)
+            self?.speechEndTask = nil
+        }
         let utterance = AVSpeechUtterance(string: String(cleaned.prefix(4_000)))
         let language = resolvedLanguage(for: cleaned, preference: preference)
         utterance.voice = AVSpeechSynthesisVoice(language: language)
@@ -20,7 +34,10 @@ final class SpeechOutputManager: ObservableObject {
     }
 
     func stop() {
+        speechEndTask?.cancel()
+        speechEndTask = nil
         synthesizer.stopSpeaking(at: .immediate)
+        NotificationCenter.default.post(name: .youAISpeechEnded, object: nil)
     }
 
     private func resolvedLanguage(for text: String, preference: String) -> String {
