@@ -6,6 +6,8 @@ import Foundation
 extension Notification.Name {
     static let youAISpeechStarted = Notification.Name("YouAI.SpeechStarted")
     static let youAISpeechEnded = Notification.Name("YouAI.SpeechEnded")
+    static let youAINotificationStarted = Notification.Name("YouAI.NotificationStarted")
+    static let youAINotificationEnded = Notification.Name("YouAI.NotificationEnded")
 }
 
 @MainActor
@@ -13,18 +15,27 @@ final class SpeechOutputManager: ObservableObject {
     static let shared = SpeechOutputManager()
     private let synthesizer = AVSpeechSynthesizer()
     private var speechEndTask: Task<Void, Never>?
+    private var isNotificationSpeech = false
 
-    func speak(_ text: String, language preference: String) {
+    func speak(_ text: String, language preference: String, isNotification: Bool = false) {
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty else { return }
 
         stop()
+        isNotificationSpeech = isNotification
         NotificationCenter.default.post(name: .youAISpeechStarted, object: nil)
+        if isNotification {
+            NotificationCenter.default.post(name: .youAINotificationStarted, object: String(cleaned.prefix(180)))
+        }
         let duration = min(max(Double(cleaned.count) / 13.0, 1.0), 45.0)
         speechEndTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
             guard !Task.isCancelled else { return }
             NotificationCenter.default.post(name: .youAISpeechEnded, object: nil)
+            if self?.isNotificationSpeech == true {
+                NotificationCenter.default.post(name: .youAINotificationEnded, object: nil)
+                self?.isNotificationSpeech = false
+            }
             self?.speechEndTask = nil
         }
         let utterance = AVSpeechUtterance(string: String(cleaned.prefix(4_000)))
@@ -38,6 +49,10 @@ final class SpeechOutputManager: ObservableObject {
         speechEndTask = nil
         synthesizer.stopSpeaking(at: .immediate)
         NotificationCenter.default.post(name: .youAISpeechEnded, object: nil)
+        if isNotificationSpeech {
+            NotificationCenter.default.post(name: .youAINotificationEnded, object: nil)
+            isNotificationSpeech = false
+        }
     }
 
     private func resolvedLanguage(for text: String, preference: String) -> String {
