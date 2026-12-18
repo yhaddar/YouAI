@@ -246,17 +246,11 @@ final class LocalToolExecutor {
             let reason = args.reason.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !reason.isEmpty, reason.count <= 500 else { throw LocalToolError.invalidArguments }
             let details = try accessibility.details(for: args.element_id)
-            guard !SendControlPolicy.isSendControlLabel(details.label) else {
-                throw LocalToolError.sendActionRequiresDedicatedFlow
-            }
-            guard !(accessibility.isWhatsAppContext && SendControlPolicy.isPasteControlLabel(details.label)) else {
-                throw LocalToolError.sendActionRequiresDedicatedFlow
-            }
-            let normalizedLabel = details.label
-                .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .lowercased()
-            guard !(accessibility.isWhatsAppContext && ["open", "choose", "select", "ouvrir", "choisir", "selectionner", "فتح", "اختيار"].contains(normalizedLabel)) else {
+            guard !WhatsAppInteractionPolicy.shouldBlockClick(
+                isWhatsAppContext: accessibility.isWhatsAppContext,
+                role: details.role,
+                label: details.label
+            ) else {
                 throw LocalToolError.sendActionRequiresDedicatedFlow
             }
             let isDestructive = SendControlPolicy.isDestructiveControlLabel(details.label)
@@ -325,6 +319,9 @@ final class LocalToolExecutor {
             let reason = args.reason.trimmingCharacters(in: .whitespacesAndNewlines)
             guard allowedShortcuts.contains(args.shortcut), !reason.isEmpty, reason.count <= 500 else {
                 throw LocalToolError.invalidArguments
+            }
+            guard !(args.shortcut == "command+v" && accessibility.isWhatsAppContext) else {
+                throw LocalToolError.sendActionRequiresDedicatedFlow
             }
             let proposal = ActionProposal(
                 toolID: call.function.name,
