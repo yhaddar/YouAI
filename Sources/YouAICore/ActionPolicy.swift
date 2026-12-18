@@ -57,8 +57,8 @@ public enum SendControlPolicy {
         "إرسال", "ارسال", "مشاركة", "نشر", "اتصال", "اتصل", "حجز", "تأكيد", "شراء", "دفع"
     ]
 
-    /// Generic accessibility clicks must never activate likely message/form submission controls.
-    /// A dedicated workflow must display the exact recipient and payload before enabling send.
+    /// Generic accessibility clicks must never trigger an external side effect.
+    /// Dedicated workflows must show the exact target and payload before enabling the action.
     public static func isDestructiveControlLabel(_ label: String) -> Bool {
         let normalized = label
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
