@@ -253,8 +253,11 @@ final class LocalToolExecutor {
             guard !(accessibility.isWhatsAppContext && SendControlPolicy.isPasteControlLabel(details.label)) else {
                 throw LocalToolError.sendActionRequiresDedicatedFlow
             }
-            let normalizedLabel = details.label.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            guard !(accessibility.isWhatsAppContext && ["open", "choose", "select"].contains(normalizedLabel)) else {
+            let normalizedLabel = details.label
+                .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .lowercased()
+            guard !(accessibility.isWhatsAppContext && ["open", "choose", "select", "ouvrir", "choisir", "selectionner", "فتح", "اختيار"].contains(normalizedLabel)) else {
                 throw LocalToolError.sendActionRequiresDedicatedFlow
             }
             let isDestructive = SendControlPolicy.isDestructiveControlLabel(details.label)
