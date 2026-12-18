@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
     private var panelController: MascotPanelController?
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
+    private var userRequestedQuit = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -34,14 +35,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard panelController?.hasPendingWork == true else { return .terminateNow }
+        // Only intercept the assistant's explicit menu-bar Quit command. System
+        // logout/shutdown must not be blocked by a task-warning dialog.
+        guard userRequestedQuit, panelController?.hasPendingWork == true else { return .terminateNow }
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = "Assistant work is still pending"
         alert.informativeText = "Quitting now stops the active task. An action already in progress may have completed; YouAI will mark interrupted work for manual checking and will never replay it automatically. Queued prompts remain encrypted and wait for you after relaunch."
         alert.addButton(withTitle: "Keep Running")
         alert.addButton(withTitle: "Quit and Stop Tasks")
-        return alert.runModal() == .alertFirstButtonReturn ? .terminateCancel : .terminateNow
+        if alert.runModal() == .alertFirstButtonReturn {
+            userRequestedQuit = false
+            return .terminateCancel
+        }
+        return .terminateNow
     }
 
     nonisolated func userNotificationCenter(
@@ -131,6 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
     }
 
     @objc private func quit() {
+        userRequestedQuit = true
         NSApp.terminate(nil)
     }
 }
