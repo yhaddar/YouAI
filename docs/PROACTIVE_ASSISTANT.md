@@ -23,7 +23,7 @@
 
 ## Task history delivered
 
-- A bounded local task history stores task ID, a short task title, lifecycle state and timestamps in Application Support, encrypted with AES-GCM and a separate Keychain-held key; the file and directory also use restrictive permissions.
+- A bounded local task history stores task ID, a short display title, lifecycle state and timestamps in Application Support, encrypted with AES-GCM and a separate Keychain-held key. When safe restart is possible, the exact original prompt (up to 20,000 characters) is retained in the same encrypted archive; the file and directory also use restrictive permissions.
 - In-progress records are marked interrupted at next launch; no external action is automatically replayed. The encryption key is restricted to `WhenUnlockedThisDeviceOnly` in Keychain.
 - Settings includes a recent-task inbox for visibility (latest 12 records from a bounded 100-record store).
 - On relaunch, tasks interrupted before any tool execution or approval can be reviewed in Settings and restarted from the beginning after a second confirmation. This is not continuation from a mid-workflow checkpoint. Tasks that entered execution/approval, legacy records without safety metadata, and prompts that cannot be preserved exactly in the bounded title are not resumable.

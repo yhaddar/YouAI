@@ -51,12 +51,13 @@ final class TaskHistoryStore: ObservableObject {
     func beginQueuedTask(_ task: QueuedTask) {
         queuedTasks.removeAll { $0.id == task.id }
         records.removeAll { $0.id == task.id }
-        let canSafelyRecreatePrompt = task.prompt.count <= 120 && task.prompt == Self.safeTitle(task.prompt)
+        let canSafelyRecreatePrompt = !task.prompt.isEmpty && task.prompt.count <= TaskQueue.maximumPromptLength
         records.insert(
             TaskHistoryRecord(
                 id: task.id,
                 title: Self.safeTitle(task.prompt),
-                resumeSafety: canSafelyRecreatePrompt
+                resumeSafety: canSafelyRecreatePrompt,
+                resumePrompt: canSafelyRecreatePrompt ? task.prompt : nil
             ),
             at: 0
         )
@@ -67,12 +68,13 @@ final class TaskHistoryStore: ObservableObject {
         records.removeAll { $0.id == id }
         // The history title is capped and single-line. Only expose a resume
         // action when that representation is byte-for-byte the original prompt.
-        let canSafelyRecreatePrompt = title.count <= 120 && title == Self.safeTitle(title)
+        let canSafelyRecreatePrompt = !title.isEmpty && title.count <= TaskQueue.maximumPromptLength
         records.insert(
             TaskHistoryRecord(
                 id: id,
                 title: Self.safeTitle(title),
-                resumeSafety: canSafelyRecreatePrompt
+                resumeSafety: canSafelyRecreatePrompt,
+                resumePrompt: canSafelyRecreatePrompt ? title : nil
             ),
             at: 0
         )
@@ -139,7 +141,7 @@ final class TaskHistoryStore: ObservableObject {
 
     func requestResumeFromStart(_ record: TaskHistoryRecord) {
         guard record.canResumeFromStart else { return }
-        requestedResumePrompt = record.title
+        requestedResumePrompt = record.resumePrompt ?? record.title
     }
 
     func consumeResumeRequest() -> String? {
@@ -369,7 +371,7 @@ struct TaskHistorySection: View {
                 Button("Cancel", role: .cancel) { resumeCandidate = nil }
             } message: {
                 if let record = resumeCandidate {
-                    Text("The task will be submitted again using this saved prompt:\n\n\(record.title)\n\nOnly tasks that were interrupted before any tool execution or approval can be resumed this way. Review the request before continuing.")
+                    Text("The task will be submitted again using this saved prompt:\n\n\(record.resumePrompt ?? record.title)\n\nOnly tasks that were interrupted before any tool execution or approval can be resumed this way. Review the request before continuing.")
                 }
             }
         }

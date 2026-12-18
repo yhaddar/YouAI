@@ -33,6 +33,9 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
     public var updatedAt: Date
     /// nil means this record predates checkpoint safety metadata and must not be resumed.
     public var resumeSafety: Bool?
+    /// Full original prompt, encrypted at rest, retained only when it fits the bounded safe-resume limit.
+    /// Optional for backwards compatibility with older encrypted history records.
+    public var resumePrompt: String?
     /// Optional for backwards compatibility with encrypted history written by older releases.
     public var checkpoints: [TaskStepCheckpoint]?
 
@@ -41,7 +44,9 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
     }
 
     public var canResumeFromStart: Bool {
-        resumeSafety == true && status == .interrupted && (checkpoints ?? []).allSatisfy { $0.phase == .prepared }
+        resumeSafety == true && status == .interrupted
+            && (resumePrompt != nil || title.count <= 120)
+            && (checkpoints ?? []).allSatisfy { $0.phase == .prepared }
     }
 
     public init(
@@ -51,6 +56,7 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
         createdAt: Date = .now,
         updatedAt: Date = .now,
         resumeSafety: Bool? = true,
+        resumePrompt: String? = nil,
         checkpoints: [TaskStepCheckpoint]? = []
     ) {
         self.id = id
@@ -59,6 +65,7 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.resumeSafety = resumeSafety
+        self.resumePrompt = resumePrompt.map { String($0.prefix(20_000)) }
         self.checkpoints = checkpoints
     }
 }

@@ -28,6 +28,19 @@ final class TaskHistoryStatusTests: XCTestCase {
         XCTAssertFalse(active.canResumeFromStart)
     }
 
+    func testSafeResumeRetainsFullPromptBeyondShortTitle() {
+        let prompt = String(repeating: "find and summarize files ", count: 25)
+        let record = TaskHistoryRecord(
+            id: UUID(),
+            title: String(prompt.prefix(120)),
+            status: .interrupted,
+            resumeSafety: true,
+            resumePrompt: prompt
+        )
+        XCTAssertTrue(record.canResumeFromStart)
+        XCTAssertEqual(record.resumePrompt, prompt)
+    }
+
     func testLegacyTaskRecordWithoutResumeMetadataCannotBeResumed() throws {
         let legacy = """
         {
