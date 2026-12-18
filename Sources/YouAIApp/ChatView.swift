@@ -99,6 +99,7 @@ final class ChatViewModel: ObservableObject {
     private let maxToolCallsPerTurn = 10
     private var activeTask: Task<Void, Never>?
     private var cancellationRequested = false
+    private var currentTaskID: UUID?
 
     init() {
         // Earlier builds forced English on every launch and exposed no language
@@ -407,6 +408,9 @@ final class ChatViewModel: ObservableObject {
     func send(text suppliedText: String) {
         let text = suppliedText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isThinking, pendingAction == nil else { return }
+        let taskID = UUID()
+        currentTaskID = taskID
+        TaskHistoryStore.shared.begin(id: taskID, title: text)
         guard transition(to: .planning) else {
             messages.append(ChatMessage(role: .error, text: errorMessage ?? "YouAI could not start this task."))
             return
@@ -708,6 +712,9 @@ final class ChatViewModel: ObservableObject {
         do {
             try AgentStateMachine.transition(from: agentState, to: next)
             agentState = next
+            if let currentTaskID {
+                TaskHistoryStore.shared.update(id: currentTaskID, state: next)
+            }
             return true
         } catch {
             errorMessage = "Internal task-state error: \(error.localizedDescription)"

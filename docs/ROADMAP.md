@@ -6,8 +6,10 @@
 - [x] Add macOS XcodeGen project definition and CI workflow.
 - [ ] Obtain a successful macOS CI run and review the generated Xcode project.
 - [x] Add task-completion notification and speech announcement slice with lock-screen suppression and policy tests.
-- [ ] Persist task queue/checkpoints and resume eligible tasks after app relaunch.
-- [ ] Add a task inbox with pause, resume, cancel and per-task history.
+- [x] Persist a bounded, local task history and recover unfinished records as interrupted after relaunch.
+- [x] Add a read-only recent-task inbox in Settings.
+- [ ] Persist executable task checkpoints and safely resume eligible tasks after app relaunch.
+- [ ] Add pause/resume/cancel controls for independently managed background tasks.
 - [ ] Add post-action verification, idempotency keys and structured recovery.
 
 ## Phase 1 — Native macOS shell

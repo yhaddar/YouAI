@@ -19,6 +19,13 @@
 - This slice announces final assistant success/failure responses. It does not yet provide rich result buttons that open a file or external destination.
 - Notification delivery, speech output, and screen-lock behavior require macOS runtime verification; a Linux Swift package test cannot verify those APIs.
 
+## Task history delivered in the next slice
+
+- A bounded local task history stores task ID, a short task title, lifecycle state and timestamps in Application Support with restrictive file permissions.
+- In-progress records are marked interrupted at next launch; no external action is automatically replayed.
+- Settings includes a recent-task inbox for visibility.
+- This is history/recovery visibility, not durable execution: provider requests and tool workflows are not resumed after process termination.
+
 ## Next implementation steps
 
 1. Introduce a durable task repository with task IDs, state, timestamps, redacted summaries and checkpoints.

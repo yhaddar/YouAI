@@ -138,6 +138,7 @@ struct SettingsView: View {
                 Text("Turning this off stops future saves but does not erase existing history. Use the trash button in the chat header to clear the current conversation and its saved history.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            TaskHistorySection()
             Section("Activity & Privacy") {
                 Button("Open local action audit log in Finder") {
                     ActionAuditLogger.shared.revealInFinder()
