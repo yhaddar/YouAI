@@ -31,7 +31,7 @@ public struct MascotMenuBarIcon: View {
             eyeArtwork
             mouthArtwork
 
-            if state == .thinking || state == .working {
+            if state == .thinking || state == .searching || state == .working {
                 HStack(spacing: 1.5) {
                     Circle().frame(width: 1.5, height: 1.5)
                     Circle().frame(width: 1.5, height: 1.5)
