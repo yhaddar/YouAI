@@ -200,7 +200,14 @@ final class LocalToolExecutor {
             guard !SendControlPolicy.isSendControlLabel(details.label) else {
                 throw LocalToolError.sendActionRequiresDedicatedFlow
             }
-            let proposal = ActionProposal(toolID: call.function.name, summary: "Click a control in \(details.applicationName)", risk: .localMutation)
+            let isDestructive = SendControlPolicy.isDestructiveControlLabel(details.label)
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: isDestructive
+                    ? "Confirm a destructive control in \(details.applicationName)"
+                    : "Click a control in \(details.applicationName)",
+                risk: isDestructive ? .destructive : .localMutation
+            )
             return PendingLocalAction(
                 id: call.id,
                 call: call,
