@@ -16,6 +16,10 @@ final class MascotPanelController: NSObject {
     private let model = ChatViewModel()
     private var assistantPanel: NSPanel?
 
+    var hasPendingWork: Bool {
+        model.isThinking || model.pendingAction != nil || !model.queuedTasks.isEmpty
+    }
+
     func showChat(focusTaskID: UUID? = nil) {
         if let focusTaskID {
             model.focusTask(focusTaskID)

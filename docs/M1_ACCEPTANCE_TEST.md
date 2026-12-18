@@ -49,6 +49,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Click and enter draft text in a harmless test app; verify routine steps run automatically and a fresh inspection is required after each mutation. Verify destructive controls still require approval.
 - [ ] Trigger the same side-effect action twice in one task; verify the duplicate is blocked.
 - [ ] Start a multi-step task and press Stop; verify no later tools run and the UI warns about an action already in progress.
+- [ ] Attempt to quit from the menu bar while a task is active; verify YouAI warns that the task will stop and offers Keep Running vs Quit and Stop Tasks. Choose Keep Running and verify the task continues with the panel hidden; separately choose Quit and verify the task is marked interrupted after relaunch and never replayed automatically.
 
 ## 5. Contacts and calling
 
