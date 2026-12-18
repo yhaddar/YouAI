@@ -20,9 +20,9 @@
 - Explicitly requested copying of a selected local file reference to the macOS clipboard, with the exact filename shown in the approval. This is not used as a preparation step for unsupported WhatsApp sends.
 - WhatsApp generic Accessibility clicks now use default-deny in inspected WhatsApp Desktop/Web contexts: conversation rows/cells and an explicit navigation-button allowlist are allowed; unknown/icon-only buttons, menu items and file-picker controls are blocked. Command+V and Paste remain blocked. Uploading/attaching files still requires the not-yet-implemented dedicated recipient/message/attachment workflow.
 - Accessibility control metadata is sent to FreeLLMAPI; text-field contents are not read during inspection.
-- User-selected folder access, filename search limited to that folder, and approved opening of search results.
+- Downloads is the default filename-search scope, so ordinary Downloads searches do not trigger a folder picker. A custom folder can still be explicitly selected; search is limited to that one scope, and opening results remains scoped.
 - Approved extraction from UTF-8 text files (128 KB maximum) and PDFs (20 MB maximum, text extraction only); extracted content is sent to FreeLLMAPI only after explicit confirmation.
-- Read-only file search executes only inside a folder explicitly selected by the user; opening a requested file from that scoped folder is a routine local action.
+- Read-only file search executes only inside Downloads by default or a custom folder explicitly selected by the user; opening a requested file from that scoped folder is a routine local action.
 - Filename search sends matching filenames and opaque IDs to FreeLLMAPI; absolute paths stay local. File contents are sent only through the separately approved read-file action.
 - Choosing a replacement folder revokes the previous in-memory folder scope before the new selection dialog opens.
 - Core risk policy, explicit task state machine and file-scope path validation (including symlink escape rejection).
