@@ -53,8 +53,8 @@ public enum SendControlPolicy {
         "send", "resend", "submit", "forward", "share", "publish", "post", "attach", "attachment", "upload",
         "call", "dial", "buy", "purchase", "checkout", "pay", "order", "book", "reserve", "confirm", "subscribe",
         "envoyer", "transferer", "partager", "publier", "appeler", "telephoner",
-        "acheter", "commander", "payer", "reserver", "confirmer", "joindre", "televerser", "telecharger",
-        "إرسال", "ارسال", "مشاركة", "نشر", "اتصال", "اتصل", "حجز", "تأكيد", "شراء", "دفع", "إرفاق", "ارفاق", "تحميل"
+        "acheter", "commander", "payer", "reserver", "confirmer", "joindre", "televerser",
+        "إرسال", "ارسال", "مشاركة", "نشر", "اتصال", "اتصل", "حجز", "تأكيد", "شراء", "دفع", "إرفاق", "ارفاق", "تحميل", "رفع"
     ]
 
     /// Generic accessibility clicks must never trigger an external side effect.
