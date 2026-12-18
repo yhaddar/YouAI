@@ -5,6 +5,7 @@ import Foundation
 
 @MainActor
 final class SpeechOutputManager: ObservableObject {
+    static let shared = SpeechOutputManager()
     private let synthesizer = AVSpeechSynthesizer()
 
     func speak(_ text: String, language preference: String) {

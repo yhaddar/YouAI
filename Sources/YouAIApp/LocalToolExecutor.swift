@@ -8,11 +8,28 @@ private struct FileSearchMatch: Sendable {
     let isDirectory: Bool
 }
 
+@MainActor
 struct PendingLocalAction: Identifiable {
     let id: String
     let call: ProviderToolCall
     let proposal: ActionProposal
     let summary: String
+    let previewImage: NSImage?
+    let previewDescription: String?
+
+    init(id: String, call: ProviderToolCall, proposal: ActionProposal, summary: String, previewImage: NSImage? = nil, previewDescription: String? = nil) {
+        self.id = id
+        self.call = call
+        self.proposal = proposal
+        self.summary = summary
+        self.previewImage = previewImage
+        self.previewDescription = previewDescription
+    }
+}
+
+enum TaskCompletionResultAction {
+    case openURL(URL)
+    case revealFile(URL, authorizedRoot: URL)
 }
 
 enum LocalToolError: LocalizedError {
@@ -21,9 +38,11 @@ enum LocalToolError: LocalizedError {
     case invalidBundleIdentifier
     case applicationNotFound(String)
     case applicationCouldNotQuit(String)
+    case applicationCouldNotLaunch(String)
     case sendActionRequiresDedicatedFlow
     case invalidURL
     case folderNotSelected
+    case folderAccessDenied(String)
     case userCancelled
     case fileNotFound
     case fileOutsideAuthorizedFolder
@@ -35,9 +54,11 @@ enum LocalToolError: LocalizedError {
         case .invalidBundleIdentifier: return "The application bundle identifier is invalid."
         case let .applicationNotFound(id): return "No installed application was found for \(id)."
         case let .applicationCouldNotQuit(name): return "Could not request a graceful quit from \(name)."
-        case .sendActionRequiresDedicatedFlow: return "This appears to be a Send/Submit control. YouAI blocks generic clicks on send controls until a dedicated approval can display and verify the exact recipient and message."
+        case let .applicationCouldNotLaunch(name): return "macOS did not return a running application for \(name); launch success could not be verified."
+        case .sendActionRequiresDedicatedFlow: return "This control may trigger an external side effect. YouAI blocks generic clicks on send, share, publish, forward, attach, upload, call, pay, purchase, book, reserve, confirm, subscribe and submit controls. Paste controls in WhatsApp are also blocked until a dedicated attachment workflow can show the exact recipient, message and file for final approval."
         case .invalidURL: return "Only valid HTTP and HTTPS URLs can be opened."
-        case .folderNotSelected: return "Select a folder before searching its files."
+        case .folderNotSelected: return "The Downloads folder is unavailable. Grant this app access to Downloads in macOS Privacy & Security, or choose another folder."
+        case let .folderAccessDenied(name): return "macOS denied access to “\(name)”. Grant this app access to the folder in System Settings → Privacy & Security → Files and Folders, then try again."
         case .userCancelled: return "The folder selection was cancelled."
         case .fileNotFound: return "The requested file no longer exists."
         case .fileOutsideAuthorizedFolder: return "The requested file is outside the folder you selected."
@@ -49,6 +70,37 @@ enum LocalToolError: LocalizedError {
 final class LocalToolExecutor {
     private struct FindApplicationsArguments: Decodable {
         let query: String
+    }
+    private struct InspectRunningAppArguments: Decodable {
+        let bundle_identifier: String
+    }
+    private struct SearchContactsArguments: Decodable {
+        let query: String
+    }
+    private struct PlaceCallArguments: Decodable {
+        let contact_id: String
+        let phone_index: Int
+    }
+    private struct WhatsAppMessageArguments: Decodable {
+        let recipient: String
+        let recipient_phone_suffix: String?
+        let message: String
+    }
+    private struct WhatsAppAttachmentArguments: Decodable {
+        let recipient: String
+        let recipient_phone_suffix: String?
+        let file_id: String
+        let caption: String?
+    }
+    private struct PreparedWhatsAppAttachment {
+        let recipient: String
+        let recipientPhoneSuffix: String?
+        let fileID: String
+        let fileURL: URL
+        let fileSize: Int
+        let modificationDate: Date?
+        let caption: String
+        var approval: WhatsAppAttachmentApproval
     }
     private struct QuitApplicationArguments: Decodable {
         let bundle_identifier: String
@@ -70,7 +122,6 @@ final class LocalToolExecutor {
     }
     private struct CopyFileToClipboardArguments: Decodable {
         let file_id: String
-        let recipient: String
     }
     private struct KeyboardShortcutArguments: Decodable {
         let shortcut: String
@@ -102,9 +153,28 @@ final class LocalToolExecutor {
 
     private var authorizedFolderURL: URL?
     private var selectedFiles: [String: URL] = [:]
-    private let accessibility = MacAccessibilityService()
+    private var completionResultAction: TaskCompletionResultAction?
+    private var preparedWhatsAppAttachments: [String: PreparedWhatsAppAttachment] = [:]
 
-    func prepare(_ call: ProviderToolCall) throws -> PendingLocalAction {
+    func takeCompletionResultAction() -> TaskCompletionResultAction? {
+        defer { completionResultAction = nil }
+        return completionResultAction
+    }
+
+    func clearCompletionResultAction() {
+        completionResultAction = nil
+    }
+
+    init() {
+        // Downloads is the default search scope. macOS may show its own privacy
+        // prompt the first time this app accesses the protected folder.
+        authorizedFolderURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)
+            .first?.standardizedFileURL
+    }
+    private let accessibility = MacAccessibilityService()
+    private let contacts = ContactsDirectory()
+
+    func prepare(_ call: ProviderToolCall) async throws -> PendingLocalAction {
         switch call.function.name {
         case "list_running_applications":
             let proposal = ActionProposal(
@@ -113,6 +183,37 @@ final class LocalToolExecutor {
                 risk: .readOnly
             )
             return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "List running app names and bundle identifiers only.")
+
+        case "search_contacts":
+            let args = try decode(SearchContactsArguments.self, from: call.function.arguments)
+            let query = args.query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !query.isEmpty, query.count <= 100 else { throw LocalToolError.invalidArguments }
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Search the user's Contacts for a requested person",
+                risk: .readOnly
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "Search Contacts for “\(query)”. YouAI returns matching names and phone labels with only the last four digits; full phone numbers remain on this Mac until a call is explicitly approved."
+            )
+
+        case "place_call":
+            let args = try decode(PlaceCallArguments.self, from: call.function.arguments)
+            let target = try await contacts.callTarget(contactID: args.contact_id, phoneIndex: args.phone_index, approvalID: call.id)
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Place an outgoing call to \(target.contactName)",
+                risk: .externalSideEffect
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "After you approve, ask macOS to start a call to \(target.contactName) (\(target.phoneLabel)) at the exact number \(target.phoneNumber). The configured calling app may open. Approval does not mean the call has connected."
+            )
 
         case "quit_application":
             let args = try decode(QuitApplicationArguments.self, from: call.function.arguments)
@@ -124,7 +225,7 @@ final class LocalToolExecutor {
             let proposal = ActionProposal(
                 toolID: call.function.name,
                 summary: "Ask \(name) to quit",
-                risk: .localMutation
+                risk: .destructive
             )
             return PendingLocalAction(
                 id: call.id,
@@ -166,31 +267,38 @@ final class LocalToolExecutor {
                   let url = components.url else {
                 throw LocalToolError.invalidURL
             }
-            let proposal = ActionProposal(toolID: call.function.name, summary: "Open \(host) in your default browser", risk: .externalSideEffect)
+            let proposal = ActionProposal(toolID: call.function.name, summary: "Open \(host) in your default browser", risk: .localMutation)
             return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Open \(url.absoluteString) in your default browser")
 
         case "select_folder":
             let proposal = ActionProposal(toolID: call.function.name, summary: "Choose a folder that YouAI may search", risk: .readOnly, requiresExplicitApproval: true)
-            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Choose a folder. YouAI will search filenames only inside it. Matching filenames (not file contents or full paths) are sent to FreeLLMAPI to answer your request.")
+            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Choose a folder. YouAI will search filenames only inside it. Matching filenames (not file contents or full paths) are sent to the configured AI provider to answer your request.")
 
         case "search_files":
             _ = try decode(SearchFilesArguments.self, from: call.function.arguments)
             guard authorizedFolderURL != nil else { throw LocalToolError.folderNotSelected }
-            let proposal = ActionProposal(toolID: call.function.name, summary: "Search filenames in your selected folder", risk: .readOnly)
-            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Search filenames in the folder you selected")
+            let proposal = ActionProposal(toolID: call.function.name, summary: "Search filenames in Downloads or the selected folder", risk: .readOnly)
+            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Search filenames in Downloads (the default scope), or in the custom folder you selected")
 
         case "inspect_running_app":
+            let args = try decode(InspectRunningAppArguments.self, from: call.function.arguments)
+            guard args.bundle_identifier.range(of: #"^[A-Za-z0-9.-]+$"#, options: .regularExpression) != nil,
+                  let application = NSWorkspace.shared.runningApplications.first(where: {
+                      $0.bundleIdentifier == args.bundle_identifier && !$0.isTerminated
+                  }) else {
+                throw LocalToolError.applicationNotFound(args.bundle_identifier)
+            }
+            let appName = application.localizedName ?? args.bundle_identifier
             let proposal = ActionProposal(
                 toolID: call.function.name,
-                summary: "Inspect accessible controls in an app you choose",
-                risk: .readOnly,
-                requiresExplicitApproval: true
+                summary: "Inspect \(appName) for the current task",
+                risk: .readOnly
             )
             return PendingLocalAction(
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "Choose a running app and inspect its visible control labels and roles. This UI metadata is sent to FreeLLMAPI; text-field contents are not read."
+                summary: "Inspect \(appName) directly without opening an app picker. Only visible control labels and roles are read; this minimal UI metadata is sent to the configured AI provider."
             )
 
         case "click_accessibility_element":
@@ -198,10 +306,21 @@ final class LocalToolExecutor {
             let reason = args.reason.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !reason.isEmpty, reason.count <= 500 else { throw LocalToolError.invalidArguments }
             let details = try accessibility.details(for: args.element_id)
-            guard !SendControlPolicy.isSendControlLabel(details.label) else {
+            guard !WhatsAppInteractionPolicy.shouldBlockClick(
+                isWhatsAppContext: accessibility.isWhatsAppContext,
+                role: details.role,
+                label: details.label
+            ) else {
                 throw LocalToolError.sendActionRequiresDedicatedFlow
             }
-            let proposal = ActionProposal(toolID: call.function.name, summary: "Click a control in \(details.applicationName)", risk: .localMutation)
+            let isDestructive = SendControlPolicy.isDestructiveControlLabel(details.label)
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: isDestructive
+                    ? "Confirm a destructive control in \(details.applicationName)"
+                    : "Click a control in \(details.applicationName)",
+                risk: isDestructive ? .destructive : .localMutation
+            )
             return PendingLocalAction(
                 id: call.id,
                 call: call,
@@ -238,23 +357,20 @@ final class LocalToolExecutor {
             guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
                 throw LocalToolError.fileNotFound
             }
-            let recipient = args.recipient.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !recipient.isEmpty, recipient.count <= 120, !recipient.contains("\n") else {
-                throw LocalToolError.invalidArguments
-            }
             let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
             let fileSize = (attributes[.size] as? NSNumber)?.int64Value ?? 0
             let formattedSize = ByteCountFormatter.string(fromByteCount: fileSize, countStyle: .file)
             let proposal = ActionProposal(
                 toolID: call.function.name,
                 summary: "Copy a selected file reference to the clipboard",
-                risk: .localMutation
+                risk: .localMutation,
+                requiresExplicitApproval: true
             )
             return PendingLocalAction(
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "Copy “\(url.lastPathComponent)” (\(formattedSize)) to the clipboard so it can be attached in the WhatsApp chat with “\(recipient)”. The clipboard will contain a local file reference, not upload the file. Any app you paste into may access that file."
+                summary: "Copy “\(url.lastPathComponent)” (\(formattedSize)) to the clipboard. The clipboard will contain a local file reference, not upload the file. Any app you paste into may access that file."
             )
 
         case "press_keyboard_shortcut":
@@ -264,9 +380,12 @@ final class LocalToolExecutor {
             guard allowedShortcuts.contains(args.shortcut), !reason.isEmpty, reason.count <= 500 else {
                 throw LocalToolError.invalidArguments
             }
+            guard !(args.shortcut == "command+v" && accessibility.isWhatsAppContext) else {
+                throw LocalToolError.sendActionRequiresDedicatedFlow
+            }
             let proposal = ActionProposal(
                 toolID: call.function.name,
-                summary: "Send an approved keyboard shortcut to the selected app",
+                summary: "Send a routine allowlisted keyboard shortcut to the selected app",
                 risk: .localMutation
             )
             return PendingLocalAction(
@@ -293,14 +412,14 @@ final class LocalToolExecutor {
             }
             let proposal = ActionProposal(
                 toolID: call.function.name,
-                summary: "Read file contents and send them to FreeLLMAPI",
+                summary: "Read file contents and send them to the configured AI provider",
                 risk: .externalSideEffect
             )
             return PendingLocalAction(
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "Read “\(url.lastPathComponent)” and send its extracted text to FreeLLMAPI so it can answer your request. This may disclose private document content."
+                summary: "Read “\(url.lastPathComponent)” and send its extracted text to the configured provider so it can answer your request. This may disclose private document content."
             )
 
         case "open_file":
@@ -317,13 +436,150 @@ final class LocalToolExecutor {
             let proposal = ActionProposal(toolID: call.function.name, summary: "Open a file from your selected folder", risk: .localMutation)
             return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Open \(url.lastPathComponent)")
 
+        case "prepare_whatsapp_message":
+            let args = try decode(WhatsAppMessageArguments.self, from: call.function.arguments)
+            guard args.recipient_phone_suffix == nil || args.recipient_phone_suffix?.range(of: #"^[0-9]{4}$"#, options: .regularExpression) != nil else { throw LocalToolError.invalidArguments }
+            let staged = try accessibility.stageWhatsAppMessage(
+                recipient: args.recipient,
+                phoneSuffix: args.recipient_phone_suffix,
+                message: args.message,
+                approvalID: call.id
+            )
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Send an exact WhatsApp message to \(args.recipient)",
+                risk: .externalSideEffect
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "\(staged)\n\nRecipient: \(args.recipient)\n\nExact message:\n\(args.message)\n\nApproving sends this exact message once. If WhatsApp does not confirm it, YouAI will not retry automatically."
+            )
+
+        case "prepare_whatsapp_attachment":
+            let args = try decode(WhatsAppAttachmentArguments.self, from: call.function.arguments)
+            let caption = args.caption ?? ""
+            guard args.recipient_phone_suffix == nil || args.recipient_phone_suffix?.range(of: #"^[0-9]{4}$"#, options: .regularExpression) != nil else { throw LocalToolError.invalidArguments }
+            guard args.recipient == args.recipient.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !args.recipient.isEmpty, args.recipient.count <= 160,
+                  !caption.contains("\0"), caption.count <= 1_000,
+                  let root = authorizedFolderURL,
+                  let selectedURL = selectedFiles[args.file_id] else {
+                throw LocalToolError.fileNotFound
+            }
+            let fileURL = selectedURL.resolvingSymlinksInPath().standardizedFileURL
+            guard FileScopePolicy.isWithinAuthorizedRoot(candidate: fileURL, root: root) else {
+                throw LocalToolError.fileOutsideAuthorizedFolder
+            }
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: fileURL.path, isDirectory: &isDirectory),
+                  !isDirectory.boolValue else {
+                throw LocalToolError.fileNotFound
+            }
+            let attributes = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+            let fileSize = (attributes[.size] as? NSNumber)?.intValue ?? 0
+            guard fileSize > 0, fileSize <= 100 * 1_024 * 1_024 else {
+                throw LocalToolError.invalidArguments
+            }
+            let conversationCheck = try accessibility.verifySelectedWhatsAppConversation(recipient: args.recipient, phoneSuffix: args.recipient_phone_suffix)
+            let approval = WhatsAppAttachmentApproval(
+                approvalID: call.id,
+                recipient: args.recipient,
+                fileID: args.file_id,
+                caption: caption
+            )
+            preparedWhatsAppAttachments[call.id] = PreparedWhatsAppAttachment(
+                recipient: args.recipient,
+                recipientPhoneSuffix: args.recipient_phone_suffix,
+                fileID: args.file_id,
+                fileURL: fileURL,
+                fileSize: fileSize,
+                modificationDate: attributes[.modificationDate] as? Date,
+                caption: caption,
+                approval: approval
+            )
+            let formattedSize = ByteCountFormatter.string(fromByteCount: Int64(fileSize), countStyle: .file)
+            let fileType = fileURL.pathExtension.isEmpty ? "File" : fileURL.pathExtension.uppercased()
+            let preview = makeWhatsAppAttachmentPreview(for: fileURL)
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Send the selected attachment to \(args.recipient)",
+                risk: .externalSideEffect
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "\(conversationCheck)\n\nRecipient: \(args.recipient)\nFile: \(fileURL.lastPathComponent)\nType: \(fileType)\nSize: \(formattedSize)\nCaption: \(caption.isEmpty ? "(none)" : caption)\n\nWhatsApp will be brought to the foreground to stage this attachment; this may interrupt the current app focus. Final approval sends this exact file and caption once. The clipboard is restored if it has not changed in the meantime. If WhatsApp cannot verify the preview or sent result, YouAI will not retry automatically.",
+                previewImage: preview,
+                previewDescription: "\(fileType) · \(formattedSize) · \(fileURL.lastPathComponent)"
+            )
+
         default:
             throw LocalToolError.unknownTool(call.function.name)
         }
     }
 
+    func discard(_ action: PendingLocalAction) {
+        switch action.call.function.name {
+        case "place_call":
+            contacts.discardPreparedCall(approvalID: action.call.id)
+        case "prepare_whatsapp_message":
+            accessibility.discardPreparedWhatsAppMessage(approvalID: action.call.id)
+        case "prepare_whatsapp_attachment":
+            preparedWhatsAppAttachments.removeValue(forKey: action.call.id)
+        default:
+            break
+        }
+    }
+
     func execute(_ action: PendingLocalAction) async throws -> String {
         switch action.call.function.name {
+        case "search_contacts":
+            let args = try decode(SearchContactsArguments.self, from: action.call.function.arguments)
+            return try await contacts.search(query: args.query)
+
+        case "place_call":
+            _ = try decode(PlaceCallArguments.self, from: action.call.function.arguments)
+            return try await contacts.requestCall(approvalID: action.call.id)
+
+        case "prepare_whatsapp_message":
+            _ = try decode(WhatsAppMessageArguments.self, from: action.call.function.arguments)
+            return try await accessibility.sendPreparedWhatsAppMessage(approvalID: action.call.id)
+
+        case "prepare_whatsapp_attachment":
+            let args = try decode(WhatsAppAttachmentArguments.self, from: action.call.function.arguments)
+            guard let prepared = preparedWhatsAppAttachments.removeValue(forKey: action.call.id),
+                  let root = authorizedFolderURL,
+                  let currentURL = selectedFiles[args.file_id]?.resolvingSymlinksInPath().standardizedFileURL,
+                  currentURL == prepared.fileURL,
+                  FileScopePolicy.isWithinAuthorizedRoot(candidate: currentURL, root: root) else {
+                throw LocalToolError.fileNotFound
+            }
+            let currentAttributes = try FileManager.default.attributesOfItem(atPath: currentURL.path)
+            let currentSize = (currentAttributes[.size] as? NSNumber)?.intValue ?? -1
+            let currentModificationDate = currentAttributes[.modificationDate] as? Date
+            guard currentSize == prepared.fileSize, currentModificationDate == prepared.modificationDate else {
+                throw LocalToolError.fileNotFound
+            }
+            var approval = prepared.approval
+            let caption = args.caption ?? ""
+            guard approval.consume(
+                approvalID: action.call.id,
+                recipient: args.recipient,
+                fileID: args.file_id,
+                caption: caption
+            ) else {
+                throw AccessibilityServiceError.whatsappApprovalExpired
+            }
+            return try await accessibility.sendWhatsAppAttachment(
+                recipient: prepared.recipient,
+                phoneSuffix: prepared.recipientPhoneSuffix,
+                fileURL: prepared.fileURL,
+                caption: prepared.caption
+            )
+
         case "list_running_applications":
             let applications = NSWorkspace.shared.runningApplications
                 .filter { $0.activationPolicy == .regular && $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
@@ -384,12 +640,16 @@ final class LocalToolExecutor {
             guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: args.bundle_identifier) else {
                 throw LocalToolError.applicationNotFound(args.bundle_identifier)
             }
+            let configuration = NSWorkspace.OpenConfiguration()
+            configuration.activates = false
             return try await withCheckedThrowingContinuation { continuation in
-                NSWorkspace.shared.openApplication(at: appURL, configuration: NSWorkspace.OpenConfiguration()) { app, error in
+                NSWorkspace.shared.openApplication(at: appURL, configuration: configuration) { app, error in
                     if let error {
                         continuation.resume(throwing: error)
+                    } else if let app, !app.isTerminated {
+                        continuation.resume(returning: "macOS returned the running application \(app.localizedName ?? args.bundle_identifier) (PID \(app.processIdentifier)). It was launched without intentionally bringing its window to the foreground.")
                     } else {
-                        continuation.resume(returning: "Launched \(app?.localizedName ?? args.bundle_identifier).")
+                        continuation.resume(throwing: LocalToolError.applicationCouldNotLaunch(args.bundle_identifier))
                     }
                 }
             }
@@ -402,6 +662,7 @@ final class LocalToolExecutor {
                 throw LocalToolError.invalidURL
             }
             guard NSWorkspace.shared.open(url) else { throw LocalToolError.invalidURL }
+            completionResultAction = .openURL(url)
             return "Opened \(url.host ?? "the requested website") in the default browser."
 
         case "select_folder":
@@ -427,6 +688,15 @@ final class LocalToolExecutor {
             guard let root = authorizedFolderURL else { throw LocalToolError.folderNotSelected }
             let query = args.query.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !query.isEmpty else { throw LocalToolError.invalidArguments }
+            do {
+                // Force an access check before starting the enumerator; FileManager's
+                // enumerator otherwise can silently return zero items on TCC denial.
+                _ = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+            } catch {
+                throw LocalToolError.folderAccessDenied(root.lastPathComponent)
+            }
+            let normalizedQuery = Self.normalizedSearchText(query)
+            guard !normalizedQuery.isEmpty else { throw LocalToolError.invalidArguments }
 
             let searchResult = await Task.detached(priority: .userInitiated) {
                 let enumerator = FileManager.default.enumerator(
@@ -440,7 +710,8 @@ final class LocalToolExecutor {
                     inspected += 1
                     let resolvedCandidate = candidate.resolvingSymlinksInPath().standardizedFileURL
                     guard FileScopePolicy.isWithinAuthorizedRoot(candidate: resolvedCandidate, root: root),
-                          candidate.lastPathComponent.localizedCaseInsensitiveContains(query) else { continue }
+                          (candidate.lastPathComponent.localizedCaseInsensitiveContains(query)
+                            || Self.normalizedSearchText(candidate.lastPathComponent).contains(normalizedQuery)) else { continue }
                     let values = try? candidate.resourceValues(forKeys: [.isDirectoryKey])
                     found.append(FileSearchMatch(url: resolvedCandidate, isDirectory: values?.isDirectory ?? false))
                 }
@@ -458,7 +729,8 @@ final class LocalToolExecutor {
             return "Searched up to \(searchResult.1) items. Matching files/folders (maximum 25): \(json)"
 
         case "inspect_running_app":
-            return try accessibility.inspectSelectedApplication()
+            let args = try decode(InspectRunningAppArguments.self, from: action.call.function.arguments)
+            return try accessibility.inspectApplication(bundleIdentifier: args.bundle_identifier)
 
         case "click_accessibility_element":
             let args = try decode(ElementIDArguments.self, from: action.call.function.arguments)
@@ -526,19 +798,37 @@ final class LocalToolExecutor {
             guard let root = authorizedFolderURL else { throw LocalToolError.folderNotSelected }
             guard let selectedURL = selectedFiles[args.file_id] else { throw LocalToolError.fileNotFound }
             let url = selectedURL.resolvingSymlinksInPath().standardizedFileURL
-            guard FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
+            let resolvedURL = url.resolvingSymlinksInPath().standardizedFileURL
+            guard FileScopePolicy.isWithinAuthorizedRoot(candidate: resolvedURL, root: root) else {
                 throw LocalToolError.fileOutsideAuthorizedFolder
             }
             var isDirectory: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+            guard FileManager.default.fileExists(atPath: resolvedURL.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
                 throw LocalToolError.fileNotFound
             }
-            guard NSWorkspace.shared.open(url) else { throw LocalToolError.fileNotFound }
+            guard NSWorkspace.shared.open(resolvedURL) else { throw LocalToolError.fileNotFound }
+            completionResultAction = .revealFile(resolvedURL, authorizedRoot: root)
             return "Opened \(url.lastPathComponent)."
 
         default:
             throw LocalToolError.unknownTool(action.call.function.name)
         }
+    }
+
+    private func makeWhatsAppAttachmentPreview(for url: URL) -> NSImage? {
+        let ext = url.pathExtension.lowercased()
+        if ["png", "jpg", "jpeg", "gif", "heic", "tif", "tiff", "bmp", "webp"].contains(ext) {
+            return NSImage(contentsOf: url)
+        }
+        if ext == "pdf", let document = PDFDocument(url: url), let page = document.page(at: 0) {
+            return page.thumbnail(of: NSSize(width: 280, height: 340), for: .mediaBox)
+        }
+        return nil
+    }
+
+    nonisolated private static func normalizedSearchText(_ value: String) -> String {
+        value.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .filter { $0.isLetter || $0.isNumber }
     }
 
     private func decode<T: Decodable>(_ type: T.Type, from string: String) throws -> T {

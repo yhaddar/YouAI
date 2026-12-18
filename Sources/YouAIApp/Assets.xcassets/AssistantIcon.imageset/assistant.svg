@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="aura">
+      <stop offset="0" stop-color="#9B45FF" stop-opacity=".62"/>
+      <stop offset=".68" stop-color="#9145FF" stop-opacity=".30"/>
+      <stop offset="1" stop-color="#9145FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="orbitOne" x1="120" y1="280" x2="900" y2="740" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F59E0B"/><stop offset=".52" stop-color="#F04491"/><stop offset="1" stop-color="#F04491"/>
+    </linearGradient>
+    <linearGradient id="orbitTwo" x1="120" y1="720" x2="900" y2="280" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#29B6F6"/><stop offset=".52" stop-color="#8B5CF6"/><stop offset="1" stop-color="#C044CF"/>
+    </linearGradient>
+    <linearGradient id="orbitThree" x1="130" y1="270" x2="900" y2="740" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F59E0B"/><stop offset=".55" stop-color="#F04491"/><stop offset="1" stop-color="#F04491"/>
+    </linearGradient>
+    <linearGradient id="core" x1="220" y1="510" x2="800" y2="510" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#657CF5"/><stop offset=".52" stop-color="#8B5CF6"/><stop offset="1" stop-color="#C044C9"/>
+    </linearGradient>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <circle cx="512" cy="512" r="450" fill="url(#aura)" filter="url(#softGlow)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M138 296 C78 505 615 932 886 728" stroke="url(#orbitOne)" stroke-width="18"/>
+    <path d="M886 296 C944 535 352 900 137 512 C92 430 185 351 512 296" stroke="url(#orbitTwo)" stroke-width="20"/>
+    <path d="M138 296 C300 205 560 305 886 728" stroke="url(#orbitThree)" stroke-width="17"/>
+  </g>
+  <path d="M512 208 C540 424 592 476 816 512 C592 548 540 600 512 816 C484 600 432 548 208 512 C432 476 484 424 512 208Z" fill="url(#core)"/>
+  <circle cx="512" cy="512" r="56" fill="#FFFFFF"/>
+  <circle cx="137" cy="296" r="41" fill="#F59E0B"/>
+  <circle cx="886" cy="296" r="57" fill="#20C7DC"/>
+  <circle cx="886" cy="728" r="33" fill="#EC3995"/>
+</svg>

@@ -24,14 +24,17 @@ xcodegen generate
 echo "==> Running Swift package tests"
 swift test
 
-echo "==> Building unsigned Release app"
+echo "==> Building Release app with Apple Development code signing"
 xcodebuild \
   -project YouAI.xcodeproj \
   -scheme YouAI \
   -configuration Release \
   -destination 'platform=macOS' \
   -derivedDataPath "$DERIVED_DATA" \
-  CODE_SIGNING_ALLOWED=NO \
+  CODE_SIGNING_ALLOWED=YES \
+  CODE_SIGN_STYLE=Manual \
+  CODE_SIGN_IDENTITY="Apple Development" \
+  DEVELOPMENT_TEAM=SADHCK8Q4B \
   build
 
 if [[ ! -d "$APP_SOURCE" ]]; then
@@ -42,6 +45,10 @@ fi
 mkdir -p "$ROOT_DIR/dist"
 ditto "$APP_SOURCE" "$APP_DEST"
 
+echo "==> Verifying Apple Development signature"
+codesign --verify --deep --strict --verbose=2 "$APP_DEST"
+codesign -dv --verbose=4 "$APP_DEST" 2>&1 | grep -E 'Identifier|Authority|TeamIdentifier|Signature'
+
 echo
 echo "Build complete: $APP_DEST"
-echo "This app is unsigned and intended for local testing. Signing/notarization is a separate release step."
+echo "The app is signed with the configured Apple Development identity for local testing."

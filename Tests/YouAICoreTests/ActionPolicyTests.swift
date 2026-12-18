@@ -12,8 +12,13 @@ final class ActionPolicyTests: XCTestCase {
         XCTAssertEqual(ActionPolicy.decision(for: proposal), .approvalRequired)
     }
 
-    func testLocalMutationRequiresApproval() {
-        let proposal = ActionProposal(toolID: "files.rename", summary: "Rename a file", risk: .localMutation)
+    func testRoutineLocalMutationRunsAutomatically() {
+        let proposal = ActionProposal(toolID: "app.navigate", summary: "Navigate within an app", risk: .localMutation)
+        XCTAssertEqual(ActionPolicy.decision(for: proposal), .allowed)
+    }
+
+    func testExplicitlyGatedLocalMutationRequiresApproval() {
+        let proposal = ActionProposal(toolID: "files.rename", summary: "Rename a file", risk: .localMutation, requiresExplicitApproval: true)
         XCTAssertEqual(ActionPolicy.decision(for: proposal), .approvalRequired)
     }
 
@@ -138,7 +143,65 @@ final class SendControlPolicyTests: XCTestCase {
 
     func testAllowsOrdinaryControls() {
         XCTAssertFalse(SendControlPolicy.isSendControlLabel("Search"))
-        XCTAssertFalse(SendControlPolicy.isSendControlLabel("Attach file"))
+        XCTAssertFalse(SendControlPolicy.isSendControlLabel("Open file"))
         XCTAssertFalse(SendControlPolicy.isSendControlLabel("Open settings"))
+        XCTAssertFalse(SendControlPolicy.isSendControlLabel("Phone number"))
+        XCTAssertFalse(SendControlPolicy.isSendControlLabel("Postcode"))
+    }
+
+    func testBlocksOtherExternalSideEffectControls() {
+        for label in ["Call", "Forward", "Share", "Publish", "Pay", "Book", "Reserve", "Confirm", "Subscribe", "Appeler", "Confirmer", "Partager", "Transférer", "Téléphoner", "Réserver", "Attach file", "Upload", "Upload file", "Joindre", "Attacher", "Téléverser", "إرفاق", "رفع", "اتصال"] {
+            XCTAssertTrue(SendControlPolicy.isSendControlLabel(label), label)
+        }
+    }
+
+    func testDetectsPasteControls() {
+        for label in ["Paste", "Paste item", "Coller", "لصق"] {
+            XCTAssertTrue(SendControlPolicy.isPasteControlLabel(label), label)
+        }
+        XCTAssertFalse(SendControlPolicy.isPasteControlLabel("Pasteboard"))
+    }
+
+    func testRecognizesDestructiveControls() {
+        XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Delete"))
+        XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Remove account"))
+        XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Supprimer le compte"))
+        XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Désinstaller"))
+        XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Réinitialiser"))
+        XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("حذف"))
+        XCTAssertFalse(SendControlPolicy.isDestructiveControlLabel("Search"))
+        XCTAssertFalse(SendControlPolicy.isDestructiveControlLabel("Open settings"))
+    }
+}
+
+
+final class WhatsAppInteractionPolicyTests: XCTestCase {
+    func testAllowsSelectingConversationRowsAndCells() {
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXRow", label: "Taha"))
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXCell", label: "Family"))
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXOutlineRow", label: "Taha"))
+    }
+
+    func testAllowsOnlyKnownNavigationButtons() {
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXButton", label: "Chats"))
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXButton", label: "New chat"))
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXButton", label: "Rechercher"))
+    }
+
+    func testBlocksUnknownAndIconOnlyWhatsAppButtons() {
+        XCTAssertTrue(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXButton", label: "More options"))
+        XCTAssertTrue(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXButton", label: ""))
+        XCTAssertTrue(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXMenuItem", label: "Open"))
+    }
+
+    func testBlocksSendPasteAndAttachmentControlsInWhatsApp() {
+        for label in ["Send", "Send message", "Paste", "Attach", "Upload", "Open", "Choose", "Select", "Envoyer", "إرسال"] {
+            XCTAssertTrue(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXButton", label: label), label)
+        }
+    }
+
+    func testDoesNotApplyWhatsAppNavigationRestrictionToOtherApps() {
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: false, role: "AXButton", label: "Save"))
+        XCTAssertTrue(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: false, role: "AXButton", label: "Send"))
     }
 }

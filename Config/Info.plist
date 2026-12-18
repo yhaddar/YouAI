@@ -17,6 +17,8 @@
             </dict>
         </dict>
     </dict>
+    <key>NSContactsUsageDescription</key>
+    <string>YouAI searches your contacts only when you ask it to find someone or place a call. Matching names and masked phone-number suffixes are sent to the configured AI provider; full phone numbers stay on this Mac and appear only in YouAI's local call-approval screen.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>YouAI uses the microphone only while Push to Talk is active after you press the microphone button.</string>
     <key>NSSpeechRecognitionUsageDescription</key>

@@ -9,22 +9,24 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Confirm dist/YouAI.app exists and opens.
 - [ ] If Gatekeeper blocks the unsigned local build, use Finder → right-click YouAI.app → Open, then confirm.
 - [ ] Confirm the YouAI menu-bar item appears.
-- [ ] Confirm the compact mascot appears on top of normal windows and in another Space.
+- [ ] Confirm the compact mascot with the supplied AssistantIcon appears on top of normal windows and in another Space.
 - [ ] Drag the mascot to a new position, quit and relaunch; confirm its position is restored.
 - [ ] Click the mascot to open chat; close chat and confirm the mascot remains visible.
 - [ ] Use the menu-bar items to reopen chat and show the mascot.
 
-## 2. FreeLLMAPI Desktop
+## 2. Provider API
 
-- [ ] Start FreeLLMAPI Desktop on the same Mac.
-- [ ] In YouAI Settings confirm endpoint http://127.0.0.1:31415/v1/chat/completions, model auto, and enter the unified key.
+- [ ] Start the configured OpenAI-compatible provider (FreeLLMAPI Desktop is the default local option).
+- [ ] In Assistant Settings confirm the endpoint/model and enter the provider API key.
 - [ ] Save the key to Keychain and test the connection.
 - [ ] Confirm an invalid key and a stopped provider show clear errors.
 - [ ] Confirm remote HTTP endpoints are rejected and remote HTTPS endpoints are accepted by transport policy.
 
+- [ ] Confirm the greeting and all assistant text replies remain in English even when the user types in another language.
+
 ## 3. Permissions and voice
 
-- [ ] Open the Permissions section and check Accessibility, Microphone and Speech Recognition status.
+- [ ] Open the Permissions section and check Accessibility, Contacts, Microphone and Speech Recognition status.
 - [ ] Press Push to Talk and confirm macOS requests microphone and Speech Recognition permissions only at that point.
 - [ ] Confirm recording is visibly indicated and stops when Push to Talk is pressed again.
 - [ ] Close the chat while recording and confirm microphone capture stops immediately.
@@ -35,34 +37,92 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 ## 4. Local agent safety
 
 - [ ] Ask YouAI to find an installed app; verify only names and bundle identifiers are returned.
-- [ ] Ask it to launch a test app; verify an approval is shown before launch.
+- [ ] Ask it to launch a harmless test app; verify it launches automatically without a separate approval and does not intentionally activate its window.
 - [ ] Ask it to list running apps and quit a harmless test app; verify graceful quit requires approval and is not force-quit.
-- [ ] Select a temporary test folder and search for a known filename; verify paths and file contents are not returned in filename search.
-- [ ] Ask to open a selected file; verify a separate approval.
+- [ ] Ask to search Downloads for a known filename without choosing a folder; verify the search runs directly and paths/file contents are not returned.
+- [ ] Search for “data analyst” when a test file is named `Data_Analyst_Resume.pdf`; verify punctuation/space normalization finds it.
+- [ ] Deny Downloads access in macOS Privacy & Security and verify YouAI reports a clear permission error instead of “no results”.
+- [ ] Explicitly select a different temporary folder and verify subsequent searches stay within that selected folder.
+- [ ] Ask to open a selected file from the authorized folder; verify it opens automatically.
 - [ ] Ask to read a small text/PDF file; verify the approval warns that extracted text is sent to FreeLLMAPI.
-- [ ] Inspect a test app; verify approval is required before UI labels/roles are shared.
-- [ ] Click and enter text in a harmless test app; verify every action has a separate approval and a fresh inspection is required after each mutation.
+- [ ] Inspect a test app by bundle identifier; verify no manual app picker or conversational approval appears, and only visible labels/roles are shared after Accessibility permission is granted.
+- [ ] Click and enter draft text in a harmless test app; verify routine steps run automatically and a fresh inspection is required after each mutation. Verify destructive controls still require approval.
 - [ ] Trigger the same side-effect action twice in one task; verify the duplicate is blocked.
 - [ ] Start a multi-step task and press Stop; verify no later tools run and the UI warns about an action already in progress.
+- [ ] Attempt to quit from the menu bar while a task is active; verify YouAI warns that the task will stop and offers Keep Running vs Quit and Stop Tasks. Choose Keep Running and verify the task continues with the panel hidden; separately choose Quit and verify the task is marked interrupted after relaunch and never replayed automatically.
+- [ ] Trigger macOS logout/shutdown while work is pending; verify the user-initiated Quit warning does not block system logout/shutdown and the active task is marked interrupted on the next login.
 
-## 5. WhatsApp — test only with a self-chat or designated test contact
+## 5. Contacts and calling
+
+- [ ] Ask YouAI to search for a designated test contact; verify macOS shows the Contacts permission prompt on first use.
+- [ ] Verify tool output contains the contact name, phone label and only the last four digits, not the full number.
+- [ ] After a call handoff, verify the full number appears only in the local approval card, not in provider tool results, chat history or the audit log.
+- [ ] If multiple contacts or numbers match, verify YouAI asks which exact one is intended.
+- [ ] Ask YouAI to call a test contact; verify the approval card shows the exact contact and full number.
+- [ ] Reject once and verify no call handoff occurs.
+- [ ] With a call awaiting approval, press Stop and verify the prepared call is discarded and no call handoff occurs.
+- [ ] Approve once and verify macOS opens the configured `tel:` handler; do not interpret that as proof the call connected.
+- [ ] If macOS offers limited Contacts access, verify only shared contacts appear in search and Settings displays “Limited”.
+- [ ] Deny Contacts permission in System Settings and verify YouAI reports the missing permission without attempting to bypass it.
+
+## 6. WhatsApp — test only with a self-chat or designated test contact
 
 - [ ] Find and launch WhatsApp using its returned bundle identifier.
-- [ ] Inspect the app and select a self-chat/test contact; verify the chat title before attaching.
-- [ ] Select a harmless small test file from the user-authorized folder.
-- [ ] Approve clipboard file-reference copy and verify filename and size are shown.
-- [ ] Separately approve Command+V and verify WhatsApp displays the attachment preview.
-- [ ] Confirm a generic click on a control labelled Send/Envoyer/Submit is blocked, and Return/Space shortcuts are unavailable.
-- [ ] End-to-end sending is intentionally deferred: the dedicated recipient/message/attachment approval flow is not implemented yet. Do not attempt to send a real message with this build.
-- [ ] Once the dedicated workflow exists, repeat this section using only a self-chat/test contact and verify post-send confirmation; a posted keystroke alone is not proof of delivery.
+- [ ] Inspect the app and select a self-chat/test contact; verify the selected conversation label before messaging or attaching.
+- [ ] Select a harmless small test PDF or image from the user-authorized folder and verify the local thumbnail, filename, type and size appear in the approval card.
+- [ ] Separately ask YouAI to copy a file reference to the clipboard (not as part of a WhatsApp send); approve it and verify filename and size are shown, with no upload occurring.
+- [ ] Verify generic Command+V and Paste controls are blocked in WhatsApp Desktop/Web; the clipboard contents must remain unchanged during normal browsing.
+- [ ] Verify only conversation rows/cells and allowlisted navigation buttons can be clicked; unknown/icon-only buttons, menu items, Send/Attach/Upload and file-picker controls are blocked before approval.
+- [ ] Confirm generic clicks on Send, Share, Forward, Attach, Upload, Call, Pay, Book and Submit controls are blocked, and Return/Space shortcuts are unavailable.
+- [ ] Stage a harmless test message to the self-chat. Verify the full exact recipient/message approval appears and the message is not sent before approval.
+- [ ] Reject a staged message and verify its exact draft is cleared only if unchanged; confirm an existing unsent draft is never overwritten.
+- [ ] Approve one test message. Verify the selected conversation and composer are re-checked, the dedicated Send action runs once, and the exact message becomes visible. Change the selected chat or edit the composer while approval is pending and verify sending is blocked.
+- [ ] Stage a test attachment with a caption. Verify the local thumbnail/filename/type/size/recipient/caption are shown before clipboard mutation and final approval.
+- [ ] Approve the test attachment. Verify YouAI rechecks WhatsApp is still the frontmost app immediately before pasting; if focus changes, it restores the clipboard and does not paste/send. Verify WhatsApp shows the exact filename preview before Send, the clipboard is restored if unchanged; if any clipboard item/type cannot be fully snapshotted or the clipboard changes during snapshot, verify the operation aborts before clearing it; if restoration fails, verify Send does not run; the dedicated Send action runs once; and the filename/caption appear in the intended conversation.
+- [ ] Simulate an unrecognized preview or uncertain send; verify YouAI does not press Send when preview is not verified and never retries after an uncertain send. Inspect the target app manually before any new attempt.
+- [ ] Create two test Contacts with the same display name and distinct phone suffixes; verify YouAI asks which contact is intended, then verifies the chosen suffix against the same visible WhatsApp row before staging. If WhatsApp does not expose the suffix, verify the send fails closed and asks for manual unique selection. Do not test with a real recipient or sensitive attachment.
+- [ ] With WhatsApp behind another app, stage and approve a harmless self-chat message; verify the background-first Accessibility path sends and verifies it without changing the frontmost app. If draft staging fails, verify no Send action is attempted and the draft is inspected; if Send is rejected, verify an uncertain outcome and manual inspection before any retry. It must not auto-activate or retry.
+- [ ] Verify attachment sending may activate WhatsApp because its dedicated file-reference paste path requires foreground interaction; ensure this is clearly disclosed before approval.
 
-## 6. Privacy and recovery
+## 7. Privacy and recovery
 
 - [ ] Confirm encrypted conversation history is off by default.
 - [ ] Enable it, send a harmless message, quit and relaunch; verify history restores.
 - [ ] Clear the conversation and verify the saved encrypted history is removed.
 - [ ] Open the local action audit log; verify it contains tool/time/outcome only and no message text, recipient, file content or absolute path.
 - [ ] Confirm the API key is stored in Keychain, not UserDefaults or the repository.
+
+## 8. Task queue
+
+- [ ] Start a harmless task, then enter two more prompts while it is running; verify they appear in FIFO order in the queue.
+- [ ] Remove one queued prompt and verify it does not execute.
+- [ ] Clear the remaining queue and verify no queued prompt starts.
+- [ ] Queue a harmless task during an approval wait; verify it does not bypass or replace the pending approval.
+- [ ] Leave one harmless task queued, quit YouAI, relaunch, and verify the encrypted queued prompt is restored in FIFO order but is not automatically replayed; select Start next task to run it.
+- [ ] Start a queued task and immediately force-quit during the queue-to-active transition; verify the task appears either in the waiting queue or as one interrupted history record, never both and never lost silently.
+- [ ] Pause one queued prompt, let the active task finish, and verify later runnable prompts may proceed while the paused prompt stays queued.
+- [ ] Resume the paused prompt while idle and verify it starts; verify queued prompts can also be cancelled independently.
+- [ ] Pause a queued prompt, quit and relaunch YouAI, verify its Paused state is restored and it remains idle until the user resumes it.
+- [ ] Remove one restored queued task and verify the removal persists after another relaunch; repeat with Clear queue.
+- [ ] Clear task history and queue from Settings while the chat panel is open; verify the in-memory queue UI also clears immediately and no cleared task starts.
+- [ ] Interrupt a task before it calls any tool, relaunch, open Settings → Recent tasks, choose Review & Resume, inspect the exact saved prompt, and confirm it starts as a new task only after selecting Resume from Start.
+- [ ] Interrupt a task after it enters tool execution or approval, relaunch, and verify no Resume button is offered.
+
+## 9. Task completion notifications
+
+- [ ] Verify active task Pause, Resume and Cancel controls. Pause during a provider request and confirm it pauses before the next action; cancel while paused and confirm it terminates safely.
+- [ ] Relaunch after an in-flight checkpoint and confirm the task is marked interrupted/uncertain, shows “Check target app”, and is never automatically replayed.
+
+- [ ] In System Settings, allow YouAI notifications; complete a harmless task and verify one notification appears while the session is unlocked.
+- [ ] Click “Open Result” on a task notification; verify the assistant activates and scrolls to the matching task's final response, even if a later task has been added to chat. For an open URL result, verify the exact URL opens; for an authorized local file result, verify Finder reveals that exact file.
+- [ ] Verify clicking a notification does not replay the completed task or execute a new action.
+- [ ] Disable task notifications in YouAI Settings; verify no new task notification is delivered.
+- [ ] Keep notifications enabled but disable spoken completion announcements; verify the notification remains and speech does not play.
+- [ ] Disable both channels; verify neither notification nor speech is produced.
+- [ ] Deny YouAI notification permission in macOS; verify task completion still works and no repeated permission prompt or crash occurs.
+- [ ] Lock the Mac before a harmless task completes; verify YouAI suppresses its completion notification and stops speech when the lock event is observed.
+- [ ] Unlock the Mac and complete another harmless task; verify announcements resume.
+- [ ] Review macOS notification preview/lock-screen settings separately: YouAI suppresses announcements when it observes the locked session, but cannot override macOS presentation of notifications already delivered.
 
 ## Acceptance result
 

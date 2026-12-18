@@ -1,36 +1,52 @@
 import AppKit
 import SwiftUI
 
-@MainActor
-final class MascotPanelController: NSObject, NSWindowDelegate {
-    private let model = ChatViewModel()
-    private var mascotPanel: NSPanel?
-    private var chatPanel: NSPanel?
+private final class FloatingAssistantPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
 
-    override init() {
-        super.init()
+extension Notification.Name {
+    static let youAIExpandAssistant = Notification.Name("YouAI.ExpandAssistant")
+    static let youAICollapseAssistant = Notification.Name("YouAI.CollapseAssistant")
+}
+
+@MainActor
+final class MascotPanelController: NSObject {
+    private let model = ChatViewModel()
+    private var assistantPanel: NSPanel?
+
+    var hasPendingWork: Bool {
+        model.isThinking || model.pendingAction != nil || !model.queuedTasks.isEmpty
     }
 
-    func show() {
-        showMascot()
+    func showChat(focusTaskID: UUID? = nil) {
+        if let focusTaskID {
+            model.focusTask(focusTaskID)
+        }
+        show()
+        assistantPanel?.makeKeyAndOrderFront(nil)
+        NotificationCenter.default.post(name: .youAIExpandAssistant, object: nil)
     }
 
     func showMascot() {
-        guard mascotPanel == nil else {
-            mascotPanel?.orderFrontRegardless()
+        show()
+        NotificationCenter.default.post(name: .youAICollapseAssistant, object: nil)
+    }
+
+    func show() {
+        guard assistantPanel == nil else {
+            assistantPanel?.orderFrontRegardless()
             return
         }
 
-        let content = MascotLauncherView(model: model) { [weak self] in
-            self?.showChat()
-        }
-        let window = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 92, height: 104),
-            styleMask: [.borderless, .nonactivatingPanel],
+        let window = FloatingAssistantPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 88, height: 88),
+            styleMask: [.borderless],
             backing: .buffered,
             defer: false
         )
-        window.title = "YouAI Mascot"
+        window.title = "AI Assistant"
         window.isFloatingPanel = true
         window.level = .floating
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -40,61 +56,17 @@ final class MascotPanelController: NSObject, NSWindowDelegate {
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = false
-        window.becomesKeyOnlyIfNeeded = true
-        window.contentView = NSHostingView(rootView: content)
+        window.contentView = NSHostingView(rootView: FloatingAssistantView(model: model))
 
-        if !window.setFrameUsingName("YouAI.Mascot") {
+        if !window.setFrameUsingName("YouAI.FloatingAssistant") {
             if let visibleFrame = NSScreen.main?.visibleFrame {
                 window.setFrameOrigin(NSPoint(x: visibleFrame.maxX - 120, y: visibleFrame.minY + 100))
             } else {
                 window.center()
             }
         }
-        window.setFrameAutosaveName("YouAI.Mascot")
+        window.setFrameAutosaveName("YouAI.FloatingAssistant")
         window.orderFrontRegardless()
-        mascotPanel = window
-    }
-
-    func showChat() {
-        guard chatPanel == nil else {
-            chatPanel?.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
-        }
-
-        let window = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 640),
-            styleMask: [.titled, .closable, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "YouAI"
-        window.delegate = self
-        window.titlebarAppearsTransparent = true
-        window.isFloatingPanel = true
-        window.level = .floating
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        window.hidesOnDeactivate = false
-        window.isReleasedWhenClosed = false
-        window.isMovableByWindowBackground = true
-        window.contentView = NSHostingView(rootView: ChatView(model: model))
-
-        if !window.setFrameUsingName("YouAI.ChatPanel") {
-            window.center()
-        }
-        window.setFrameAutosaveName("YouAI.ChatPanel")
-        window.orderFrontRegardless()
-        chatPanel = window
-        NSApp.activate(ignoringOtherApps: true)
-    }
-
-    func windowWillClose(_ notification: Notification) {
-        guard let closingWindow = notification.object as? NSWindow else { return }
-        if closingWindow === chatPanel {
-            chatPanel = nil
-        }
-        if closingWindow === mascotPanel {
-            mascotPanel = nil
-        }
+        assistantPanel = window
     }
 }

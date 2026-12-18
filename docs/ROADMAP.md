@@ -5,6 +5,17 @@
 - [x] Add Swift package, core models and unit tests.
 - [x] Add macOS XcodeGen project definition and CI workflow.
 - [ ] Obtain a successful macOS CI run and review the generated Xcode project.
+- [x] Add task-completion notification and speech announcement slice with lock-screen suppression and policy tests.
+- [x] Route task-notification clicks to activate YouAI and open the chat window; target-Mac verification remains pending.
+- [x] Persist a bounded, local task history and recover unfinished records as interrupted after relaunch.
+- [x] Add a recent-task inbox in Settings with a confirmation-gated clear-history control.
+- [x] Add a bounded FIFO task queue (up to five prompts) with independent pause/resume/cancel controls and sequential execution; prompts and pause state are encrypted and restored after relaunch, waiting for explicit user start.
+- [x] Persist typed per-step checkpoints, encrypted original prompts (up to 20,000 characters) and conservative safe-restart metadata; uncertain in-flight actions are never replayed.
+- [x] Add active-task pause/resume/cancel controls, per-queued-task pause/resume/cancel controls and a quit warning when work is pending; quitting still stops the active task.
+- [x] Add exact WhatsApp message/attachment approvals, duplicate-name phone-suffix checks, stronger post-send evidence checks and local task correlation IDs.
+- [x] Safely snapshot and restore all clipboard items/types during attachment staging; abort before Send if snapshot or restoration fails, and preserve user clipboard changes made during staging.
+- [ ] Downstream exactly-once idempotency for UI-driven WhatsApp actions is not available; uncertain outcomes require manual reconciliation.
+- [ ] Independent concurrent task execution is intentionally not implemented; the runner remains sequential to avoid shared UI/approval races.
 
 ## Phase 1 — Native macOS shell
 - [x] SwiftUI/AppKit floating mascot panel.
@@ -52,7 +63,7 @@
 - [x] Running-app listing and user-approved graceful quit requests.
 - [ ] Browser and common app workflows.
 - [x] Small allowlist of approved keyboard shortcuts for the selected app (Tab, Escape, Command+A, Command+V only).
-- [x] Block generic Send/Envoyer/Submit clicks and Return/Space shortcuts until message-specific approval is implemented.
+- [x] Block generic Send/Envoyer/Submit/Attach/Upload controls and Return/Space shortcuts; only dedicated, exact-payload workflows can perform approved external actions.
 - [ ] Robust waits, timeouts, retries and window-change recovery.
 - [ ] Prompt-injection boundaries for web pages and documents.
 
@@ -65,10 +76,12 @@
 - [ ] Verify voice availability and pronunciation quality on the target Mac.
 
 ## Phase 6 — Real workflows and hardening
-- [x] WhatsApp building blocks: installed-app discovery, approved local file-reference clipboard copy and approved allowlisted paste shortcut.
-- [ ] Dedicated WhatsApp send workflow with verified recipient, attachment preview, exact message confirmation, separate final approval and post-send verification.
-- [x] Duplicate side-effect blocking within a task.
-- [ ] Post-action verification and recovery.
+- [x] Dedicated WhatsApp text-message and attachment workflows with exact recipient/payload approval, one-use expiry, verified composer/preview, dedicated Send and post-send visible-evidence checks.
+- [x] Duplicate WhatsApp display-name disambiguation using a Contacts-derived phone suffix when exposed by the selected row; otherwise fail closed.
+- [x] Background-first text-message attempt without activating WhatsApp; target-M1 proof pending. Attachment staging still uses foreground clipboard/keystroke interaction.
+- [x] Duplicate side-effect blocking within a task and typed encrypted step checkpoints.
+- [x] Manual recovery details for interrupted/uncertain actions; no automatic replay or retry.
+- [ ] Target-M1 verification, broader timeout recovery and full macOS integration testing.
 - [ ] Security, privacy, accessibility and performance review.
 - [x] Reproducible unsigned macOS Release build and launch scripts.
 - [ ] Package/sign/notarize strategy, DMG/installer and installation guide.

@@ -2,16 +2,23 @@ name: Swift CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "fix/**"]
+  workflow_dispatch:
   push:
-    branches: [main, "feat/**", "fix/**"]
+    branches: [main]
 
 permissions:
   contents: read
 
+concurrency:
+  group: youai-swift-ci-${{ github.event.pull_request.number || github.ref }}
+
+  cancel-in-progress: true
+
 jobs:
   test:
-    runs-on: macos-14
+    timeout-minutes: 45
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - name: Swift version
@@ -21,6 +28,9 @@ jobs:
       - name: Test Swift package
         run: swift test
       - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
         run: brew install xcodegen
       - name: Generate Xcode project
         run: xcodegen generate
