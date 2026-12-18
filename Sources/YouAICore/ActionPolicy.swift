@@ -57,7 +57,7 @@ public enum SendControlPolicy {
         let normalized = label
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
             .lowercased()
-        let indicators = ["delete", "remove", "trash", "erase", "format", "uninstall", "reset", "clear"]
+        let indicators = ["delete", "remove", "trash", "erase", "format", "uninstall", "reset", "clear", "supprimer", "effacer", "vider", "désinstaller", "réinitialiser", "حذف", "مسح", "إزالة", "ازالة"]
         return indicators.contains { normalized.contains($0) }
     }
 
