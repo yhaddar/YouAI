@@ -471,11 +471,29 @@ final class MacAccessibilityService {
     }
 
     private func pasteFileReferencePreservingClipboard(_ fileURL: URL, into application: NSRunningApplication) async throws {
+        guard application.activate(),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == application.processIdentifier else {
+            throw AccessibilityServiceError.whatsappClipboardUnavailable
+        }
         let pasteboard = NSPasteboard.general
-        let previousItems: [[PasteboardValue]] = (pasteboard.pasteboardItems ?? []).map { item in
-            item.types.compactMap { type in
-                item.data(forType: type).map { PasteboardValue(type: type.rawValue, data: $0) }
+        let existingItems = pasteboard.pasteboardItems ?? []
+        if existingItems.isEmpty && !(pasteboard.types ?? []).isEmpty {
+            throw AccessibilityServiceError.whatsappClipboardUnavailable
+        }
+        var previousItems: [[PasteboardValue]] = []
+        for item in existingItems {
+            guard !item.types.isEmpty else {
+                throw AccessibilityServiceError.whatsappClipboardUnavailable
             }
+            var values: [PasteboardValue] = []
+            for type in item.types {
+                guard let data = item.data(forType: type) else {
+                    // Do not replace clipboard content that cannot be fully restored.
+                    throw AccessibilityServiceError.whatsappClipboardUnavailable
+                }
+                values.append(PasteboardValue(type: type.rawValue, data: data))
+            }
+            previousItems.append(values)
         }
         pasteboard.clearContents()
         guard pasteboard.writeObjects([fileURL as NSURL]) else {
@@ -483,9 +501,7 @@ final class MacAccessibilityService {
             throw AccessibilityServiceError.whatsappClipboardUnavailable
         }
         let temporaryChangeCount = pasteboard.changeCount
-        guard application.activate(),
-              NSWorkspace.shared.frontmostApplication?.processIdentifier == application.processIdentifier,
-              let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: true),
+        guard let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: true),
               let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: false) else {
             restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
             throw AccessibilityServiceError.whatsappClipboardUnavailable
