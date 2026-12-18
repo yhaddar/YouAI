@@ -39,7 +39,7 @@ enum LocalToolError: LocalizedError {
         case .sendActionRequiresDedicatedFlow: return "This control may trigger an external side effect. YouAI blocks generic clicks on send, share, publish, forward, attach, upload, call, pay, purchase, book, reserve, confirm, subscribe and submit controls. Paste controls in WhatsApp are also blocked until a dedicated attachment workflow can show the exact recipient, message and file for final approval."
         case .invalidURL: return "Only valid HTTP and HTTPS URLs can be opened."
         case .folderNotSelected: return "The Downloads folder is unavailable. Grant this app access to Downloads in macOS Privacy & Security, or choose another folder."
-        case let .folderAccessDenied(name): return "macOS denied access to “\\(name)”. Grant this app access to the folder in System Settings → Privacy & Security → Files and Folders, then try again."
+        case let .folderAccessDenied(name): return "macOS denied access to “\(name)”. Grant this app access to the folder in System Settings → Privacy & Security → Files and Folders, then try again."
         case .userCancelled: return "The folder selection was cancelled."
         case .fileNotFound: return "The requested file no longer exists."
         case .fileOutsideAuthorizedFolder: return "The requested file is outside the folder you selected."
@@ -368,7 +368,7 @@ final class LocalToolExecutor {
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "Read “\(url.lastPathComponent)” and send its extracted text to FreeLLMAPI so it can answer your request. This may disclose private document content."
+                summary: "Read “\(url.lastPathComponent)” and send its extracted text to the configured provider so it can answer your request. This may disclose private document content."
             )
 
         case "open_file":
@@ -634,7 +634,7 @@ final class LocalToolExecutor {
         }
     }
 
-    private static func normalizedSearchText(_ value: String) -> String {
+    nonisolated private static func normalizedSearchText(_ value: String) -> String {
         value.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
             .filter { $0.isLetter || $0.isNumber }
     }
