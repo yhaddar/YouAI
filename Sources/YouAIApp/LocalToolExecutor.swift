@@ -250,6 +250,9 @@ final class LocalToolExecutor {
             guard !SendControlPolicy.isSendControlLabel(details.label) else {
                 throw LocalToolError.sendActionRequiresDedicatedFlow
             }
+            guard !(accessibility.isWhatsAppContext && SendControlPolicy.isPasteControlLabel(details.label)) else {
+                throw LocalToolError.sendActionRequiresDedicatedFlow
+            }
             let isDestructive = SendControlPolicy.isDestructiveControlLabel(details.label)
             let proposal = ActionProposal(
                 toolID: call.function.name,
