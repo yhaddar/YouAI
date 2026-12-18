@@ -26,10 +26,10 @@ internal struct MascotEarShape: Shape {
 internal struct MascotHappyEyeShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY - 2))
         path.addQuadCurve(
-            to: CGPoint(x: rect.maxX, y: rect.maxY),
-            control: CGPoint(x: rect.midX, y: rect.minY)
+            to: CGPoint(x: rect.maxX, y: rect.maxY - 2),
+            control: CGPoint(x: rect.midX, y: rect.minY - 2)
         )
         return path
     }
