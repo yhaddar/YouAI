@@ -12,8 +12,13 @@ final class ActionPolicyTests: XCTestCase {
         XCTAssertEqual(ActionPolicy.decision(for: proposal), .approvalRequired)
     }
 
-    func testLocalMutationRequiresApproval() {
-        let proposal = ActionProposal(toolID: "files.rename", summary: "Rename a file", risk: .localMutation)
+    func testRoutineLocalMutationRunsAutomatically() {
+        let proposal = ActionProposal(toolID: "app.navigate", summary: "Navigate within an app", risk: .localMutation)
+        XCTAssertEqual(ActionPolicy.decision(for: proposal), .allowed)
+    }
+
+    func testExplicitlyGatedLocalMutationRequiresApproval() {
+        let proposal = ActionProposal(toolID: "files.rename", summary: "Rename a file", risk: .localMutation, requiresExplicitApproval: true)
         XCTAssertEqual(ActionPolicy.decision(for: proposal), .approvalRequired)
     }
 
@@ -140,5 +145,12 @@ final class SendControlPolicyTests: XCTestCase {
         XCTAssertFalse(SendControlPolicy.isSendControlLabel("Search"))
         XCTAssertFalse(SendControlPolicy.isSendControlLabel("Attach file"))
         XCTAssertFalse(SendControlPolicy.isSendControlLabel("Open settings"))
+    }
+
+    func testRecognizesDestructiveControls() {
+        XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Delete"))
+        XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Remove account"))
+        XCTAssertFalse(SendControlPolicy.isDestructiveControlLabel("Search"))
+        XCTAssertFalse(SendControlPolicy.isDestructiveControlLabel("Open settings"))
     }
 }
