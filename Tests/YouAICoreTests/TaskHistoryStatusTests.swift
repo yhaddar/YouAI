@@ -103,6 +103,44 @@ final class TaskHistoryStatusTests: XCTestCase {
         XCTAssertFalse(record.canResumeFromStart)
     }
 
+    func testPreparedSideEffectIntentRequiresManualReconciliation() {
+        let checkpoint = TaskStepCheckpoint(
+            sequence: 0,
+            toolCallID: "call-1",
+            action: "prepare_whatsapp_message",
+            idempotencyDigest: String(repeating: "b", count: 64),
+            phase: .prepared
+        )
+        let record = TaskHistoryRecord(
+            id: UUID(),
+            title: "Send a WhatsApp message",
+            status: .interrupted,
+            resumeSafety: true,
+            checkpoints: [checkpoint]
+        )
+        XCTAssertFalse(record.canResumeFromStart)
+        XCTAssertTrue(record.requiresManualReconciliation)
+    }
+
+    func testCheckpointIdempotencyDigestIsOptionalForLegacyAndRoundTrips() throws {
+        let checkpoint = TaskStepCheckpoint(
+            sequence: 0,
+            toolCallID: "call-1",
+            action: "prepare_whatsapp_message",
+            idempotencyDigest: String(repeating: "a", count: 64),
+            phase: .executing
+        )
+        let encoded = try JSONEncoder().encode(checkpoint)
+        let decoded = try JSONDecoder().decode(TaskStepCheckpoint.self, from: encoded)
+        XCTAssertEqual(decoded.idempotencyDigest, String(repeating: "a", count: 64))
+
+        var legacyObject = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        legacyObject.removeValue(forKey: "idempotencyDigest")
+        let legacyData = try JSONSerialization.data(withJSONObject: legacyObject)
+        let legacyDecoded = try JSONDecoder().decode(TaskStepCheckpoint.self, from: legacyData)
+        XCTAssertNil(legacyDecoded.idempotencyDigest)
+    }
+
     func testPreparedOnlyCheckpointCanBeSafelyRestarted() {
         let prepared = TaskStepCheckpoint(sequence: 0, toolCallID: "call-1", action: "search_files", phase: .prepared)
         let record = TaskHistoryRecord(id: UUID(), title: "Find a file", status: .interrupted, resumeSafety: true, checkpoints: [prepared])

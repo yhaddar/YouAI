@@ -40,7 +40,15 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
     public var checkpoints: [TaskStepCheckpoint]?
 
     public var requiresManualReconciliation: Bool {
-        status == .interrupted && (checkpoints ?? []).contains { $0.phase == .executing || $0.phase == .awaitingApproval || $0.phase == .uncertain || $0.phase == .failed }
+        status == .interrupted && (checkpoints ?? []).contains {
+            (
+                $0.phase == .executing
+                    || $0.phase == .awaitingApproval
+                    || $0.phase == .uncertain
+                    || $0.phase == .failed
+                    || ($0.phase == .prepared && $0.idempotencyDigest != nil)
+            )
+        }
     }
 
     private var hasSafeResumePrompt: Bool {
@@ -51,7 +59,7 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
     public var canResumeFromStart: Bool {
         resumeSafety == true && status == .interrupted
             && hasSafeResumePrompt
-            && (checkpoints ?? []).allSatisfy { $0.phase == .prepared }
+            && (checkpoints ?? []).allSatisfy { $0.phase == .prepared && $0.idempotencyDigest == nil }
     }
 
     public init(
@@ -95,6 +103,9 @@ public struct TaskStepCheckpoint: Codable, Sendable, Equatable, Identifiable {
     public let toolCallID: String
     public let action: String
     public let idempotencyKey: UUID
+    /// SHA-256 of task ID + canonical action intent; never stores raw arguments.
+    /// Optional for backwards compatibility with older encrypted history.
+    public var idempotencyDigest: String?
     public var phase: TaskStepPhase
     public let createdAt: Date
     public var updatedAt: Date
@@ -106,6 +117,7 @@ public struct TaskStepCheckpoint: Codable, Sendable, Equatable, Identifiable {
         toolCallID: String,
         action: String,
         idempotencyKey: UUID = UUID(),
+        idempotencyDigest: String? = nil,
         phase: TaskStepPhase,
         createdAt: Date = .now,
         updatedAt: Date = .now
@@ -116,6 +128,7 @@ public struct TaskStepCheckpoint: Codable, Sendable, Equatable, Identifiable {
         self.toolCallID = String(toolCallID.prefix(160))
         self.action = String(action.prefix(64))
         self.idempotencyKey = idempotencyKey
+        self.idempotencyDigest = idempotencyDigest
         self.phase = phase
         self.createdAt = createdAt
         self.updatedAt = updatedAt

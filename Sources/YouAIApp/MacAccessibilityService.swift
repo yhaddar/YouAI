@@ -17,6 +17,7 @@ enum AccessibilityServiceError: LocalizedError {
     case whatsappComposerNotEmpty
     case whatsappSendButtonNotFound
     case whatsappBackgroundActionUnavailable
+    case whatsappBackgroundFocusChanged
     case whatsappApprovalExpired
     case whatsappSendUncertain
     case whatsappAttachmentPreviewNotVerified
@@ -49,6 +50,8 @@ enum AccessibilityServiceError: LocalizedError {
             return "YouAI could not identify one unambiguous WhatsApp Send control. No message was sent."
         case .whatsappBackgroundActionUnavailable:
             return "WhatsApp did not confirm the background Accessibility action. The send outcome is uncertain; inspect the conversation and staged draft before any retry."
+        case .whatsappBackgroundFocusChanged:
+            return "The frontmost app changed during the WhatsApp background operation. YouAI stopped without switching apps; inspect the conversation and staged draft before any retry."
         case .whatsappApprovalExpired:
             return "The WhatsApp approval expired or no longer matches the exact staged recipient and message. Prepare it again."
         case .whatsappSendUncertain:
@@ -282,6 +285,7 @@ final class MacAccessibilityService {
             _ = requestPermissionPrompt()
             throw AccessibilityServiceError.permissionRequired
         }
+        let frontmostProcessIDBefore = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let (application, windows) = try whatsAppWindows()
         guard selectedConversationMatches(windows, recipient: cleanRecipient, phoneSuffix: phoneSuffix) else {
             throw AccessibilityServiceError.whatsappConversationNotVerified
@@ -297,9 +301,16 @@ final class MacAccessibilityService {
               stringAttribute(composer, kAXValueAttribute as CFString) == message else {
             throw AccessibilityServiceError.whatsappDraftStagingUncertain
         }
+        guard WhatsAppConversationPolicy.preservesFrontmostApplication(
+            before: frontmostProcessIDBefore,
+            after: NSWorkspace.shared.frontmostApplication?.processIdentifier
+        ) else {
+            throw AccessibilityServiceError.whatsappBackgroundFocusChanged
+        }
         let approval = WhatsAppMessageApproval(
             approvalID: approvalID,
             recipient: cleanRecipient,
+            recipientPhoneSuffix: phoneSuffix,
             message: message
         )
         preparedWhatsAppMessages[approvalID] = PreparedWhatsAppMessage(
@@ -322,6 +333,7 @@ final class MacAccessibilityService {
         guard prepared.approval.consume(
             approvalID: approvalID,
             recipient: prepared.recipient,
+            recipientPhoneSuffix: prepared.phoneSuffix,
             message: prepared.message
         ) else {
             throw AccessibilityServiceError.whatsappApprovalExpired
@@ -331,6 +343,7 @@ final class MacAccessibilityService {
               !application.isTerminated else {
             throw AccessibilityServiceError.staleElement
         }
+        let frontmostProcessIDBefore = NSWorkspace.shared.frontmostApplication?.processIdentifier
         // Best-effort background path: use Accessibility APIs against the
         // already-inspected WhatsApp process without activating its window or
         // sending global keystrokes. Some WhatsApp/macOS versions may reject
@@ -349,11 +362,23 @@ final class MacAccessibilityService {
             Self.normalizedVisibleText($0) == Self.normalizedVisibleText(prepared.message)
         }.count - 1) // Exclude the exact staged composer value when exposed by AX.
         let sendButton = try whatsAppSendButton(in: windows)
+        guard WhatsAppConversationPolicy.preservesFrontmostApplication(
+            before: frontmostProcessIDBefore,
+            after: NSWorkspace.shared.frontmostApplication?.processIdentifier
+        ) else {
+            throw AccessibilityServiceError.whatsappBackgroundFocusChanged
+        }
         let status = AXUIElementPerformAction(sendButton, kAXPressAction as CFString)
         guard status == .success else { throw AccessibilityServiceError.whatsappBackgroundActionUnavailable }
 
         try await Task.sleep(nanoseconds: 1_000_000_000)
         let (_, afterWindows) = try whatsAppWindows()
+        guard WhatsAppConversationPolicy.preservesFrontmostApplication(
+            before: frontmostProcessIDBefore,
+            after: NSWorkspace.shared.frontmostApplication?.processIdentifier
+        ) else {
+            throw AccessibilityServiceError.whatsappBackgroundFocusChanged
+        }
         guard selectedConversationMatches(afterWindows, recipient: prepared.recipient, phoneSuffix: prepared.phoneSuffix) else {
             throw AccessibilityServiceError.whatsappSendUncertain
         }

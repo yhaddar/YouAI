@@ -82,18 +82,21 @@ final class LocalToolExecutor {
         let phone_index: Int
     }
     private struct WhatsAppMessageArguments: Decodable {
+        let contact_id: String
+        let phone_index: Int
         let recipient: String
-        let recipient_phone_suffix: String?
         let message: String
     }
     private struct WhatsAppAttachmentArguments: Decodable {
+        let contact_id: String
+        let phone_index: Int
         let recipient: String
-        let recipient_phone_suffix: String?
         let file_id: String
         let caption: String?
     }
     private struct PreparedWhatsAppAttachment {
         let recipient: String
+        let selectedContactName: String
         let recipientPhoneSuffix: String?
         let fileID: String
         let fileURL: URL
@@ -438,36 +441,52 @@ final class LocalToolExecutor {
 
         case "prepare_whatsapp_message":
             let args = try decode(WhatsAppMessageArguments.self, from: call.function.arguments)
-            guard args.recipient_phone_suffix == nil || args.recipient_phone_suffix?.range(of: #"^[0-9]{4}$"#, options: .regularExpression) != nil else { throw LocalToolError.invalidArguments }
+            guard args.contact_id.count <= 160,
+                  args.recipient == args.recipient.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !args.recipient.isEmpty, args.recipient.count <= 160 else {
+                throw LocalToolError.invalidArguments
+            }
+            let selectedContact = try await contacts.whatsAppTarget(
+                contactID: args.contact_id,
+                phoneIndex: args.phone_index
+            )
+            let phoneSuffix = String(selectedContact.phoneNumber.filter(\.isNumber).suffix(4))
+            guard phoneSuffix.count == 4 else { throw ContactsDirectoryError.invalidPhoneNumber }
             let staged = try accessibility.stageWhatsAppMessage(
                 recipient: args.recipient,
-                phoneSuffix: args.recipient_phone_suffix,
+                phoneSuffix: phoneSuffix,
                 message: args.message,
                 approvalID: call.id
             )
             let proposal = ActionProposal(
                 toolID: call.function.name,
-                summary: "Send an exact WhatsApp message to \(args.recipient)",
+                summary: "Send an exact WhatsApp message to \(selectedContact.contactName)",
                 risk: .externalSideEffect
             )
             return PendingLocalAction(
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "\(staged)\n\nRecipient: \(args.recipient)\n\nExact message:\n\(args.message)\n\nApproving sends this exact message once. If WhatsApp does not confirm it, YouAI will not retry automatically."
+                summary: "\(staged)\n\nSelected Contacts entry: \(selectedContact.contactName) (\(selectedContact.phoneLabel), ending in \(phoneSuffix))\nWhatsApp conversation: \(args.recipient)\n\nExact message:\n\(args.message)\n\nApproving sends this exact message once to the selected contact's verified number. If WhatsApp does not confirm it, YouAI will not retry automatically."
             )
 
         case "prepare_whatsapp_attachment":
             let args = try decode(WhatsAppAttachmentArguments.self, from: call.function.arguments)
             let caption = args.caption ?? ""
-            guard args.recipient_phone_suffix == nil || args.recipient_phone_suffix?.range(of: #"^[0-9]{4}$"#, options: .regularExpression) != nil else { throw LocalToolError.invalidArguments }
-            guard args.recipient == args.recipient.trimmingCharacters(in: .whitespacesAndNewlines),
+            guard args.contact_id.count <= 160,
+                  args.recipient == args.recipient.trimmingCharacters(in: .whitespacesAndNewlines),
                   !args.recipient.isEmpty, args.recipient.count <= 160,
                   !caption.contains("\0"), caption.count <= 1_000,
                   let root = authorizedFolderURL,
                   let selectedURL = selectedFiles[args.file_id] else {
                 throw LocalToolError.fileNotFound
             }
+            let selectedContact = try await contacts.whatsAppTarget(
+                contactID: args.contact_id,
+                phoneIndex: args.phone_index
+            )
+            let phoneSuffix = String(selectedContact.phoneNumber.filter(\.isNumber).suffix(4))
+            guard phoneSuffix.count == 4 else { throw ContactsDirectoryError.invalidPhoneNumber }
             let fileURL = selectedURL.resolvingSymlinksInPath().standardizedFileURL
             guard FileScopePolicy.isWithinAuthorizedRoot(candidate: fileURL, root: root) else {
                 throw LocalToolError.fileOutsideAuthorizedFolder
@@ -482,16 +501,18 @@ final class LocalToolExecutor {
             guard fileSize > 0, fileSize <= 100 * 1_024 * 1_024 else {
                 throw LocalToolError.invalidArguments
             }
-            let conversationCheck = try accessibility.verifySelectedWhatsAppConversation(recipient: args.recipient, phoneSuffix: args.recipient_phone_suffix)
+            let conversationCheck = try accessibility.verifySelectedWhatsAppConversation(recipient: args.recipient, phoneSuffix: phoneSuffix)
             let approval = WhatsAppAttachmentApproval(
                 approvalID: call.id,
                 recipient: args.recipient,
+                recipientPhoneSuffix: phoneSuffix,
                 fileID: args.file_id,
                 caption: caption
             )
             preparedWhatsAppAttachments[call.id] = PreparedWhatsAppAttachment(
                 recipient: args.recipient,
-                recipientPhoneSuffix: args.recipient_phone_suffix,
+                selectedContactName: selectedContact.contactName,
+                recipientPhoneSuffix: phoneSuffix,
                 fileID: args.file_id,
                 fileURL: fileURL,
                 fileSize: fileSize,
@@ -511,7 +532,7 @@ final class LocalToolExecutor {
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "\(conversationCheck)\n\nRecipient: \(args.recipient)\nFile: \(fileURL.lastPathComponent)\nType: \(fileType)\nSize: \(formattedSize)\nCaption: \(caption.isEmpty ? "(none)" : caption)\n\nWhatsApp will be brought to the foreground to stage this attachment; this may interrupt the current app focus. Final approval sends this exact file and caption once. The clipboard is restored if it has not changed in the meantime. If WhatsApp cannot verify the preview or sent result, YouAI will not retry automatically.",
+                summary: "\(conversationCheck)\n\nSelected Contacts entry: \(selectedContact.contactName) (\(selectedContact.phoneLabel), ending in \(phoneSuffix))\nWhatsApp conversation: \(args.recipient)\nFile: \(fileURL.lastPathComponent)\nType: \(fileType)\nSize: \(formattedSize)\nCaption: \(caption.isEmpty ? "(none)" : caption)\n\nWhatsApp will be brought to the foreground to stage this attachment; this may interrupt the current app focus. Final approval sends this exact file and caption once. The clipboard is restored if it has not changed in the meantime. If WhatsApp cannot verify the preview or sent result, YouAI will not retry automatically.",
                 previewImage: preview,
                 previewDescription: "\(fileType) · \(formattedSize) · \(fileURL.lastPathComponent)"
             )
@@ -568,6 +589,7 @@ final class LocalToolExecutor {
             guard approval.consume(
                 approvalID: action.call.id,
                 recipient: args.recipient,
+                recipientPhoneSuffix: prepared.recipientPhoneSuffix,
                 fileID: args.file_id,
                 caption: caption
             ) else {
