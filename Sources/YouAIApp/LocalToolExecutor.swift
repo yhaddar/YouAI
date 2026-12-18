@@ -35,7 +35,7 @@ enum LocalToolError: LocalizedError {
         case .invalidBundleIdentifier: return "The application bundle identifier is invalid."
         case let .applicationNotFound(id): return "No installed application was found for \(id)."
         case let .applicationCouldNotQuit(name): return "Could not request a graceful quit from \(name)."
-        case .sendActionRequiresDedicatedFlow: return "This control may trigger an external side effect. YouAI blocks generic clicks on send, share, publish, forward, call, pay, purchase, book, reserve, confirm, subscribe and submit controls unless a dedicated action workflow can show the exact target and payload for final approval."
+        case .sendActionRequiresDedicatedFlow: return "This control may trigger an external side effect. YouAI blocks generic clicks on send, share, publish, forward, attach, upload, call, pay, purchase, book, reserve, confirm, subscribe and submit controls unless a dedicated action workflow can show the exact target and payload for final approval."
         case .invalidURL: return "Only valid HTTP and HTTPS URLs can be opened."
         case .folderNotSelected: return "Select a folder before searching its files."
         case .userCancelled: return "The folder selection was cancelled."
