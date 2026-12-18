@@ -35,13 +35,13 @@ public enum ApprovalDecision: Sendable, Equatable {
 }
 
 public enum ActionPolicy {
-    /// Fail-closed policy: external, destructive and explicitly gated actions
-    /// always require a fresh user confirmation.
+    /// Routine local actions run automatically. Explicitly gated, external and
+    /// destructive actions still require a fresh user confirmation.
     public static func decision(for proposal: ActionProposal) -> ApprovalDecision {
         switch proposal.risk {
-        case .readOnly:
+        case .readOnly, .localMutation:
             return proposal.requiresExplicitApproval ? .approvalRequired : .allowed
-        case .localMutation, .externalSideEffect, .destructive:
+        case .externalSideEffect, .destructive:
             return .approvalRequired
         }
     }
@@ -53,7 +53,15 @@ public enum SendControlPolicy {
 
     /// Generic accessibility clicks must never activate likely message/form submission controls.
     /// A dedicated workflow must display the exact recipient and payload before enabling send.
-    public static func isSendControlLabel(_ label: String) -> Bool {
+    public static func isDestructiveControlLabel(_ label: String) -> Bool {
+        let normalized = label
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .lowercased()
+        let indicators = ["delete", "remove", "trash", "erase", "format", "uninstall", "reset", "clear"]
+        return indicators.contains { normalized.contains($0) }
+    }
+
+    public static func isSendControlLabel(_ label: String) {
         let normalized = label
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
             .lowercased()
