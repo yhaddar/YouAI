@@ -35,7 +35,7 @@
 - Optional encrypted conversation persistence (off by default): AES-GCM encrypted snapshot, 256-bit key in macOS Keychain, restrictive local file permissions, restore on launch, and a confirmation-gated clear-history action.
 - Optional launch-at-login registration through `SMAppService`.
 - Bounded in-memory FIFO task queue (maximum five prompts): users can add tasks while one is running or awaiting approval, remove individual queued tasks or clear the queue, and YouAI starts queued tasks sequentially after the current task reaches a terminal state. Queue contents are intentionally not persisted and are discarded on quit.
-- Encrypted task history (AES-GCM with a Keychain key restricted to the unlocked device), bounded to 100 records with restrictive file permissions; unfinished tasks are marked Interrupted on next launch and never replayed automatically. Settings shows the latest 12 records and includes a confirmation-gated clear-history action. Read/decryption/keychain failures are surfaced in Settings, and unreadable encrypted files are not overwritten automatically.
+- Encrypted task history (AES-GCM with a Keychain key restricted to the unlocked device), bounded to 100 records with restrictive file permissions; unfinished tasks are marked Interrupted on next launch and never replayed automatically. Tasks interrupted before any tool execution or approval can be restarted from the beginning only after a review confirmation in Settings. Resume-safety metadata is conservative and legacy records without it cannot be resumed. Settings shows the latest 12 records and includes a confirmation-gated clear-history action. Read/decryption/keychain failures are surfaced in Settings, and unreadable encrypted files are not overwritten automatically.
 
 See [docs/REQUESTED_FEATURES.md](REQUESTED_FEATURES.md) for the consolidated acceptance criteria and remaining requested work.\n\n## Automated verification
 
@@ -43,7 +43,7 @@ See [docs/REQUESTED_FEATURES.md](REQUESTED_FEATURES.md) for the consolidated acc
 - This is not a full repository build: the complete repository checkout/package and all macOS app targets have not been built in this environment.
 - The Info.plist passed `plutil -lint`, and both macOS build/run shell scripts passed `bash -n` in this environment.
 - GitHub Actions is configured to run Swift package build/tests, generate the Xcode project, and build/test the macOS app on a supported macOS 15 runner. The first run on the corrected runner exposed macOS Contacts API incompatibilities; these have been fixed and a clean rerun is pending.
-- Recent GitHub Actions runs for this branch, including manual reruns, were cancelled before any job steps executed; there are no macOS build/test results to report. A successful macOS CI run is still required.
+- GitHub Actions run `50294849955` completed successfully: Swift package build/tests, XcodeGen project generation, macOS app build, and macOS app scheme tests all passed. This is CI verification, not a live runtime test on the user's M1 Mac.
 - No live FreeLLMAPI call or macOS runtime behavior has been verified on the user's M1 Mac.
 
 ## Not yet implemented or verified
