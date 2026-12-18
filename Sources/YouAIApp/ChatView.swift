@@ -58,6 +58,7 @@ final class ChatViewModel: ObservableObject {
     @Published private(set) var mood: MascotMood = .greeting
     @Published private(set) var pendingAction: PendingLocalAction?
     @Published private(set) var agentState: AgentState = .idle
+    @Published private(set) var mascotState: AssistantState = .idle
     @Published private(set) var queuedTasks: [QueuedTask] = []
     @Published private(set) var focusedTaskID: UUID?
     @Published private(set) var isTaskPaused = false
@@ -517,6 +518,38 @@ final class ChatViewModel: ObservableObject {
         activeTask = Task { await requestAssistantTurn() }
     }
 
+    func setMascotListening(_ active: Bool) {
+        if active {
+            mascotState = .listening
+        } else if mascotState == .listening {
+            mascotState = stateForAgent()
+        }
+    }
+
+    func setMascotSpeaking(_ active: Bool) {
+        if active {
+            mascotState = .speaking
+        } else if mascotState == .speaking {
+            mascotState = stateForAgent()
+        }
+    }
+
+    func mascotDidFinish() {
+        guard mascotState == .done || mascotState == .error else { return }
+        mascotState = .idle
+    }
+
+    private func stateForAgent() -> AssistantState {
+        switch agentState {
+        case .idle, .cancelled: .idle
+        case .planning: .thinking
+        case .awaitingApproval: .waiting
+        case .executing: .working
+        case .succeeded: .done
+        case .failed: .error
+        }
+    }
+
     func focusTask(_ taskID: UUID?) {
         focusedTaskID = nil
         focusedTaskID = taskID
@@ -806,6 +839,7 @@ final class ChatViewModel: ObservableObject {
         }
 
         let call = pendingToolCalls[pendingToolIndex]
+        mascotState = call.function.name.localizedCaseInsensitiveContains("search") ? .searching : .thinking
         let sideEffectTools: Set<String> = [
             "launch_application", "open_url", "select_folder", "open_file", "read_file_text",
             "click_accessibility_element", "set_accessibility_text", "copy_file_to_clipboard",
@@ -846,6 +880,7 @@ final class ChatViewModel: ObservableObject {
                     TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: call.id, action: call.function.name, phase: .executing)
                 }
                 guard transition(to: .executing) else { return }
+                mascotState = call.function.name.localizedCaseInsensitiveContains("search") ? .searching : .working
                 mood = .working
                 isThinking = true
                 do {
@@ -932,6 +967,7 @@ final class ChatViewModel: ObservableObject {
         do {
             try AgentStateMachine.transition(from: agentState, to: next)
             agentState = next
+            mascotState = stateForAgent()
             if let currentTaskID {
                 TaskHistoryStore.shared.update(id: currentTaskID, state: next)
             }
@@ -1099,6 +1135,9 @@ struct ChatView: View {
         }
         .onChange(of: saveConversationHistory) { _, enabled in
             if enabled { model.saveConversationIfEnabled() }
+        }
+        .onChange(of: speech.isRecording) { _, isRecording in
+            model.setMascotListening(isRecording)
         }
         .onDisappear {
             speech.cancel()
