@@ -26,8 +26,8 @@ public struct QueuedTask: Identifiable, Codable, Sendable, Equatable {
     }
 }
 
-/// A bounded FIFO queue. It stores user prompts only; execution state and tool
-/// calls are never persisted or replayed by this type.
+/// A bounded FIFO queue of user prompts with per-item pause state. Tool-call
+/// execution state and external side effects are never stored or replayed here.
 public struct TaskQueue: Sendable {
     public static let maximumPromptLength = 20_000
     public let capacity: Int

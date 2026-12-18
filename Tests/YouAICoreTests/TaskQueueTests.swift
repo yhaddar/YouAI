@@ -14,18 +14,19 @@ final class TaskQueueTests: XCTestCase {
         XCTAssertNil(queue.dequeue())
     }
 
-    func testQueueRestoresPersistedItemsInOrderAndKeepsIDs() {
+    func testQueueRestoresPersistedItemsInOrderAndKeepsIDs() throws {
         let first = QueuedTask(id: UUID(), prompt: "first")
         let second = QueuedTask(id: UUID(), prompt: "second")
         let queue = TaskQueue(capacity: 5, items: [first, second])
         XCTAssertEqual(queue.items, [first, second])
         XCTAssertEqual(queue.items.first?.id, first.id)
         let paused = QueuedTask(id: UUID(), prompt: "paused", isPaused: true)
-        let encoded = try! JSONEncoder().encode(paused)
-        let decoded = try! JSONDecoder().decode(QueuedTask.self, from: encoded)
+        let encoded = try JSONEncoder().encode(paused)
+        let decoded = try JSONDecoder().decode(QueuedTask.self, from: encoded)
         XCTAssertTrue(decoded.isPaused)
+        XCTAssertTrue(TaskQueue(items: [decoded]).items.first?.isPaused == true)
         let legacy = "{\"id\":\"\(UUID().uuidString)\",\"prompt\":\"legacy\"}".data(using: .utf8)!
-        let legacyDecoded = try! JSONDecoder().decode(QueuedTask.self, from: legacy)
+        let legacyDecoded = try JSONDecoder().decode(QueuedTask.self, from: legacy)
         XCTAssertFalse(legacyDecoded.isPaused)
     }
 
