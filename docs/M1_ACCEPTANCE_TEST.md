@@ -37,7 +37,10 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Ask YouAI to find an installed app; verify only names and bundle identifiers are returned.
 - [ ] Ask it to launch a harmless test app; verify it launches automatically without a separate approval and does not intentionally activate its window.
 - [ ] Ask it to list running apps and quit a harmless test app; verify graceful quit requires approval and is not force-quit.
-- [ ] Select a temporary test folder and search for a known filename; verify paths and file contents are not returned in filename search.
+- [ ] Ask to search Downloads for a known filename without choosing a folder; verify the search runs directly and paths/file contents are not returned.
+- [ ] Search for “data analyst” when a test file is named `Data_Analyst_Resume.pdf`; verify punctuation/space normalization finds it.
+- [ ] Deny Downloads access in macOS Privacy & Security and verify YouAI reports a clear permission error instead of “no results”.
+- [ ] Explicitly select a different temporary folder and verify subsequent searches stay within that selected folder.
 - [ ] Ask to open a selected file from the authorized folder; verify it opens automatically.
 - [ ] Ask to read a small text/PDF file; verify the approval warns that extracted text is sent to FreeLLMAPI.
 - [ ] Inspect a test app by bundle identifier; verify no manual app picker or conversational approval appears, and only visible labels/roles are shared after Accessibility permission is granted.
