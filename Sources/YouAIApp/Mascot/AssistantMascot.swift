@@ -83,6 +83,7 @@ public struct AssistantMascot: View {
         .onAppear {
             isVisible = true
             stateStartedAt = Date()
+            smoothedAudioLevel = audioLevel ?? 0
             timelineActive = state.hasRepeatingMotion || state == .done || state == .error
         }
         .onDisappear {
@@ -95,6 +96,7 @@ public struct AssistantMascot: View {
                 : .spring(response: 0.4, dampingFraction: 0.7)
             ) {
                 stateStartedAt = Date()
+                smoothedAudioLevel = audioLevel ?? 0
                 timelineActive = newState.hasRepeatingMotion || newState == .done || newState == .error
             }
         }
@@ -137,9 +139,10 @@ public struct AssistantMascot: View {
             if state == .notifying && !reduceMotion {
                 ForEach(0..<2, id: \.self) { index in
                     let delay = Double(index) * 0.3
-                    let phase = max(0, min(1, (motion.time - delay) / 1.0))
+                    let rawPhase = (motion.time - delay) / 1.0
+                    let phase = max(0, min(1, rawPhase))
                     MascotRingShape()
-                        .stroke(palette.accent.opacity(0.6 * (1 - phase)), lineWidth: 1.5)
+                        .stroke(palette.accent.opacity(rawPhase < 0 ? 0 : 0.6 * (1 - phase)), lineWidth: 1.5)
                         .frame(width: 140, height: 140)
                         .scaleEffect(0.8 + 0.6 * phase)
                         .position(x: 100, y: 98)
@@ -427,13 +430,13 @@ private struct MascotMotion {
                 eyeY = 0.55
                 bodyY = 2.5 * sin(t * .pi * 2 / 0.6)
                 chew = t.truncatingRemainder(dividingBy: 0.6) < 0.3
-                bulbAlpha = t.truncatingRemainder(dividingBy: 1.0) < 0.5 ? 1 : 0.25
+                bulbAlpha = t.truncatingRemainder(dividingBy: 0.5) < 0.25 ? 1 : 0.25
             case .speaking:
                 mouth = .talk
                 mouthX = talk.width
                 mouthY = audioLevel.map { CGFloat(0.25 + 0.75 * $0) } ?? talk.height
                 earAngle = 6 * sin(t * .pi * 2 / 0.8)
-                bulbAlpha = t.truncatingRemainder(dividingBy: 0.9) < 0.45 ? 1 : 0.25
+                bulbAlpha = t.truncatingRemainder(dividingBy: 0.45) < 0.225 ? 1 : 0.25
             case .notifying:
                 let intro = min(1, t / 0.8)
                 y = t < 0.4
@@ -447,9 +450,11 @@ private struct MascotMotion {
                 mouthY = audioLevel.map { CGFloat(0.25 + 0.75 * $0) } ?? talk.height
                 bodyY = 2 * sin(t * .pi * 2 / 1.2)
                 bulbAlpha = t < 0.8
-                    ? (t.truncatingRemainder(dividingBy: 0.32) < 0.16 ? 1 : 0.2)
-                    : (t.truncatingRemainder(dividingBy: 0.9) < 0.45 ? 1 : 0.25)
-                bulbScale = t < 0.8 ? 1 + 0.2 * sin(t * .pi * 2 / 0.16) : 1
+                    ? (t.truncatingRemainder(dividingBy: 0.26) < 0.16 ? 1 : 0.2)
+                    : (t.truncatingRemainder(dividingBy: 0.45) < 0.225 ? 1 : 0.25)
+                bulbScale = t < 0.8
+                    ? (t.truncatingRemainder(dividingBy: 0.26) < 0.16 ? 1.2 : 1)
+                    : 1
                 ringS = 0.8 + 0.6 * (t.truncatingRemainder(dividingBy: 1.0))
                 ringA = 0.6 * (1 - t.truncatingRemainder(dividingBy: 1.0))
             case .waiting:
