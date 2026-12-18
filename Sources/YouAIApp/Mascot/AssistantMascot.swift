@@ -283,13 +283,13 @@ public struct AssistantMascot: View {
                         .stroke(palette.text, lineWidth: 4)
                 }
                 .overlay {
-                    HStack(spacing: 0) {
-                        ForEach(0..<2, id: \.self) { _ in
-                            Rectangle().fill(palette.text).frame(width: 1.5)
-                            Spacer(minLength: 0)
+                    HStack(spacing: 6.5) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            Rectangle()
+                                .fill(palette.text)
+                                .frame(width: 1.5, height: 7)
                         }
                     }
-                    .padding(.horizontal, 9)
                 }
                 .frame(width: 34, height: 15)
                 .overlay(alignment: .center) {
@@ -339,7 +339,7 @@ public struct AssistantMascot: View {
                     .frame(width: 8, height: 8)
                     .opacity(1 - phase)
                     .offset(y: -36 * phase)
-                    .position(x: index == 1 ? 150 : (index == 0 ? 48 : 152), y: index == 1 ? 132 : 151)
+                    .position(x: [62.0, 100.0, 138.0][index], y: 151)
             }
         }
     }
@@ -419,7 +419,7 @@ private struct MascotMotion {
         if !reduceMotion {
             switch state {
             case .idle:
-                y = 3 * sin(t * .pi * 2 / 3)
+                bodyY = 3 * sin(t * .pi * 2 / 3)
             case .listening:
                 earY = 1.3
                 eyeX = 1.2
