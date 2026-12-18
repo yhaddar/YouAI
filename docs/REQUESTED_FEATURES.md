@@ -16,7 +16,8 @@ This document consolidates the user's explicit follow-up requirements for the de
 - [x] Launch-at-login preference.
 - [x] Background continuation while the panel is collapsed or another app is active, as long as the app process remains running in the active logged-in macOS session.
 - [x] Task-completion notification and spoken summary preferences, with suppression while the screen is locked or the macOS user session is inactive.
-- [x] Bounded FIFO queue (five waiting prompts) and encrypted task-history inbox.\n- [x] Persist conservative resume-safety metadata; after relaunch, offer a review-confirmed restart only for interrupted tasks that never entered tool execution or approval.
+- [x] Bounded FIFO queue (five waiting prompts) and encrypted task-history inbox.
+- [x] Persist conservative resume-safety metadata; after relaunch, offer a review-confirmed restart only for interrupted tasks that never entered tool execution or approval.
 - [x] Contact lookup and an exact-contact/exact-number approval before the macOS calling-app handoff.
 - [x] Downloads is the default filename-search scope; matching normalizes spaces, punctuation and underscores, and access failures are reported instead of silently returning zero results.
 
@@ -39,7 +40,8 @@ This document consolidates the user's explicit follow-up requirements for the de
 - [ ] Investigate a supported background-capable integration. Do not claim WhatsApp Desktop Accessibility works in the background unless it is proven on the target Mac; UI automation may require foreground activation.
 
 ### Durable task execution
-- [x] Persist typed resume-safety metadata without secrets, document contents or stale Accessibility element IDs. Legacy records without this metadata are not resumable.\n- [ ] Add richer versioned per-step checkpoints and idempotency keys.
+- [x] Persist typed resume-safety metadata without secrets, document contents or stale Accessibility element IDs. Legacy records without this metadata are not resumable.
+- [ ] Add richer versioned per-step checkpoints and idempotency keys.
 - [ ] Keep task execution owned by an app-lifetime coordinator while the logged-in session is active.
 - [ ] Add pause, resume and cancel controls for independent tasks.
 - [x] On relaunch, show interrupted tasks and offer a user-reviewed restart from the beginning only when the task was interrupted before any tool execution or approval; never automatically replay external side effects.
