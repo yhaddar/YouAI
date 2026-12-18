@@ -321,7 +321,7 @@ struct TaskHistorySection: View {
             Button("Clear task history and queue", role: .destructive) {
                 showingClearConfirmation = true
             }
-            .disabled(store.records.isEmpty && store.storageIssue == nil)
+            .disabled(store.records.isEmpty && store.queuedTasks.isEmpty && store.storageIssue == nil)
             .alert("Clear task history and queued prompts?", isPresented: $showingClearConfirmation) {
                 Button("Cancel", role: .cancel) { }
                 Button("Clear History & Queue", role: .destructive) { store.clear() }
