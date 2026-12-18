@@ -111,7 +111,7 @@ struct SettingsView: View {
                     Text("macOS won't show the permission prompt again after denial. Open System Settings → Notifications → the assistant and enable notifications.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Text("YouAI announces completed or failed tasks while your macOS user session is unlocked, including when you are working in another app. Grant notification permission here before relying on alerts; task completion will not trigger a permission popup. Announcements are suppressed while the screen is locked or the macOS user session is inactive. These settings are separate from spoken chat replies.")
+                Text("The assistant announces completed or failed tasks while your macOS user session is unlocked, including when you are working in another app. Grant notification permission here before relying on alerts; task completion will not trigger a permission popup. Announcements are suppressed while the screen is locked or the macOS user session is inactive. These settings are separate from spoken chat replies.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Permissions") {
@@ -122,7 +122,7 @@ struct SettingsView: View {
                 Button("Open Accessibility Settings") {
                     openPrivacySettings("Privacy_Accessibility")
                 }
-                Text("After enabling YouAI, return here. The status refreshes when YouAI becomes active. macOS does not let apps grant this permission to themselves.")
+                Text("After enabling the assistant, return here. The status refreshes when it becomes active. macOS does not let apps grant this permission to themselves.")
                     .font(.caption).foregroundStyle(.secondary)
 
                 permissionRow("Microphone", status: microphoneStatusText)
@@ -139,7 +139,7 @@ struct SettingsView: View {
                 Button("Open Contacts Settings") {
                     openPrivacySettings("Privacy_Contacts")
                 }
-                Text("Contacts are accessed only when you ask YouAI to find someone or place a call. Matching names and masked phone suffixes are sent to the configured AI provider; full phone numbers stay on this Mac and appear only in YouAI's local call-approval screen.")
+                Text("Contacts are accessed only when you ask the assistant to find someone or place a call. Matching names and masked phone suffixes are sent to the configured AI provider; full phone numbers stay on this Mac and appear only in the local call-approval screen.")
                     .font(.caption).foregroundStyle(.secondary)
 
                 permissionRow("App control (Accessibility API)", status: accessibilityTrusted ? "Available" : "Needs approval")
@@ -165,7 +165,7 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("macOS") {
-                Toggle("Launch YouAI at login", isOn: $launchAtLogin)
+                Toggle("Launch assistant at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in
                         do {
                             if enabled { try SMAppService.mainApp.register() }
@@ -274,7 +274,7 @@ struct SettingsView: View {
         defer { isTestingConnection = false }
         do {
             let response = try await FreeLLMAPIClient().send(
-                messages: [ProviderMessage(role: "user", content: "Reply with exactly: YouAI connection OK")],
+                messages: [ProviderMessage(role: "user", content: "Reply with exactly: Assistant connection OK")],
                 settings: ProviderSettings(
                     endpoint: endpoint,
                     model: model,
