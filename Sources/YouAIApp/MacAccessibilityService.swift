@@ -13,6 +13,7 @@ enum AccessibilityServiceError: LocalizedError {
     case whatsappAttachmentRequiresDedicatedFlow
     case whatsappConversationNotVerified
     case whatsappComposerNotFound
+    case whatsappDraftStagingUncertain
     case whatsappComposerNotEmpty
     case whatsappSendButtonNotFound
     case whatsappBackgroundActionUnavailable
@@ -40,6 +41,8 @@ enum AccessibilityServiceError: LocalizedError {
             return "YouAI could not verify that the currently selected WhatsApp conversation belongs to the exact recipient. Select the correct conversation and try again."
         case .whatsappComposerNotFound:
             return "YouAI could not identify one unambiguous WhatsApp message field. No message was sent."
+        case .whatsappDraftStagingUncertain:
+            return "YouAI could not verify the exact draft was staged. No Send action was attempted; inspect WhatsApp's draft before retrying and bring WhatsApp to the foreground if needed."
         case .whatsappComposerNotEmpty:
             return "The WhatsApp message field already contains an unsent draft. YouAI will not overwrite it. Clear or save that draft, then try again."
         case .whatsappSendButtonNotFound:
@@ -292,7 +295,7 @@ final class MacAccessibilityService {
         let setStatus = AXUIElementSetAttributeValue(composer, kAXValueAttribute as CFString, message as CFString)
         guard setStatus == .success,
               stringAttribute(composer, kAXValueAttribute as CFString) == message else {
-            throw AccessibilityServiceError.whatsappComposerNotFound
+            throw AccessibilityServiceError.whatsappDraftStagingUncertain
         }
         let approval = WhatsAppMessageApproval(
             approvalID: approvalID,
