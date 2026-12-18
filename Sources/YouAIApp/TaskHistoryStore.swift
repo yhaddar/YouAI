@@ -145,7 +145,7 @@ final class TaskHistoryStore: ObservableObject {
 
     func requestResumeFromStart(_ record: TaskHistoryRecord) {
         guard record.canResumeFromStart else { return }
-        requestedResumePrompt = record.resumePrompt ?? record.title
+        requestedResumePrompt = record.resumePrompt.flatMap { $0.isEmpty ? nil : $0 } ?? record.title
     }
 
     func consumeResumeRequest() -> String? {
@@ -378,7 +378,7 @@ struct TaskHistorySection: View {
                 Button("Cancel", role: .cancel) { resumeCandidate = nil }
             } message: {
                 if let record = resumeCandidate {
-                    Text("The task will be submitted again using this saved prompt:\n\n\(record.resumePrompt ?? record.title)\n\nOnly tasks that were interrupted before any tool execution or approval can be resumed this way. Review the request before continuing.")
+                    Text("The task will be submitted again using this saved prompt:\n\n\(record.resumePrompt.flatMap { $0.isEmpty ? nil : $0 } ?? record.title)\n\nOnly tasks that were interrupted before any tool execution or approval can be resumed this way. Review the request before continuing.")
                 }
             }
         }

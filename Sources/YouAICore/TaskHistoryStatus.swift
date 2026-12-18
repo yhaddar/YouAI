@@ -45,7 +45,7 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
 
     public var canResumeFromStart: Bool {
         resumeSafety == true && status == .interrupted
-            && (resumePrompt != nil || title.count <= 120)
+            && ((resumePrompt.map { !$0.isEmpty && $0.count <= 20_000 }) ?? (title.count <= 120))
             && (checkpoints ?? []).allSatisfy { $0.phase == .prepared }
     }
 
@@ -65,7 +65,8 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.resumeSafety = resumeSafety
-        self.resumePrompt = resumePrompt.map { String($0.prefix(20_000)) }
+        let boundedResumePrompt = resumePrompt.map { String($0.prefix(20_000)) }
+        self.resumePrompt = boundedResumePrompt?.isEmpty == false ? boundedResumePrompt : nil
         self.checkpoints = checkpoints
     }
 }
