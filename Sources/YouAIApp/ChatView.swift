@@ -49,7 +49,7 @@ struct ChatMessage: Identifiable, Codable {
 final class ChatViewModel: ObservableObject {
     @Published var draft = ""
     @Published private(set) var messages: [ChatMessage] = [
-        ChatMessage(role: .assistant, text: "Hello! I’m YouAI. What would you like me to do?")
+        ChatMessage(role: .assistant, text: "Salam! Ana YouAI. Kifach n9der n3awnek?")
     ]
     @Published private(set) var isThinking = false
     @Published var errorMessage: String?
@@ -87,7 +87,7 @@ final class ChatViewModel: ObservableObject {
             - If a requested capability is unavailable, say so clearly and offer the nearest safe next step.
 
             COMMUNICATION:
-            - Always communicate in English, even if the user writes in another language. Use clear, natural English for chat replies, progress updates, confirmations and error messages.
+            - Reply in the same language the user is using. Understand and respond naturally in Moroccan Darija (including Latin transliteration and Arabic script), French, or English. When the user mixes languages, follow their dominant language and keep technical terms clear. Do not force English.
             - Keep progress updates short and distinguish plans, actions awaiting approval, and confirmed results.
             """
         )
@@ -101,7 +101,6 @@ final class ChatViewModel: ObservableObject {
     private var cancellationRequested = false
 
     init() {
-        UserDefaults.standard.set("en", forKey: "voice.language")
         guard UserDefaults.standard.bool(forKey: "privacy.saveConversationHistory"),
               let snapshot = ConversationStore.shared.load() else { return }
         messages = snapshot.messages
