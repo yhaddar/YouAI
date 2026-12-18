@@ -781,6 +781,7 @@ struct ChatView: View {
     var showsHeader: Bool = true
     @StateObject private var speech = PushToTalkManager()
     @StateObject private var speechOutput = SpeechOutputManager()
+    @StateObject private var taskHistory = TaskHistoryStore.shared
     @AppStorage("voice.speakResponses") private var speakResponses = false
     @AppStorage("voice.language") private var voiceLanguage = "en"
     @AppStorage("privacy.saveConversationHistory") private var saveConversationHistory = false
@@ -890,6 +891,10 @@ struct ChatView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This clears the current chat and deletes the encrypted conversation history stored on this Mac.")
+        }
+        .onChange(of: taskHistory.requestedResumePrompt) { _, prompt in
+            guard prompt != nil, let reviewedPrompt = taskHistory.consumeResumeRequest() else { return }
+            model.send(text: reviewedPrompt)
         }
         .onChange(of: speakResponses) { _, enabled in
             if !enabled { speechOutput.stop() }
