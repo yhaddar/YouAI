@@ -16,7 +16,7 @@
 - macOS notification authorization is requested explicitly from Settings. Task completion never triggers a surprise permission prompt. If notification permission is denied, speech can still announce the result when enabled; the Settings screen explains how to re-enable notifications in System Settings.
 - Announcements are suppressed when the app observes a screen lock or the macOS user session becoming inactive (such as fast user switching). These are best-effort signals, not a security boundary; verify behavior on the target macOS release. The app process normally ends when the user logs out; no announcements are expected after logout.
 - The current task execution is still in-memory. Quitting YouAI or terminating the process stops it; persisted history does not persist provider/tool execution checkpoints.
-- This slice announces final assistant success/failure responses. It does not yet provide rich result buttons that open a file or external destination.
+- This slice announces final assistant success/failure responses. Clicking a notification currently opens the chat window; a task-specific action that opens the exact verified file or URL result is still required.
 - Notification delivery, speech output, and screen-lock behavior require macOS runtime verification; a Linux Swift package test cannot verify those APIs.
 
 ## Task history delivered
@@ -38,7 +38,7 @@
 1. Persist executable task checkpoints only after defining a typed, versioned checkpoint format that excludes secrets, file contents and stale Accessibility element IDs.
 2. Move execution ownership fully into an app-lifetime task coordinator, with cancellation tokens and bounded concurrency.
 3. Add explicit user-reviewed retry/resume for interrupted tasks; never replay a previous tool call or external side effect automatically.
-4. Add typed result actions (open file, reveal in Finder, open URL) with exact target binding and validation.
+4. Add typed result actions (open file, reveal in Finder, open URL) with exact target binding and validation, then bind an optional notification action to that exact result.
 5. Add idempotency keys and post-action verification to prevent duplicate external side effects.
 6. Add integration tests for app deactivation, panel collapse, notification authorization denied/granted, lock/unlock and relaunch recovery.
 7. Add resource budgets and back-pressure for concurrent tasks and model/tool calls.
