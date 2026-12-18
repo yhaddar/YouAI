@@ -42,9 +42,9 @@ final class TaskQueueTests: XCTestCase {
         }
 
         queue.remove(id: first.id)
-        XCTAssertEqual(queue.items.map(\\.prompt), ["second"])
+        XCTAssertEqual(queue.items.map(\.prompt), ["second"])
         queue.remove(id: UUID())
-        XCTAssertEqual(queue.items.map(\\.prompt), ["second"])
+        XCTAssertEqual(queue.items.map(\.prompt), ["second"])
         queue.clear()
         XCTAssertTrue(queue.items.isEmpty)
     }
