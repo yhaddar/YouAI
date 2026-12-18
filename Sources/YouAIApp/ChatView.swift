@@ -608,7 +608,7 @@ final class ChatViewModel: ObservableObject {
             return
         }
         do {
-            let action = try executor.prepare(call)
+            let action = try await executor.prepare(call)
             switch ActionPolicy.decision(for: action.proposal) {
             case .allowed:
                 guard transition(to: .executing) else { return }
