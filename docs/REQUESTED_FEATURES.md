@@ -36,7 +36,8 @@ This document consolidates the user's explicit follow-up requirements for the de
 - [x] Disambiguate duplicate WhatsApp display names using a Contacts-derived last-four-digit suffix when that suffix is exposed by the exact visible conversation row. If Contacts returns multiple matching people, ask the user to choose the masked suffix; never guess. If the row does not expose it, fail closed and ask the user to select a unique conversation.
 - [x] Bind the exact selected file ID, recipient and optional caption to a five-minute, one-use approval; show a local image/PDF thumbnail when supported plus filename/type/size before any clipboard or WhatsApp mutation.
 - [x] After approval, temporarily stage the exact file reference, restore the user's clipboard when unchanged, verify WhatsApp's attachment preview, use one dedicated Send action and verify the filename/caption in the selected conversation. Uncertain outcomes are never retried (code implemented; target-M1 test pending).
-- [ ] Investigate a supported background-capable integration. The current Accessibility flow may activate WhatsApp and is not guaranteed to operate invisibly.
+- [x] Attempt a background-first Accessibility path for text messages without activating WhatsApp or posting global keystrokes; fail closed if the app rejects it (runtime proof still pending).
+- [ ] Find a supported background-capable attachment integration. The current attachment flow still activates WhatsApp and uses a dedicated temporary clipboard/keystroke sequence.
 
 ### Durable task execution
 - [x] Persist typed resume-safety metadata without secrets, document contents or stale Accessibility element IDs. Legacy records without this metadata are not resumable.

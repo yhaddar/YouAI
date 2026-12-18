@@ -320,15 +320,17 @@ final class MacAccessibilityService {
         ) else {
             throw AccessibilityServiceError.whatsappApprovalExpired
         }
-        guard let application = NSRunningApplication(processIdentifier: prepared.processID),
-              !application.isTerminated,
-              application.activate() else {
+        guard inspectedProcessID == prepared.processID,
+              let application = NSRunningApplication(processIdentifier: prepared.processID),
+              !application.isTerminated else {
             throw AccessibilityServiceError.staleElement
         }
+        // Best-effort background path: use Accessibility APIs against the
+        // already-inspected WhatsApp process without activating its window or
+        // sending global keystrokes. Some WhatsApp/macOS versions may reject
+        // background AX mutations; in that case fail closed and ask the user
+        // to bring WhatsApp forward rather than silently switching apps.
         try await Task.sleep(nanoseconds: 250_000_000)
-        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == prepared.processID else {
-            throw AccessibilityServiceError.staleElement
-        }
         let (_, windows) = try whatsAppWindows()
         guard selectedConversationMatches(windows, recipient: prepared.recipient, phoneSuffix: prepared.phoneSuffix) else {
             throw AccessibilityServiceError.whatsappConversationNotVerified
