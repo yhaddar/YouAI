@@ -23,7 +23,7 @@ enum AccessibilityServiceError: LocalizedError {
         case .unsupportedElement:
             return "That UI element does not support the requested action."
         case .whatsappAttachmentRequiresDedicatedFlow:
-            return "Pasting into WhatsApp is blocked until YouAI has a dedicated workflow that confirms the exact recipient, message and attachment before upload."
+            return "Pasting in WhatsApp Desktop or WhatsApp Web is blocked until YouAI has a dedicated workflow that confirms the exact recipient, message and attachment before upload."
         case let .actionFailed(error):
             return "macOS Accessibility action failed: \(error.rawValue)."
         }
