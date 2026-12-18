@@ -22,6 +22,15 @@ Always request explicit confirmation immediately before:
 
 Approval must describe the exact action and target. A broad approval for a task must not silently authorize newly discovered sensitive actions. Reconfirm if the target, content or consequence changes.
 
+## Contacts and calling
+
+- Request the macOS Contacts permission only when the user asks YouAI to find a person or place a call.
+- Return contact names, phone labels and only masked last-four-digit suffixes to the configured AI provider. Keep full phone numbers on the Mac.
+- Resolve the exact contact and phone option locally. The final approval card must show the full number locally before the call handoff.
+- Bind the approved call to the exact phone-number snapshot shown in the approval; never re-resolve a mutable contact record after approval and silently dial a different number.
+- Keep full phone numbers out of provider tool results, conversation history and the action audit.
+- Use the macOS `tel:` handler only after approval. Report only that the handoff was requested, not that the call connected.
+
 ## WhatsApp example
 
 For a request to send a PDF:
@@ -45,4 +54,4 @@ For a request to send a PDF:
 
 ## Threats to test
 
-Prompt injection in documents/web pages, malicious filenames, wrong-recipient selection, duplicate sends, stale approvals, path traversal, permission revocation during a task, provider errors, network loss and cancellation races.
+Prompt injection in documents/web pages, malicious filenames, wrong-recipient selection, duplicate sends, stale approvals, path traversal, permission revocation during a task, contact changes between call approval and execution, provider errors, network loss and cancellation races.
