@@ -379,6 +379,11 @@ final class LocalToolExecutor {
         }
     }
 
+    func discard(_ action: PendingLocalAction) {
+        guard action.call.function.name == "place_call" else { return }
+        contacts.discardPreparedCall(approvalID: action.call.id)
+    }
+
     func execute(_ action: PendingLocalAction) async throws -> String {
         switch action.call.function.name {
         case "search_contacts":
