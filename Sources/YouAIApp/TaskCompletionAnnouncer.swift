@@ -10,11 +10,24 @@ final class TaskCompletionAnnouncer {
     private var isScreenLocked = false
     private var isSessionActive = true
     private var observers: [NSObjectProtocol] = []
+    private let categoryIdentifier = "TASK_COMPLETION"
+    private let openResultActionIdentifier = "OPEN_TASK_RESULT"
 
     private init() {}
 
     func start() {
         guard observers.isEmpty else { return }
+        let openResult = UNNotificationAction(
+            identifier: openResultActionIdentifier,
+            title: "Open Result",
+            options: [.foreground]
+        )
+        let category = UNNotificationCategory(
+            identifier: categoryIdentifier,
+            actions: [openResult],
+            intentIdentifiers: []
+        )
+        center.setNotificationCategories([category])
         let distributedCenter = DistributedNotificationCenter.default()
         let locked = distributedCenter.addObserver(
             forName: Notification.Name("com.apple.screenIsLocked"),
@@ -54,7 +67,7 @@ final class TaskCompletionAnnouncer {
         observers = [locked, unlocked, sessionResigned, sessionActivated]
     }
 
-    func announce(outcome: TaskAnnouncementOutcome, summary: String) {
+    func announce(outcome: TaskAnnouncementOutcome, summary: String, taskID: UUID?) {
         let notificationsEnabled = UserDefaults.standard.object(forKey: "notifications.taskCompletions") as? Bool ?? true
         let speechEnabled = UserDefaults.standard.object(forKey: "voice.speakTaskCompletions") as? Bool ?? true
         guard TaskAnnouncementPolicy.shouldAnnounce(
@@ -72,7 +85,7 @@ final class TaskCompletionAnnouncer {
         }
 
         guard notificationsEnabled else { return }
-        Task { await deliverNotification(outcome: outcome, summary: message) }
+        Task { await deliverNotification(outcome: outcome, taskID: taskID) }
     }
 
     func authorizationStatus() async -> UNAuthorizationStatus {
@@ -88,7 +101,7 @@ final class TaskCompletionAnnouncer {
         }
     }
 
-    private func deliverNotification(outcome: TaskAnnouncementOutcome, summary: String) async {
+    private func deliverNotification(outcome: TaskAnnouncementOutcome, taskID: UUID?) async {
         guard !isScreenLocked, isSessionActive else { return }
         do {
             let settings = await center.notificationSettings()
@@ -101,6 +114,10 @@ final class TaskCompletionAnnouncer {
             content.title = outcome == .succeeded ? "Task completed" : "Assistant needs your attention"
             content.body = TaskAnnouncementPolicy.notificationBody(for: outcome)
             content.sound = .default
+            content.categoryIdentifier = categoryIdentifier
+            if let taskID {
+                content.userInfo = ["taskID": taskID.uuidString]
+            }
             let request = UNNotificationRequest(
                 identifier: UUID().uuidString,
                 content: content,
