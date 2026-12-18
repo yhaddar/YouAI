@@ -81,6 +81,7 @@ final class MacAccessibilityService {
     private struct PreparedWhatsAppMessage {
         let processID: pid_t
         let recipient: String
+        let phoneSuffix: String?
         let message: String
         var approval: WhatsAppMessageApproval
     }
@@ -263,9 +264,10 @@ final class MacAccessibilityService {
 
     /// Stages a WhatsApp message in the already-selected conversation. This never
     /// presses Send. The returned approval is bound to the exact recipient and body.
-    func stageWhatsAppMessage(recipient: String, message: String, approvalID: String) throws -> String {
+    func stageWhatsAppMessage(recipient: String, phoneSuffix: String? = nil, message: String, approvalID: String) throws -> String {
         let cleanRecipient = recipient.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanRecipient.isEmpty, cleanRecipient == recipient, cleanRecipient.count <= 160,
+              phoneSuffix == nil || phoneSuffix?.range(of: #"^[0-9]{4}$"#, options: .regularExpression) != nil,
               !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               message.count <= 4_000, !approvalID.isEmpty, approvalID.count <= 160 else {
             throw AccessibilityServiceError.unsupportedElement
@@ -275,7 +277,7 @@ final class MacAccessibilityService {
             throw AccessibilityServiceError.permissionRequired
         }
         let (application, windows) = try whatsAppWindows()
-        guard selectedConversationMatches(windows, recipient: cleanRecipient) else {
+        guard selectedConversationMatches(windows, recipient: cleanRecipient, phoneSuffix: phoneSuffix) else {
             throw AccessibilityServiceError.whatsappConversationNotVerified
         }
         _ = try whatsAppSendButton(in: windows)
@@ -297,6 +299,7 @@ final class MacAccessibilityService {
         preparedWhatsAppMessages[approvalID] = PreparedWhatsAppMessage(
             processID: application.processIdentifier,
             recipient: cleanRecipient,
+            phoneSuffix: phoneSuffix,
             message: message,
             approval: approval
         )
@@ -327,7 +330,7 @@ final class MacAccessibilityService {
             throw AccessibilityServiceError.staleElement
         }
         let (_, windows) = try whatsAppWindows()
-        guard selectedConversationMatches(windows, recipient: prepared.recipient) else {
+        guard selectedConversationMatches(windows, recipient: prepared.recipient, phoneSuffix: prepared.phoneSuffix) else {
             throw AccessibilityServiceError.whatsappConversationNotVerified
         }
         let composer = try whatsAppComposer(in: windows)
@@ -366,13 +369,13 @@ final class MacAccessibilityService {
 
     /// Confirms the selected WhatsApp conversation before presenting an attachment
     /// approval. This method does not modify WhatsApp or the clipboard.
-    func verifySelectedWhatsAppConversation(recipient: String) throws -> String {
+    func verifySelectedWhatsAppConversation(recipient: String, phoneSuffix: String? = nil) throws -> String {
         let cleanRecipient = recipient.trimmingCharacters(in: .whitespacesAndNewlines)
         guard cleanRecipient == recipient, !cleanRecipient.isEmpty else {
             throw AccessibilityServiceError.whatsappConversationNotVerified
         }
         let (_, windows) = try whatsAppWindows()
-        guard selectedConversationMatches(windows, recipient: cleanRecipient) else {
+        guard selectedConversationMatches(windows, recipient: cleanRecipient, phoneSuffix: phoneSuffix) else {
             throw AccessibilityServiceError.whatsappConversationNotVerified
         }
         return "Verified the currently selected WhatsApp conversation for \(cleanRecipient)."
@@ -380,7 +383,7 @@ final class MacAccessibilityService {
 
     /// Stages a file reference only after the exact attachment approval has been
     /// consumed by LocalToolExecutor. It verifies the preview before pressing Send.
-    func sendWhatsAppAttachment(recipient: String, fileURL: URL, caption: String) async throws -> String {
+    func sendWhatsAppAttachment(recipient: String, phoneSuffix: String? = nil, fileURL: URL, caption: String) async throws -> String {
         guard fileURL.isFileURL else { throw AccessibilityServiceError.whatsappAttachmentFileInvalid }
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: fileURL.path, isDirectory: &isDirectory),
@@ -388,13 +391,13 @@ final class MacAccessibilityService {
             throw AccessibilityServiceError.whatsappAttachmentFileInvalid
         }
         let (application, initialWindows) = try whatsAppWindows()
-        guard selectedConversationMatches(initialWindows, recipient: recipient) else {
+        guard selectedConversationMatches(initialWindows, recipient: recipient, phoneSuffix: phoneSuffix) else {
             throw AccessibilityServiceError.whatsappConversationNotVerified
         }
         guard application.activate() else { throw AccessibilityServiceError.staleElement }
         try await Task.sleep(nanoseconds: 250_000_000)
         let (_, windows) = try whatsAppWindows()
-        guard selectedConversationMatches(windows, recipient: recipient) else {
+        guard selectedConversationMatches(windows, recipient: recipient, phoneSuffix: phoneSuffix) else {
             throw AccessibilityServiceError.whatsappConversationNotVerified
         }
         let initialComposer = try whatsAppComposer(in: windows)
@@ -406,7 +409,7 @@ final class MacAccessibilityService {
         try await pasteFileReferencePreservingClipboard(fileURL, into: application)
         try await Task.sleep(nanoseconds: 750_000_000)
         let (_, previewWindows) = try whatsAppWindows()
-        guard selectedConversationMatches(previewWindows, recipient: recipient) else {
+        guard selectedConversationMatches(previewWindows, recipient: recipient, phoneSuffix: phoneSuffix) else {
             throw AccessibilityServiceError.whatsappConversationNotVerified
         }
         let previewStrings = allVisibleStrings(in: previewWindows)
@@ -434,7 +437,7 @@ final class MacAccessibilityService {
 
         try await Task.sleep(nanoseconds: 1_200_000_000)
         let (_, afterWindows) = try whatsAppWindows()
-        guard selectedConversationMatches(afterWindows, recipient: recipient) else {
+        guard selectedConversationMatches(afterWindows, recipient: recipient, phoneSuffix: phoneSuffix) else {
             throw AccessibilityServiceError.whatsappAttachmentSendUncertain
         }
         let afterStrings = allVisibleStrings(in: afterWindows)
@@ -525,15 +528,27 @@ final class MacAccessibilityService {
         return (application, windows)
     }
 
-    private func selectedConversationMatches(_ windows: [AXUIElement], recipient: String) -> Bool {
+    private func selectedConversationMatches(_ windows: [AXUIElement], recipient: String, phoneSuffix: String? = nil) -> Bool {
         var conversationRows: [AXUIElement] = []
         for window in windows {
             collectConversationRows(in: window, depth: 0, insideRow: false, into: &conversationRows)
         }
-        let matchingRows = conversationRows.filter { element in
+        let nameMatchingRows = conversationRows.filter { element in
             allVisibleStrings(in: [element]).contains {
                 Self.normalizedVisibleText($0) == Self.normalizedVisibleText(recipient)
             }
+        }
+        // If a Contacts-derived suffix is supplied, the same visible row must
+        // expose it. This disambiguates duplicate display names without sending
+        // or persisting full phone numbers.
+        let matchingRows: [AXUIElement]
+        if let phoneSuffix {
+            guard phoneSuffix.range(of: #"^[0-9]{4}$"#, options: .regularExpression) != nil else { return false }
+            matchingRows = nameMatchingRows.filter { element in
+                allVisibleStrings(in: [element]).contains { WhatsAppConversationPolicy.matchesPhoneSuffix(in: $0, suffix: phoneSuffix) }
+            }
+        } else {
+            matchingRows = nameMatchingRows
         }
         // Require one unique visible row with this exact label, and require that
         // exact row to be selected. Duplicate display names fail closed.

@@ -81,7 +81,7 @@ final class ChatViewModel: ObservableObject {
             - Inspect a running app only when needed for the requested task. Pass its exact bundle identifier to inspect_running_app; never open a manual app picker or ask the user to select an app when the target is known. Prefer a quiet/background-capable API or app integration when one exists; do not activate or foreground an app unnecessarily. If macOS Accessibility is required, use the native permission flow and explain that the user must grant the OS permission.
             - Use only IDs from the latest Accessibility inspection. After each click, text entry or keyboard shortcut, inspect the app again before using another UI element; the assistant invalidates previous element IDs after each mutation. Never infer element IDs or recipient identity.
             - Generic clicks on controls that send, share, publish, forward, attach, upload, call, pay, purchase, book, reserve, confirm, subscribe, or submit remain blocked. Never bypass this restriction with Return, Space, scripts, or another control.
-            - For WhatsApp text messages, first inspect WhatsApp and use its visible search UI to select the exact conversation. If names are duplicated or the exact selected conversation cannot be verified, ask the user to disambiguate or select it manually. Then call prepare_whatsapp_message with the exact visible recipient name and exact message body. This dedicated tool only stages the draft and creates a native approval showing the full recipient and message; it never sends during staging. The approved operation re-checks the selected conversation and exact composer text, presses one dedicated Send control, and verifies the message appears. If verification is uncertain, never retry; ask the user to inspect the conversation. WhatsApp UI automation may activate the app and is not guaranteed to run invisibly in the background.
+            - For WhatsApp text messages, first inspect WhatsApp and use its visible search UI to select the exact conversation. If names are duplicated, first use search_contacts to obtain the intended contact's last-four-digit phone suffix and pass it as recipient_phone_suffix. The selected WhatsApp row must expose the same suffix; otherwise ask the user to select a unique conversation manually. Then call prepare_whatsapp_message with the exact visible recipient name and exact message body. This dedicated tool only stages the draft and creates a native approval showing the full recipient and message; it never sends during staging. The approved operation re-checks the selected conversation and exact composer text, presses one dedicated Send control, and verifies the message appears. If verification is uncertain, never retry; ask the user to inspect the conversation. WhatsApp UI automation may activate the app and is not guaranteed to run invisibly in the background.
             - For phone calls, search Contacts using search_contacts. If there are multiple matching people or multiple phone numbers, ask the user which exact contact/number they mean. Use place_call only with a contact ID and phone index returned by the Contacts search. The native approval must show the exact contact and full number before macOS is asked to open the configured calling app. Never claim that a call connected; report only that the calling app handoff was requested.
             - Before any external side effect (sending a message, placing a call, publishing, submitting a form, or sharing a file), show one concise confirmation containing the exact person/number or destination and the exact content/action. After the user confirms, perform only the dedicated action bound to that exact payload. If no dedicated safe execution workflow exists for that action, say it is not implemented yet; never simulate success.
             - For WhatsApp attachments, search only the user's selected folder and identify the exact file. After the exact conversation is selected, call prepare_whatsapp_attachment with its exact recipient, file_id and optional caption. YouAI shows the exact file name/type/size/recipient/caption and a local image/PDF thumbnail when available, then requests one final approval before changing the clipboard or WhatsApp. After approval, the dedicated operation temporarily stages the file reference, restores the user's clipboard if it has not changed, verifies WhatsApp's attachment preview, presses one dedicated Send control and verifies the filename/caption in the conversation. If preview or send verification is uncertain, never retry; ask the user to inspect WhatsApp. Generic Paste, Attach, Upload and file-picker controls remain blocked.
@@ -376,7 +376,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "copy_file_to_clipboard",
-            description: "After explicit approval, copy a file reference from the user-selected folder to the macOS clipboard only when the user explicitly requests this local clipboard action. Do not use it as a preparation step for a WhatsApp send; WhatsApp attachment upload requires a separate dedicated workflow that is not implemented.",
+            description: "After explicit approval, copy a file reference from the user-selected folder to the macOS clipboard only when the user explicitly requests this local clipboard action. Do not use it as a preparation step for a WhatsApp send; use prepare_whatsapp_attachment for the dedicated preview-and-approval workflow.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
@@ -391,7 +391,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "press_keyboard_shortcut",
-            description: "Send one allowlisted keyboard shortcut to the app selected in the latest Accessibility inspection as a routine step. Allowed values: tab, escape, command+a, command+v. Command+V, context-menu Paste, and generic Open/Choose/Select file-picker controls are blocked in WhatsApp Desktop and WhatsApp Web until a dedicated recipient/message/attachment approval workflow exists. Return and Space are unavailable because they can activate external-action controls.",
+            description: "Send one allowlisted keyboard shortcut to the app selected in the latest Accessibility inspection as a routine step. Allowed values: tab, escape, command+a, command+v. Command+V, context-menu Paste, and generic Open/Choose/Select file-picker controls are blocked in WhatsApp Desktop and WhatsApp Web except inside the dedicated, final-approval attachment workflow. Return and Space are unavailable because they can activate external-action controls.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
@@ -420,6 +420,10 @@ final class ChatViewModel: ObservableObject {
                         "type": .string("string"),
                         "description": .string("The exact visible recipient/conversation name selected in WhatsApp.")
                     ]),
+                    "recipient_phone_suffix": .object([
+                        "type": .string("string"),
+                        "description": .string("Optional last four digits from the intended macOS Contacts match. Required when visible WhatsApp conversation names are duplicated; must be verified against the selected row.")
+                    ]),
                     "message": .object([
                         "type": .string("string"),
                         "description": .string("The complete exact message body to stage and send after final approval.")
@@ -438,6 +442,10 @@ final class ChatViewModel: ObservableObject {
                     "recipient": .object([
                         "type": .string("string"),
                         "description": .string("The exact visible recipient/conversation name selected in WhatsApp.")
+                    ]),
+                    "recipient_phone_suffix": .object([
+                        "type": .string("string"),
+                        "description": .string("Optional last four digits from the intended macOS Contacts match. Required when visible conversation names are duplicated; must be verified against the selected row.")
                     ]),
                     "file_id": .object([
                         "type": .string("string"),

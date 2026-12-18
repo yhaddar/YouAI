@@ -81,15 +81,18 @@ final class LocalToolExecutor {
     }
     private struct WhatsAppMessageArguments: Decodable {
         let recipient: String
+        let recipient_phone_suffix: String?
         let message: String
     }
     private struct WhatsAppAttachmentArguments: Decodable {
         let recipient: String
+        let recipient_phone_suffix: String?
         let file_id: String
         let caption: String?
     }
     private struct PreparedWhatsAppAttachment {
         let recipient: String
+        let recipientPhoneSuffix: String?
         let fileID: String
         let fileURL: URL
         let fileSize: Int
@@ -433,8 +436,10 @@ final class LocalToolExecutor {
 
         case "prepare_whatsapp_message":
             let args = try decode(WhatsAppMessageArguments.self, from: call.function.arguments)
+            guard args.recipient_phone_suffix == nil || args.recipient_phone_suffix?.range(of: #"^[0-9]{4}$"#, options: .regularExpression) != nil else { throw LocalToolError.invalidArguments }
             let staged = try accessibility.stageWhatsAppMessage(
                 recipient: args.recipient,
+                phoneSuffix: args.recipient_phone_suffix,
                 message: args.message,
                 approvalID: call.id
             )
@@ -453,6 +458,7 @@ final class LocalToolExecutor {
         case "prepare_whatsapp_attachment":
             let args = try decode(WhatsAppAttachmentArguments.self, from: call.function.arguments)
             let caption = args.caption ?? ""
+            guard args.recipient_phone_suffix == nil || args.recipient_phone_suffix?.range(of: #"^[0-9]{4}$"#, options: .regularExpression) != nil else { throw LocalToolError.invalidArguments }
             guard args.recipient == args.recipient.trimmingCharacters(in: .whitespacesAndNewlines),
                   !args.recipient.isEmpty, args.recipient.count <= 160,
                   !caption.contains("\0"), caption.count <= 1_000,
@@ -474,7 +480,7 @@ final class LocalToolExecutor {
             guard fileSize > 0, fileSize <= 100 * 1_024 * 1_024 else {
                 throw LocalToolError.invalidArguments
             }
-            let conversationCheck = try accessibility.verifySelectedWhatsAppConversation(recipient: args.recipient)
+            let conversationCheck = try accessibility.verifySelectedWhatsAppConversation(recipient: args.recipient, phoneSuffix: args.recipient_phone_suffix)
             let approval = WhatsAppAttachmentApproval(
                 approvalID: call.id,
                 recipient: args.recipient,
@@ -483,6 +489,7 @@ final class LocalToolExecutor {
             )
             preparedWhatsAppAttachments[call.id] = PreparedWhatsAppAttachment(
                 recipient: args.recipient,
+                recipientPhoneSuffix: args.recipient_phone_suffix,
                 fileID: args.file_id,
                 fileURL: fileURL,
                 fileSize: fileSize,
@@ -566,6 +573,7 @@ final class LocalToolExecutor {
             }
             return try await accessibility.sendWhatsAppAttachment(
                 recipient: prepared.recipient,
+                phoneSuffix: prepared.recipientPhoneSuffix,
                 fileURL: prepared.fileURL,
                 caption: prepared.caption
             )

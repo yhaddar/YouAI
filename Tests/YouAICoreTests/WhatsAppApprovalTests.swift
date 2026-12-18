@@ -30,6 +30,14 @@ final class WhatsAppApprovalTests: XCTestCase {
         XCTAssertFalse(WhatsAppConversationPolicy.allowsSend(matchingVisibleRows: 2, selectedMatchingRows: 2))
     }
 
+    func testPhoneSuffixMatchingUsesVisibleDigitsAndRejectsInvalidSuffix() {
+        XCTAssertTrue(WhatsAppConversationPolicy.matchesPhoneSuffix(in: "+212 6 12 34 5678", suffix: "5678"))
+        XCTAssertTrue(WhatsAppConversationPolicy.matchesPhoneSuffix(in: "Taha · 5678", suffix: "5678"))
+        XCTAssertFalse(WhatsAppConversationPolicy.matchesPhoneSuffix(in: "+212 6 12 34 5678", suffix: "1234"))
+        XCTAssertFalse(WhatsAppConversationPolicy.matchesPhoneSuffix(in: "+212 6 12 34 5678", suffix: "567"))
+        XCTAssertFalse(WhatsAppConversationPolicy.matchesPhoneSuffix(in: "+212 6 12 34 5678", suffix: "ABCD"))
+    }
+
     func testAttachmentApprovalBindsExactFileAndCaption() {
         let now = Date(timeIntervalSince1970: 1_000)
         var approval = WhatsAppAttachmentApproval(
