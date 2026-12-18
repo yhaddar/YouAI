@@ -22,6 +22,8 @@ Always request explicit confirmation immediately before:
 
 Approval must describe the exact action and target. A broad approval for a task must not silently authorize newly discovered sensitive actions. Reconfirm if the target, content or consequence changes.
 
+- Generic Send, Attach and Upload controls are blocked; Command+V and context-menu Paste are blocked in WhatsApp Desktop and detected WhatsApp Web windows until a dedicated recipient/message/attachment confirmation workflow exists.
+
 ## Contacts and calling
 
 - Request the macOS Contacts permission only when the user asks YouAI to find a person or place a call.
