@@ -431,6 +431,11 @@ final class ChatViewModel: ObservableObject {
         isThinking = true
 
         activeTask = Task {
+            if cancellationRequested || Task.isCancelled {
+                executor.discard(action)
+                finishCancellation()
+                return
+            }
             do {
                 let result = try await executor.execute(action)
                 audit.record(tool: action.call.function.name, outcome: "completed")
