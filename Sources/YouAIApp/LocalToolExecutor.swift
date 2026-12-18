@@ -221,7 +221,7 @@ final class LocalToolExecutor {
 
         case "select_folder":
             let proposal = ActionProposal(toolID: call.function.name, summary: "Choose a folder that YouAI may search", risk: .readOnly, requiresExplicitApproval: true)
-            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Choose a folder. YouAI will search filenames only inside it. Matching filenames (not file contents or full paths) are sent to FreeLLMAPI to answer your request.")
+            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Choose a folder. YouAI will search filenames only inside it. Matching filenames (not file contents or full paths) are sent to the configured AI provider to answer your request.")
 
         case "search_files":
             _ = try decode(SearchFilesArguments.self, from: call.function.arguments)
@@ -361,7 +361,7 @@ final class LocalToolExecutor {
             }
             let proposal = ActionProposal(
                 toolID: call.function.name,
-                summary: "Read file contents and send them to FreeLLMAPI",
+                summary: "Read file contents and send them to the configured AI provider",
                 risk: .externalSideEffect
             )
             return PendingLocalAction(
