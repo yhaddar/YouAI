@@ -77,6 +77,7 @@ final class ChatViewModel: ObservableObject {
             - Use only IDs from the latest Accessibility inspection. After each click, text entry or keyboard shortcut, inspect the app again before using another UI element; YouAI invalidates previous element IDs after each mutation. Never infer element IDs or recipient identity.
             - Generic clicks on controls labelled Send/Envoyer/Submit remain blocked. Never bypass this restriction with Return, Space, scripts, or another control.
             - For WhatsApp tasks, find and launch the installed app automatically when permitted, inspect it, use its visible search UI to locate the requested person, and verify the selected chat title. If multiple people match, ask the user to choose. Do not claim true background operation when WhatsApp Desktop must be foregrounded for Accessibility control.
+            - For phone calls, search Contacts using search_contacts. If there are multiple matching people or multiple phone numbers, ask the user which exact contact/number they mean. Use place_call only with a contact ID and phone index returned by the Contacts search. The native approval must show the exact contact and full number before macOS is asked to open the configured calling app. Never claim that a call connected; report only that the calling app handoff was requested.
             - Before any external side effect (sending a message, placing a call, publishing, submitting a form, or sharing a file), show one concise confirmation containing the exact person/number or destination and the exact content/action. After the user confirms, perform the complete remaining workflow without asking again for each internal step. If no dedicated safe execution workflow exists for that action, say it is not implemented yet; never simulate success.
             - For attachments, search only the user's selected folder, identify the exact file, and verify the attachment preview in the destination chat. The final confirmation must include recipient, filename and exact message. Copying or pasting a file reference is not proof of upload or sending.
             - Use only the explicit keyboard shortcut allowlist (Tab, Escape, Command+A, Command+V). Never use a shortcut as a workaround for the blocked generic Send control.
@@ -148,6 +149,40 @@ final class ChatViewModel: ObservableObject {
                 "type": .string("object"),
                 "properties": .object([:]),
                 "required": .array([]),
+                "additionalProperties": .bool(false)
+            ]
+        )),
+        ProviderToolDefinition(function: .init(
+            name: "search_contacts",
+            description: "Search the user's macOS Contacts for a person. The system permission prompt may appear the first time. Return matching names, phone labels and only the last four digits; never return full phone numbers in tool output.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "query": .object([
+                        "type": .string("string"),
+                        "description": .string("The person's name or a phone-number fragment.")
+                    ])
+                ]),
+                "required": .array([.string("query")]),
+                "additionalProperties": .bool(false)
+            ]
+        )),
+        ProviderToolDefinition(function: .init(
+            name: "place_call",
+            description: "Request an outgoing call through the macOS configured calling app. Use only a contact_id and phone_index returned by search_contacts. This is an external side effect and requires one final explicit approval showing the exact contact and full phone number. It does not confirm that the call connected.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "contact_id": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact opaque contact ID returned by search_contacts.")
+                    ]),
+                    "phone_index": .object([
+                        "type": .string("integer"),
+                        "description": .string("The exact phone option index returned for that contact.")
+                    ])
+                ]),
+                "required": .array([.string("contact_id"), .string("phone_index")]),
                 "additionalProperties": .bool(false)
             ]
         )),
@@ -557,7 +592,7 @@ final class ChatViewModel: ObservableObject {
         let sideEffectTools: Set<String> = [
             "launch_application", "open_url", "select_folder", "open_file", "read_file_text",
             "click_accessibility_element", "set_accessibility_text", "copy_file_to_clipboard",
-            "press_keyboard_shortcut", "quit_application"
+            "press_keyboard_shortcut", "quit_application", "place_call"
         ]
         let fingerprint = actionFingerprint(call)
         toolCallsExecutedThisTurn += 1
