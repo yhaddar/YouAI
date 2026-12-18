@@ -39,6 +39,11 @@ final class TaskHistoryStore: ObservableObject {
         save()
     }
 
+    func clear() {
+        records.removeAll()
+        save()
+    }
+
     private func load() {
         guard let combined = try? Data(contentsOf: storageURL),
               let sealed = try? AES.GCM.SealedBox(combined: combined) else { return }
@@ -130,6 +135,7 @@ final class TaskHistoryStore: ObservableObject {
 
 struct TaskHistorySection: View {
     @StateObject private var store = TaskHistoryStore.shared
+    @State private var showingClearConfirmation = false
 
     var body: some View {
         Section("Recent tasks") {
@@ -152,6 +158,16 @@ struct TaskHistorySection: View {
             }
             Text("History is stored locally with encryption. Tasks interrupted by quitting or a crash are marked Interrupted and are never automatically replayed.")
                 .font(.caption).foregroundStyle(.secondary)
+            Button("Clear task history", role: .destructive) {
+                showingClearConfirmation = true
+            }
+            .disabled(store.records.isEmpty)
+            .alert("Clear task history?", isPresented: $showingClearConfirmation) {
+                Button("Cancel", role: .cancel) { }
+                Button("Clear History", role: .destructive) { store.clear() }
+            } message: {
+                Text("This permanently removes the locally saved task list. It does not undo actions already completed in other apps.")
+            }
         }
     }
 
