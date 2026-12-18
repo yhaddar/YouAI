@@ -526,6 +526,12 @@ final class MacAccessibilityService {
             throw AccessibilityServiceError.whatsappClipboardUnavailable
         }
         let temporaryChangeCount = pasteboard.changeCount
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == application.processIdentifier else {
+            guard restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount) else {
+                throw AccessibilityServiceError.whatsappClipboardUnavailable
+            }
+            throw AccessibilityServiceError.staleElement
+        }
         guard let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: true),
               let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: false) else {
             _ = restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
