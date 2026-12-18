@@ -1,4 +1,5 @@
 import SwiftUI
+import Contacts
 import ServiceManagement
 import ApplicationServices
 import AppKit
@@ -20,6 +21,7 @@ struct SettingsView: View {
     @State private var accessibilityTrusted = AXIsProcessTrusted()
     @State private var microphoneStatus = AVCaptureDevice.authorizationStatus(for: .audio)
     @State private var speechStatus = SFSpeechRecognizer.authorizationStatus()
+    @State private var contactsStatus = CNContactStore.authorizationStatus(for: .contacts)
     @State private var statusMessage: String?
 
     var body: some View {
@@ -106,6 +108,13 @@ struct SettingsView: View {
                     openPrivacySettings("Privacy_SpeechRecognition")
                 }
 
+                permissionRow("Contacts", status: contactsStatusText)
+                Button("Open Contacts Settings") {
+                    openPrivacySettings("Privacy_Contacts")
+                }
+                Text("Contacts are accessed only when you ask YouAI to find someone or place a call. Matching names and masked phone suffixes are sent to the configured AI provider; full phone numbers stay on this Mac until you approve a call.")
+                    .font(.caption).foregroundStyle(.secondary)
+
                 permissionRow("App control (Accessibility API)", status: accessibilityTrusted ? "Available" : "Needs approval")
                 Text("WhatsApp UI inspection uses Accessibility. It does not require the separate Automation permission unless a future feature controls apps through Apple Events.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -174,6 +183,16 @@ struct SettingsView: View {
         }
     }
 
+    private var contactsStatusText: String {
+        switch contactsStatus {
+        case .authorized: return "Allowed"
+        case .denied: return "Denied"
+        case .restricted: return "Restricted"
+        case .notDetermined: return "Not requested"
+        @unknown default: return "Unknown"
+        }
+    }
+
     private func permissionRow(_ title: String, status: String) -> some View {
         HStack {
             Text(title)
@@ -186,6 +205,7 @@ struct SettingsView: View {
         accessibilityTrusted = AXIsProcessTrusted()
         microphoneStatus = AVCaptureDevice.authorizationStatus(for: .audio)
         speechStatus = SFSpeechRecognizer.authorizationStatus()
+        contactsStatus = CNContactStore.authorizationStatus(for: .contacts)
     }
 
     private func requestAccessibilityPermission() {
