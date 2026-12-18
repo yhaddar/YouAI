@@ -37,13 +37,13 @@ final class ContactsDirectory {
     private struct PhoneOption: Encodable {
         let index: Int
         let label: String
-        let lastFourDigits: String
+        let last_four_digits: String
     }
 
     private struct ContactResult: Encodable {
-        let contactID: String
+        let contact_id: String
         let name: String
-        let phoneOptions: [PhoneOption]
+        let phone_options: [PhoneOption]
     }
 
     private let store = CNContactStore()
@@ -90,18 +90,16 @@ final class ContactsDirectory {
                 return PhoneOption(
                     index: index,
                     label: item.label.map { CNLabeledValue<NSString>.localizedString(forLabel: $0) } ?? "Phone",
-                    lastFourDigits: String(digits.suffix(4))
+                    last_four_digits: String(digits.suffix(4))
                 )
             }
             return ContactResult(
-                contactID: token,
+                contact_id: token,
                 name: name.isEmpty ? "Unnamed contact" : name,
-                phoneOptions: options
+                phone_options: options
             )
         }
-        let encoder = JSONEncoder()
-        encoder.keyEncodingStrategy = .convertToSnakeCase
-        let data = try encoder.encode(results)
+        let data = try JSONEncoder().encode(results)
         return "Matching contacts (maximum 10). Phone numbers are kept on this Mac; only the last four digits and labels are returned: \(String(data: data, encoding: .utf8) ?? "[]")"
     }
 
