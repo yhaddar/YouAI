@@ -11,6 +11,16 @@ enum AccessibilityServiceError: LocalizedError {
     case staleElement
     case unsupportedElement
     case whatsappAttachmentRequiresDedicatedFlow
+    case whatsappConversationNotVerified
+    case whatsappComposerNotFound
+    case whatsappComposerNotEmpty
+    case whatsappSendButtonNotFound
+    case whatsappApprovalExpired
+    case whatsappSendUncertain
+    case whatsappAttachmentPreviewNotVerified
+    case whatsappAttachmentSendUncertain
+    case whatsappAttachmentFileInvalid
+    case whatsappClipboardUnavailable
     case actionFailed(AXError)
 
     var errorDescription: String? {
@@ -24,7 +34,27 @@ enum AccessibilityServiceError: LocalizedError {
         case .unsupportedElement:
             return "That UI element does not support the requested action."
         case .whatsappAttachmentRequiresDedicatedFlow:
-            return "Pasting in WhatsApp Desktop or WhatsApp Web is blocked until YouAI has a dedicated workflow that confirms the exact recipient, message and attachment before upload."
+            return "Pasting or uploading in WhatsApp is blocked unless a dedicated workflow verifies the exact recipient, file preview and final approval."
+        case .whatsappConversationNotVerified:
+            return "YouAI could not verify that the currently selected WhatsApp conversation belongs to the exact recipient. Select the correct conversation and try again."
+        case .whatsappComposerNotFound:
+            return "YouAI could not identify one unambiguous WhatsApp message field. No message was sent."
+        case .whatsappComposerNotEmpty:
+            return "The WhatsApp message field already contains an unsent draft. YouAI will not overwrite it. Clear or save that draft, then try again."
+        case .whatsappSendButtonNotFound:
+            return "YouAI could not identify one unambiguous WhatsApp Send control. No message was sent."
+        case .whatsappApprovalExpired:
+            return "The WhatsApp approval expired or no longer matches the exact staged recipient and message. Prepare it again."
+        case .whatsappSendUncertain:
+            return "WhatsApp's send outcome could not be verified. Do not retry automatically; inspect the conversation before trying again."
+        case .whatsappAttachmentPreviewNotVerified:
+            return "WhatsApp did not expose a verifiable preview of the exact attachment. YouAI did not press Send; inspect the chat and remove any staged preview before retrying."
+        case .whatsappAttachmentSendUncertain:
+            return "The WhatsApp attachment send outcome could not be verified. Do not retry automatically; inspect the conversation first."
+        case .whatsappAttachmentFileInvalid:
+            return "The selected attachment is no longer a regular local file. Search for it again before sending."
+        case .whatsappClipboardUnavailable:
+            return "YouAI could not stage the selected file reference in the clipboard. No attachment was sent."
         case let .actionFailed(error):
             return "macOS Accessibility action failed: \(error.rawValue)."
         }
@@ -48,9 +78,18 @@ final class MacAccessibilityService {
         let depth: Int
     }
 
+    private struct PreparedWhatsAppMessage {
+        let processID: pid_t
+        let recipient: String
+        let message: String
+        var approval: WhatsAppMessageApproval
+    }
+
     private var elements: [String: AXUIElement] = [:]
     private var inspectedProcessID: pid_t?
+    private var inspectedBundleIdentifier: String?
     private var inspectedWhatsAppContext = false
+    private var preparedWhatsAppMessages: [String: PreparedWhatsAppMessage] = [:]
 
     var isWhatsAppContext: Bool { inspectedWhatsAppContext }
 
@@ -81,6 +120,7 @@ final class MacAccessibilityService {
         AXUIElementSetMessagingTimeout(appElement, 2.0)
         elements.removeAll()
         inspectedProcessID = application.processIdentifier
+        inspectedBundleIdentifier = bundleIdentifier
 
         var windowsValue: CFTypeRef?
         let error = AXUIElementCopyAttributeValue(appElement, kAXWindowsAttribute as CFString, &windowsValue)
@@ -220,13 +260,416 @@ final class MacAccessibilityService {
         return "Entered text in the \(details.label) field in \(details.applicationName)."
     }
 
+
+    /// Stages a WhatsApp message in the already-selected conversation. This never
+    /// presses Send. The returned approval is bound to the exact recipient and body.
+    func stageWhatsAppMessage(recipient: String, message: String, approvalID: String) throws -> String {
+        let cleanRecipient = recipient.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanRecipient.isEmpty, cleanRecipient == recipient, cleanRecipient.count <= 160,
+              !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              message.count <= 4_000, !approvalID.isEmpty, approvalID.count <= 160 else {
+            throw AccessibilityServiceError.unsupportedElement
+        }
+        guard AXIsProcessTrusted() else {
+            _ = requestPermissionPrompt()
+            throw AccessibilityServiceError.permissionRequired
+        }
+        let (application, windows) = try whatsAppWindows()
+        guard selectedConversationMatches(windows, recipient: cleanRecipient) else {
+            throw AccessibilityServiceError.whatsappConversationNotVerified
+        }
+        _ = try whatsAppSendButton(in: windows)
+        let composer = try whatsAppComposer(in: windows)
+        let existingDraft = stringAttribute(composer, kAXValueAttribute as CFString) ?? ""
+        guard existingDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw AccessibilityServiceError.whatsappComposerNotEmpty
+        }
+        let setStatus = AXUIElementSetAttributeValue(composer, kAXValueAttribute as CFString, message as CFString)
+        guard setStatus == .success,
+              stringAttribute(composer, kAXValueAttribute as CFString) == message else {
+            throw AccessibilityServiceError.whatsappComposerNotFound
+        }
+        let approval = WhatsAppMessageApproval(
+            approvalID: approvalID,
+            recipient: cleanRecipient,
+            message: message
+        )
+        preparedWhatsAppMessages[approvalID] = PreparedWhatsAppMessage(
+            processID: application.processIdentifier,
+            recipient: cleanRecipient,
+            message: message,
+            approval: approval
+        )
+        return "Staged the exact message in the verified WhatsApp conversation for \(cleanRecipient). Nothing has been sent. Review the full recipient and message in YouAI's approval card."
+    }
+
+    /// Executes one dedicated Send action after the user approves the exact staged
+    /// recipient and body. The approval is consumed before the external side effect;
+    /// uncertain outcomes are never retried.
+    func sendPreparedWhatsAppMessage(approvalID: String) async throws -> String {
+        guard var prepared = preparedWhatsAppMessages.removeValue(forKey: approvalID) else {
+            throw AccessibilityServiceError.whatsappApprovalExpired
+        }
+        guard prepared.approval.consume(
+            approvalID: approvalID,
+            recipient: prepared.recipient,
+            message: prepared.message
+        ) else {
+            throw AccessibilityServiceError.whatsappApprovalExpired
+        }
+        guard let application = NSRunningApplication(processIdentifier: prepared.processID),
+              !application.isTerminated,
+              application.activate() else {
+            throw AccessibilityServiceError.staleElement
+        }
+        try await Task.sleep(nanoseconds: 250_000_000)
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == prepared.processID else {
+            throw AccessibilityServiceError.staleElement
+        }
+        let (_, windows) = try whatsAppWindows()
+        guard selectedConversationMatches(windows, recipient: prepared.recipient) else {
+            throw AccessibilityServiceError.whatsappConversationNotVerified
+        }
+        let composer = try whatsAppComposer(in: windows)
+        guard stringAttribute(composer, kAXValueAttribute as CFString) == prepared.message else {
+            throw AccessibilityServiceError.whatsappApprovalExpired
+        }
+        let sendButton = try whatsAppSendButton(in: windows)
+        let status = AXUIElementPerformAction(sendButton, kAXPressAction as CFString)
+        guard status == .success else { throw AccessibilityServiceError.actionFailed(status) }
+
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        let (_, afterWindows) = try whatsAppWindows()
+        guard selectedConversationMatches(afterWindows, recipient: prepared.recipient) else {
+            throw AccessibilityServiceError.whatsappSendUncertain
+        }
+        let messageVisible = allVisibleStrings(in: afterWindows)
+            .contains { Self.normalizedVisibleText($0) == Self.normalizedVisibleText(prepared.message) }
+        let composerCleared: Bool
+        if let composer = try? whatsAppComposer(in: afterWindows) {
+            composerCleared = (stringAttribute(composer, kAXValueAttribute as CFString) ?? "").isEmpty
+        } else {
+            composerCleared = false
+        }
+        guard messageVisible, composerCleared else { throw AccessibilityServiceError.whatsappSendUncertain }
+        return "WhatsApp reports the exact message as visible in the verified conversation with \(prepared.recipient). The send was attempted once and visually verified; YouAI will not retry it."
+    }
+
+    func discardPreparedWhatsAppMessage(approvalID: String) {
+        guard let prepared = preparedWhatsAppMessages.removeValue(forKey: approvalID),
+              let (_, windows) = try? whatsAppWindows(),
+              let composer = try? whatsAppComposer(in: windows),
+              stringAttribute(composer, kAXValueAttribute as CFString) == prepared.message else { return }
+        _ = AXUIElementSetAttributeValue(composer, kAXValueAttribute as CFString, "" as CFString)
+    }
+
+
+    /// Confirms the selected WhatsApp conversation before presenting an attachment
+    /// approval. This method does not modify WhatsApp or the clipboard.
+    func verifySelectedWhatsAppConversation(recipient: String) throws -> String {
+        let cleanRecipient = recipient.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard cleanRecipient == recipient, !cleanRecipient.isEmpty else {
+            throw AccessibilityServiceError.whatsappConversationNotVerified
+        }
+        let (_, windows) = try whatsAppWindows()
+        guard selectedConversationMatches(windows, recipient: cleanRecipient) else {
+            throw AccessibilityServiceError.whatsappConversationNotVerified
+        }
+        return "Verified the currently selected WhatsApp conversation for \(cleanRecipient)."
+    }
+
+    /// Stages a file reference only after the exact attachment approval has been
+    /// consumed by LocalToolExecutor. It verifies the preview before pressing Send.
+    func sendWhatsAppAttachment(recipient: String, fileURL: URL, caption: String) async throws -> String {
+        guard fileURL.isFileURL else { throw AccessibilityServiceError.whatsappAttachmentFileInvalid }
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: fileURL.path, isDirectory: &isDirectory),
+              !isDirectory.boolValue else {
+            throw AccessibilityServiceError.whatsappAttachmentFileInvalid
+        }
+        let (application, initialWindows) = try whatsAppWindows()
+        guard selectedConversationMatches(initialWindows, recipient: recipient) else {
+            throw AccessibilityServiceError.whatsappConversationNotVerified
+        }
+        guard application.activate() else { throw AccessibilityServiceError.staleElement }
+        try await Task.sleep(nanoseconds: 250_000_000)
+        let (_, windows) = try whatsAppWindows()
+        guard selectedConversationMatches(windows, recipient: recipient) else {
+            throw AccessibilityServiceError.whatsappConversationNotVerified
+        }
+        let initialComposer = try whatsAppComposer(in: windows)
+        let existingDraft = stringAttribute(initialComposer, kAXValueAttribute as CFString) ?? ""
+        guard existingDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw AccessibilityServiceError.whatsappComposerNotEmpty
+        }
+
+        try await pasteFileReferencePreservingClipboard(fileURL, into: application)
+        try await Task.sleep(nanoseconds: 750_000_000)
+        let (_, previewWindows) = try whatsAppWindows()
+        guard selectedConversationMatches(previewWindows, recipient: recipient) else {
+            throw AccessibilityServiceError.whatsappConversationNotVerified
+        }
+        let previewStrings = allVisibleStrings(in: previewWindows)
+        guard previewStrings.contains(where: {
+            $0.localizedCaseInsensitiveContains(fileURL.lastPathComponent)
+        }) else {
+            throw AccessibilityServiceError.whatsappAttachmentPreviewNotVerified
+        }
+        let captionComposer = try whatsAppComposer(in: previewWindows)
+        if !caption.isEmpty {
+            let setStatus = AXUIElementSetAttributeValue(captionComposer, kAXValueAttribute as CFString, caption as CFString)
+            guard setStatus == .success,
+                  stringAttribute(captionComposer, kAXValueAttribute as CFString) == caption else {
+                throw AccessibilityServiceError.whatsappAttachmentPreviewNotVerified
+            }
+        } else {
+            let previewCaption = stringAttribute(captionComposer, kAXValueAttribute as CFString) ?? ""
+            guard previewCaption.isEmpty else {
+                throw AccessibilityServiceError.whatsappAttachmentPreviewNotVerified
+            }
+        }
+        let sendButton = try whatsAppSendButton(in: previewWindows)
+        let sendStatus = AXUIElementPerformAction(sendButton, kAXPressAction as CFString)
+        guard sendStatus == .success else { throw AccessibilityServiceError.actionFailed(sendStatus) }
+
+        try await Task.sleep(nanoseconds: 1_200_000_000)
+        let (_, afterWindows) = try whatsAppWindows()
+        guard selectedConversationMatches(afterWindows, recipient: recipient) else {
+            throw AccessibilityServiceError.whatsappAttachmentSendUncertain
+        }
+        let afterStrings = allVisibleStrings(in: afterWindows)
+        let fileVisible = afterStrings.contains { $0.localizedCaseInsensitiveContains(fileURL.lastPathComponent) }
+        let captionVisible = caption.isEmpty || afterStrings.contains {
+            Self.normalizedVisibleText($0) == Self.normalizedVisibleText(caption)
+        }
+        let composerCleared: Bool
+        if let composer = try? whatsAppComposer(in: afterWindows) {
+            composerCleared = (stringAttribute(composer, kAXValueAttribute as CFString) ?? "").isEmpty
+        } else {
+            composerCleared = false
+        }
+        guard fileVisible, captionVisible, composerCleared else {
+            throw AccessibilityServiceError.whatsappAttachmentSendUncertain
+        }
+        return "WhatsApp shows the attachment \(fileURL.lastPathComponent) in the verified conversation with \(recipient). The send was attempted once and visually checked; YouAI will not retry it."
+    }
+
+    private struct PasteboardValue {
+        let type: String
+        let data: Data
+    }
+
+    private func pasteFileReferencePreservingClipboard(_ fileURL: URL, into application: NSRunningApplication) async throws {
+        let pasteboard = NSPasteboard.general
+        let previousItems: [[PasteboardValue]] = (pasteboard.pasteboardItems ?? []).map { item in
+            item.types.compactMap { type in
+                item.data(forType: type).map { PasteboardValue(type: type.rawValue, data: $0) }
+            }
+        }
+        pasteboard.clearContents()
+        guard pasteboard.writeObjects([fileURL as NSURL]) else {
+            restorePasteboard(previousItems, onlyIfChangeCount: pasteboard.changeCount)
+            throw AccessibilityServiceError.whatsappClipboardUnavailable
+        }
+        let temporaryChangeCount = pasteboard.changeCount
+        guard application.activate(),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == application.processIdentifier,
+              let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: true),
+              let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: false) else {
+            restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
+            throw AccessibilityServiceError.whatsappClipboardUnavailable
+        }
+        keyDown.flags = .maskCommand
+        keyUp.flags = .maskCommand
+        keyDown.post(tap: .cghidEventTap)
+        keyUp.post(tap: .cghidEventTap)
+        do {
+            try await Task.sleep(nanoseconds: 500_000_000)
+        } catch {
+            restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
+            throw error
+        }
+        restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
+    }
+
+    private func restorePasteboard(_ snapshot: [[PasteboardValue]], onlyIfChangeCount expected: Int) {
+        let pasteboard = NSPasteboard.general
+        guard pasteboard.changeCount == expected else { return }
+        pasteboard.clearContents()
+        let items = snapshot.map { values -> NSPasteboardItem in
+            let item = NSPasteboardItem()
+            for value in values {
+                item.setData(value.data, forType: NSPasteboard.PasteboardType(value.type))
+            }
+            return item
+        }
+        if !items.isEmpty { _ = pasteboard.writeObjects(items) }
+    }
+
+    private func whatsAppWindows() throws -> (NSRunningApplication, [AXUIElement]) {
+        guard let processID = inspectedProcessID,
+              let application = NSRunningApplication(processIdentifier: processID),
+              !application.isTerminated else {
+            throw AccessibilityServiceError.noTargetApplication
+        }
+        let appElement = AXUIElementCreateApplication(processID)
+        AXUIElementSetMessagingTimeout(appElement, 2.0)
+        var windowsValue: CFTypeRef?
+        let error = AXUIElementCopyAttributeValue(appElement, kAXWindowsAttribute as CFString, &windowsValue)
+        guard error == .success else { throw AccessibilityServiceError.actionFailed(error) }
+        let windows = windowsValue as? [AXUIElement] ?? []
+        let isWhatsApp = (inspectedBundleIdentifier ?? "").localizedCaseInsensitiveContains("whatsapp")
+            || application.localizedName?.localizedCaseInsensitiveContains("whatsapp") == true
+            || windows.contains { (stringAttribute($0, kAXTitleAttribute as CFString) ?? "").localizedCaseInsensitiveContains("whatsapp") }
+        guard isWhatsApp, !windows.isEmpty else { throw AccessibilityServiceError.whatsappConversationNotVerified }
+        return (application, windows)
+    }
+
+    private func selectedConversationMatches(_ windows: [AXUIElement], recipient: String) -> Bool {
+        var conversationRows: [AXUIElement] = []
+        for window in windows {
+            collectConversationRows(in: window, depth: 0, insideRow: false, into: &conversationRows)
+        }
+        let matchingRows = conversationRows.filter { element in
+            allVisibleStrings(in: [element]).contains {
+                Self.normalizedVisibleText($0) == Self.normalizedVisibleText(recipient)
+            }
+        }
+        // Require one unique visible row with this exact label, and require that
+        // exact row to be selected. Duplicate display names fail closed.
+        let selectedCount = matchingRows.filter {
+            boolAttribute($0, kAXSelectedAttribute as CFString) == true
+        }.count
+        return WhatsAppConversationPolicy.allowsSend(
+            matchingVisibleRows: matchingRows.count,
+            selectedMatchingRows: selectedCount
+        )
+    }
+
+    private func collectConversationRows(
+        in element: AXUIElement,
+        depth: Int,
+        insideRow: Bool,
+        into result: inout [AXUIElement]
+    ) {
+        guard depth < 10, result.count < 200 else { return }
+        let role = stringAttribute(element, kAXRoleAttribute as CFString) ?? ""
+        let isConversationRow = !insideRow && ["AXRow", "AXOutlineRow", "AXCell"].contains(role)
+        if isConversationRow { result.append(element) }
+        for child in arrayAttribute(element, kAXChildrenAttribute as CFString) ?? [] {
+            collectConversationRows(
+                in: child,
+                depth: depth + 1,
+                insideRow: insideRow || isConversationRow,
+                into: &result
+            )
+        }
+    }
+
+    private func whatsAppComposer(in windows: [AXUIElement]) throws -> AXUIElement {
+        var candidates: [AXUIElement] = []
+        for window in windows {
+            collectWhatsAppComposers(in: window, depth: 0, into: &candidates)
+        }
+        guard candidates.count == 1, let composer = candidates.first else {
+            throw AccessibilityServiceError.whatsappComposerNotFound
+        }
+        return composer
+    }
+
+    private func collectWhatsAppComposers(in element: AXUIElement, depth: Int, into result: inout [AXUIElement]) {
+        guard depth < 10, result.count < 20 else { return }
+        let role = stringAttribute(element, kAXRoleAttribute as CFString) ?? ""
+        if ["AXTextField", "AXTextArea", "AXComboBox"].contains(role) {
+            let labels = [
+                stringAttribute(element, kAXPlaceholderValueAttribute as CFString),
+                stringAttribute(element, kAXTitleAttribute as CFString),
+                stringAttribute(element, kAXDescriptionAttribute as CFString),
+                stringAttribute(element, kAXIdentifierAttribute as CFString)
+            ].compactMap { $0 }.joined(separator: " ")
+            let normalized = Self.normalizedVisibleText(labels)
+            if normalized.contains("message") || normalized.contains("typeamessage")
+                || normalized.contains("tapezunmessage") || normalized.contains("caption")
+                || normalized.contains("addacaption") || normalized.contains("اكتب") {
+                result.append(element)
+            }
+        }
+        for child in arrayAttribute(element, kAXChildrenAttribute as CFString) ?? [] {
+            collectWhatsAppComposers(in: child, depth: depth + 1, into: &result)
+        }
+    }
+
+    private func whatsAppSendButton(in windows: [AXUIElement]) throws -> AXUIElement {
+        var candidates: [AXUIElement] = []
+        for window in windows {
+            collectWhatsAppSendButtons(in: window, depth: 0, into: &candidates)
+        }
+        guard candidates.count == 1, let button = candidates.first else {
+            throw AccessibilityServiceError.whatsappSendButtonNotFound
+        }
+        return button
+    }
+
+    private func collectWhatsAppSendButtons(in element: AXUIElement, depth: Int, into result: inout [AXUIElement]) {
+        guard depth < 10, result.count < 20 else { return }
+        let role = stringAttribute(element, kAXRoleAttribute as CFString) ?? ""
+        if role == "AXButton" {
+            let label = stringAttribute(element, kAXTitleAttribute as CFString)
+                ?? stringAttribute(element, kAXDescriptionAttribute as CFString)
+                ?? stringAttribute(element, kAXIdentifierAttribute as CFString)
+                ?? ""
+            if SendControlPolicy.isSendControlLabel(label),
+               actionNames(for: element).contains(kAXPressAction as String) {
+                result.append(element)
+            }
+        }
+        for child in arrayAttribute(element, kAXChildrenAttribute as CFString) ?? [] {
+            collectWhatsAppSendButtons(in: child, depth: depth + 1, into: &result)
+        }
+    }
+
+    private func allVisibleStrings(in roots: [AXUIElement]) -> [String] {
+        var result: [String] = []
+        for root in roots { collectVisibleStrings(in: root, depth: 0, into: &result) }
+        return result
+    }
+
+    private func collectVisibleStrings(in element: AXUIElement, depth: Int, into result: inout [String]) {
+        guard depth < 10, result.count < 1_000 else { return }
+        for attribute in [
+            kAXTitleAttribute as CFString,
+            kAXDescriptionAttribute as CFString,
+            kAXValueAttribute as CFString
+        ] {
+            if let value = stringAttribute(element, attribute), !value.isEmpty {
+                result.append(value)
+            }
+        }
+        for child in arrayAttribute(element, kAXChildrenAttribute as CFString) ?? [] {
+            collectVisibleStrings(in: child, depth: depth + 1, into: &result)
+        }
+    }
+
+    private func boolAttribute(_ element: AXUIElement, _ attribute: CFString) -> Bool? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute, &value) == .success else { return nil }
+        return (value as? NSNumber)?.boolValue
+    }
+
+    private static func normalizedVisibleText(_ value: String) -> String {
+        value.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private func appendSnapshot(for element: AXUIElement, depth: Int, into snapshots: inout [ElementSnapshot]) {
         guard snapshots.count < 80 else { return }
         let role = stringAttribute(element, kAXRoleAttribute as CFString) ?? "Unknown"
         let title = stringAttribute(element, kAXTitleAttribute as CFString)
         let description = stringAttribute(element, kAXDescriptionAttribute as CFString)
         let identifier = stringAttribute(element, kAXIdentifierAttribute as CFString)
-        let actionableRoles = ["AXButton", "AXTextField", "AXTextArea", "AXComboBox", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXRow", "AXCell", "AXLink", "AXMenuItem", "AXDisclosureTriangle", "AXTabGroup", "AXSwitch"]
+        let actionableRoles = ["AXButton", "AXTextField", "AXTextArea", "AXComboBox", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXRow", "AXCell", "AXOutlineRow", "AXLink", "AXMenuItem", "AXDisclosureTriangle", "AXTabGroup", "AXSwitch"]
         var elementID: String?
         if actionableRoles.contains(role) {
             elementID = UUID().uuidString

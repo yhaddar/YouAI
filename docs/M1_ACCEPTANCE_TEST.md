@@ -22,7 +22,9 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Confirm an invalid key and a stopped provider show clear errors.
 - [ ] Confirm remote HTTP endpoints are rejected and remote HTTPS endpoints are accepted by transport policy.
 
-- [ ] Confirm the greeting and all assistant text replies remain in English even when the user types in another language.\n\n## 3. Permissions and voice
+- [ ] Confirm the greeting and all assistant text replies remain in English even when the user types in another language.
+
+## 3. Permissions and voice
 
 - [ ] Open the Permissions section and check Accessibility, Contacts, Microphone and Speech Recognition status.
 - [ ] Press Push to Talk and confirm macOS requests microphone and Speech Recognition permissions only at that point.
@@ -64,14 +66,20 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 ## 6. WhatsApp — test only with a self-chat or designated test contact
 
 - [ ] Find and launch WhatsApp using its returned bundle identifier.
-- [ ] Inspect the app and select a self-chat/test contact; verify the chat title before attaching.
-- [ ] Select a harmless small test file from the user-authorized folder.
+- [ ] Inspect the app and select a self-chat/test contact; verify the selected conversation label before messaging or attaching.
+- [ ] Select a harmless small test PDF or image from the user-authorized folder and verify the local thumbnail, filename, type and size appear in the approval card.
 - [ ] Separately ask YouAI to copy a file reference to the clipboard (not as part of a WhatsApp send); approve it and verify filename and size are shown, with no upload occurring.
-- [ ] Verify generic Command+V and Paste controls are blocked in WhatsApp Desktop/Web.
+- [ ] Verify generic Command+V and Paste controls are blocked in WhatsApp Desktop/Web; the clipboard contents must remain unchanged during normal browsing.
 - [ ] Verify only conversation rows/cells and allowlisted navigation buttons can be clicked; unknown/icon-only buttons, menu items, Send/Attach/Upload and file-picker controls are blocked before approval.
 - [ ] Confirm generic clicks on Send, Share, Forward, Attach, Upload, Call, Pay, Book and Submit controls are blocked, and Return/Space shortcuts are unavailable.
-- [ ] End-to-end sending and attachment upload are intentionally deferred: the dedicated recipient/message/attachment approval flow is not implemented yet. Do not attempt to send or upload a real message/file with this build.
-- [ ] Once the dedicated workflow exists, repeat this section using only a self-chat/test contact and verify post-send confirmation; a posted keystroke alone is not proof of delivery.
+- [ ] Stage a harmless test message to the self-chat. Verify the full exact recipient/message approval appears and the message is not sent before approval.
+- [ ] Reject a staged message and verify its exact draft is cleared only if unchanged; confirm an existing unsent draft is never overwritten.
+- [ ] Approve one test message. Verify the selected conversation and composer are re-checked, the dedicated Send action runs once, and the exact message becomes visible. Change the selected chat or edit the composer while approval is pending and verify sending is blocked.
+- [ ] Stage a test attachment with a caption. Verify the local thumbnail/filename/type/size/recipient/caption are shown before clipboard mutation and final approval.
+- [ ] Approve the test attachment. Verify WhatsApp shows the exact filename preview before Send, the clipboard is restored if unchanged, the dedicated Send action runs once, and the filename/caption appear in the intended conversation.
+- [ ] Simulate an unrecognized preview or uncertain send; verify YouAI does not press Send when preview is not verified and never retries after an uncertain send. Inspect the target app manually before any new attempt.
+- [ ] Verify duplicate/ambiguous recipient labels fail closed. Do not test with a real recipient or sensitive attachment.
+- [ ] Do not assume WhatsApp automation is hidden/background; verify whether the app is activated on the target macOS version.
 
 ## 7. Privacy and recovery
 
@@ -87,12 +95,17 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Remove one queued prompt and verify it does not execute.
 - [ ] Clear the remaining queue and verify no queued prompt starts.
 - [ ] Queue a harmless task during an approval wait; verify it does not bypass or replace the pending approval.
-- [ ] Leave one harmless task queued, quit YouAI, relaunch, and verify the queued task is not automatically replayed.\n- [ ] Interrupt a task before it calls any tool, relaunch, open Settings → Recent tasks, choose Review & Resume, inspect the exact saved prompt, and confirm it starts as a new task only after selecting Resume from Start.\n- [ ] Interrupt a task after it enters tool execution or approval, relaunch, and verify no Resume button is offered.
+- [ ] Leave one harmless task queued, quit YouAI, relaunch, and verify the queued task is not automatically replayed.
+- [ ] Interrupt a task before it calls any tool, relaunch, open Settings → Recent tasks, choose Review & Resume, inspect the exact saved prompt, and confirm it starts as a new task only after selecting Resume from Start.
+- [ ] Interrupt a task after it enters tool execution or approval, relaunch, and verify no Resume button is offered.
 
 ## 9. Task completion notifications
 
+- [ ] Verify active task Pause, Resume and Cancel controls. Pause during a provider request and confirm it pauses before the next action; cancel while paused and confirm it terminates safely.
+- [ ] Relaunch after an in-flight checkpoint and confirm the task is marked interrupted/uncertain, shows “Check target app”, and is never automatically replayed.
+
 - [ ] In System Settings, allow YouAI notifications; complete a harmless task and verify one notification appears while the session is unlocked.
-- [ ] Click “Open Result” on a task notification; verify the assistant activates and scrolls to the matching task's final response, even if a later task has been added to chat.
+- [ ] Click “Open Result” on a task notification; verify the assistant activates and scrolls to the matching task's final response, even if a later task has been added to chat. For an open URL result, verify the exact URL opens; for an authorized local file result, verify Finder reveals that exact file.
 - [ ] Verify clicking a notification does not replay the completed task or execute a new action.
 - [ ] Disable task notifications in YouAI Settings; verify no new task notification is delivered.
 - [ ] Keep notifications enabled but disable spoken completion announcements; verify the notification remains and speech does not play.

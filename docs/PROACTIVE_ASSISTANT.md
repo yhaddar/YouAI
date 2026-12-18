@@ -15,8 +15,10 @@
 - The existing MascotPanelController retains its ChatViewModel. A task can continue while the floating panel is collapsed and while another app is active, provided YouAI remains running in the logged-in user session.
 - macOS notification authorization is requested explicitly from Settings. Task completion never triggers a surprise permission prompt. If notification permission is denied, speech can still announce the result when enabled; the Settings screen explains how to re-enable notifications in System Settings.
 - Announcements are suppressed when the app observes a screen lock or the macOS user session becoming inactive (such as fast user switching). These are best-effort signals, not a security boundary; verify behavior on the target macOS release. The app process normally ends when the user logs out; no announcements are expected after logout.
-- Task execution itself is still in-memory. Quitting YouAI or terminating the process stops it; the history persists only the original short prompt, lifecycle state and a conservative resume-safety flag, not provider/tool execution checkpoints.
-- Notifications include an “Open Result” action and carry the task ID. Selecting it activates the assistant and scrolls to the matching task's final response in chat. This does not yet open an external file or URL result.
+- The ChatViewModel is retained by the app-lifetime MascotPanelController, so tasks continue while the panel is collapsed or another app is active in the logged-in session. Quitting YouAI or terminating the process stops execution.
+- The active task supports cooperative pause/resume/cancel. Pause takes effect after an in-flight provider response and before the next tool action; it never interrupts an OS action already in progress.
+- Encrypted task history now includes bounded typed step checkpoints: schema version, sequence, opaque tool-call ID, action name, stable local correlation UUID, phase and timestamps. It excludes tool arguments, message bodies, recipients, file paths, document contents and stale Accessibility IDs. On relaunch, in-flight steps become uncertain and require manual reconciliation; no action is replayed. Local UUIDs are not a downstream idempotency guarantee.
+- Notifications include an “Open Result” action and carry the task ID plus an opaque result-action ID. For a validated HTTP(S) URL or authorized local file opened during the task, selecting it opens that URL or reveals that exact file in Finder. The target remains in memory only; after app restart the action safely falls back to the chat result.
 - Notification delivery, speech output, and screen-lock behavior require macOS runtime verification; a Linux Swift package test cannot verify those APIs.
 
 ## Task history delivered
@@ -31,17 +33,14 @@
 - A bounded FIFO queue accepts up to five additional prompts while a task is running or awaiting approval.
 - Users can remove individual queued prompts or clear the queue. Tasks start sequentially only after the current task reaches a terminal state.
 - Queue contents are intentionally not persisted; quitting YouAI discards them. They are not automatically replayed after relaunch.
-- This queue does not yet provide pause/resume, durable execution checkpoints or independent concurrent task execution.
+- The active task has pause/resume/cancel controls; queued prompts can be removed individually or cleared. The queue is sequential and is not persisted. Independent concurrent task execution is not implemented.
 
 ## Next implementation steps
 
-1. Add richer typed, versioned per-step checkpoints that exclude secrets, file contents and stale Accessibility element IDs.
-2. Move execution ownership fully into an app-lifetime task coordinator, with cancellation tokens and bounded concurrency.
-3. Extend reviewed resume from safe-start-only to safe per-step checkpoints; never replay a previous tool call or external side effect automatically.
-4. Add typed result actions (open file, reveal in Finder, open URL) with exact target binding and validation; the current notification action opens the matching chat response.
-5. Add idempotency keys and post-action verification to prevent duplicate external side effects.
-6. Add integration tests for app deactivation, panel collapse, notification authorization denied/granted, lock/unlock and relaunch recovery.
-7. Add resource budgets and back-pressure for concurrent tasks and model/tool calls.
+1. Add robust duplicate-contact disambiguation using a verifiable phone identity, not just a display name.
+2. Add downstream-enforced idempotency and broader timeout/post-action verification for external integrations.
+3. Add target-M1 integration tests for WhatsApp UI variants, selected-chat detection, composer/caption detection, attachment preview, clipboard restoration, send verification, app activation and uncertain-send recovery.
+4. Add integration tests for notification action targets, lock/unlock, fast user switching and relaunch recovery.
 
 ## Product safety
 

@@ -17,7 +17,7 @@ This document consolidates the user's explicit follow-up requirements for the de
 - [x] Background continuation while the panel is collapsed or another app is active, as long as the app process remains running in the active logged-in macOS session.
 - [x] Task-completion notification and spoken summary preferences, with suppression while the screen is locked or the macOS user session is inactive.
 - [x] Bounded FIFO queue (five waiting prompts) and encrypted task-history inbox.
-- [x] Persist conservative resume-safety metadata; after relaunch, offer a review-confirmed restart only for interrupted tasks that never entered tool execution or approval.
+- [x] Persist conservative resume-safety metadata and bounded typed step checkpoints with schema version, sequence, opaque tool-call ID, action name, stable local correlation UUID, phase and timestamps. Checkpoints exclude tool arguments, message bodies, recipients, file paths, document contents and stale Accessibility IDs; in-flight steps become uncertain after relaunch and are never replayed.
 - [x] Contact lookup and an exact-contact/exact-number approval before the macOS calling-app handoff.
 - [x] Downloads is the default filename-search scope; matching normalizes spaces, punctuation and underscores, and access failures are reported instead of silently returning zero results.
 
@@ -25,27 +25,26 @@ This document consolidates the user's explicit follow-up requirements for the de
 
 ### Proactive task completion
 - [x] Add a task-specific “Open Result” notification action that opens the assistant and scrolls to the matching task response in chat.
-- [ ] Add a separate typed result action for verified local files or URLs, show the exact target, and open/reveal only that exact target when selected. The notification action currently opens the matching assistant response, not an external file.
+- [x] Add typed result actions for validated HTTP(S) URLs and authorized local files. The notification carries an opaque in-memory action ID; selecting Open Result opens that URL or reveals that exact file in Finder. After app restart, it safely falls back to the matching chat result.
 - [x] Keep notification previews generic; speak the detailed summary only in the active unlocked session (runtime lock/session behavior still requires target-M1 verification).
 - [ ] Verify completion notifications and speech on the target M1 Mac, including lock, unlock, fast user switching and permission-denied cases.
 
 ### WhatsApp message and attachment workflow
-- [ ] Resolve the requested contact and exact WhatsApp conversation; ask the user to disambiguate duplicate names.
-- [ ] Stage the exact message without sending and show the recipient plus complete message for review.
-- [ ] Require one final explicit approval tied to the exact recipient and exact message payload.
-- [ ] Use a dedicated send operation; never use a generic Send click, Return, Space or paste as a bypass.
-- [ ] Verify the sent message appears in the intended conversation; do not retry an uncertain send.
-- [ ] For attachments, bind the exact selected file, recipient and optional caption; show the attachment preview and request final approval before upload.
-- [ ] Verify the resulting attachment/message in the intended conversation.
-- [ ] Investigate a supported background-capable integration. Do not claim WhatsApp Desktop Accessibility works in the background unless it is proven on the target Mac; UI automation may require foreground activation.
+- [x] Stage an exact text message in the currently selected WhatsApp conversation without sending; show the exact recipient and full message in the native approval card (code implemented; target-M1 test pending).
+- [x] Bind approval to the exact recipient/message, expire it after five minutes, consume it once, and re-check the selected conversation and composer before sending.
+- [x] Use a dedicated Send action rather than generic Accessibility clicks, Return, Space or paste; verify the exact message becomes visible and never retry an uncertain send (code implemented; target-M1 test pending).
+- [ ] Programmatically disambiguate duplicate WhatsApp names using an exact phone-number identity. Until verified, ask the user to select the correct conversation and require an exact selected-row label match; ambiguous/unreadable UI fails closed.
+- [x] Bind the exact selected file ID, recipient and optional caption to a five-minute, one-use approval; show a local image/PDF thumbnail when supported plus filename/type/size before any clipboard or WhatsApp mutation.
+- [x] After approval, temporarily stage the exact file reference, restore the user's clipboard when unchanged, verify WhatsApp's attachment preview, use one dedicated Send action and verify the filename/caption in the selected conversation. Uncertain outcomes are never retried (code implemented; target-M1 test pending).
+- [ ] Investigate a supported background-capable integration. The current Accessibility flow may activate WhatsApp and is not guaranteed to operate invisibly.
 
 ### Durable task execution
 - [x] Persist typed resume-safety metadata without secrets, document contents or stale Accessibility element IDs. Legacy records without this metadata are not resumable.
-- [ ] Add richer versioned per-step checkpoints and idempotency keys.
-- [ ] Keep task execution owned by an app-lifetime coordinator while the logged-in session is active.
-- [ ] Add pause, resume and cancel controls for independent tasks.
+- [x] Add bounded typed per-step checkpoints and stable local correlation/idempotency UUIDs; these prevent automatic replay after interruption but are not downstream-enforced idempotency guarantees.
+- [x] Keep the task runner owned by the app-lifetime mascot controller while the logged-in session is active; quitting the app still stops execution.
+- [x] Add pause, resume and cancel controls for the active task. Pause takes effect at safe boundaries and does not interrupt an in-flight OS/provider operation; independent concurrent tasks are not implemented.
 - [x] On relaunch, show interrupted tasks and offer a user-reviewed restart from the beginning only when the task was interrupted before any tool execution or approval; never automatically replay external side effects.
-- [ ] Add idempotency keys, post-action verification, timeout handling and structured recovery.
+- [ ] Add downstream-enforced idempotency, broader post-action verification, timeout handling and structured recovery for external integrations.
 
 ### File search
 - [x] Search Downloads by default without opening a folder picker for ordinary Downloads requests.

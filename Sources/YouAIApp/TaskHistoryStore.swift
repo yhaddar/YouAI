@@ -27,6 +27,7 @@ final class TaskHistoryStore: ObservableObject {
     private init() {
         load()
         recoverInterruptedTasks()
+        markUncertainInFlightSteps()
     }
 
     func begin(id: UUID, title: String) {
@@ -55,6 +56,52 @@ final class TaskHistoryStore: ObservableObject {
         }
         records[index].updatedAt = .now
         save()
+    }
+
+    func recordCheckpoint(taskID: UUID, toolCallID: String, action: String, phase: TaskStepPhase) {
+        guard let recordIndex = records.firstIndex(where: { $0.id == taskID }),
+              action.range(of: #"^[a-z_]{1,64}$"#, options: .regularExpression) != nil,
+              !toolCallID.isEmpty, toolCallID.count <= 160 else { return }
+
+        var checkpoints = records[recordIndex].checkpoints ?? []
+        if let stepIndex = checkpoints.firstIndex(where: { $0.toolCallID == toolCallID }) {
+            checkpoints[stepIndex].phase = phase
+            checkpoints[stepIndex].updatedAt = .now
+        } else {
+            guard checkpoints.count < 100 else { return }
+            checkpoints.append(TaskStepCheckpoint(
+                sequence: checkpoints.count,
+                toolCallID: toolCallID,
+                action: action,
+                phase: phase
+            ))
+        }
+        records[recordIndex].checkpoints = checkpoints
+        if phase == .awaitingApproval || phase == .executing || phase == .completed || phase == .uncertain || phase == .failed {
+            records[recordIndex].resumeSafety = false
+        }
+        records[recordIndex].updatedAt = .now
+        save()
+    }
+
+    func markUncertainInFlightSteps() {
+        var anyChanged = false
+        for recordIndex in records.indices {
+            guard records[recordIndex].status == .interrupted,
+                  var checkpoints = records[recordIndex].checkpoints else { continue }
+            var changed = false
+            for stepIndex in checkpoints.indices where checkpoints[stepIndex].phase == .executing || checkpoints[stepIndex].phase == .awaitingApproval {
+                checkpoints[stepIndex].phase = .uncertain
+                checkpoints[stepIndex].updatedAt = .now
+                changed = true
+            }
+            if changed {
+                records[recordIndex].checkpoints = checkpoints
+                records[recordIndex].updatedAt = .now
+                anyChanged = true
+            }
+        }
+        if anyChanged { save() }
     }
 
     func requestResumeFromStart(_ record: TaskHistoryRecord) {
@@ -225,6 +272,10 @@ struct TaskHistorySection: View {
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 5) {
+                            if record.requiresManualReconciliation {
+                                Text("Check target app")
+                                    .font(.caption.weight(.medium)).foregroundStyle(.orange)
+                            }
                             Text(label(for: record.status))
                                 .font(.caption.weight(.medium))
                                 .foregroundStyle(color(for: record.status))
@@ -240,7 +291,7 @@ struct TaskHistorySection: View {
                 Text(storageIssue)
                     .font(.caption).foregroundStyle(.orange)
             }
-            Text("History is encrypted locally. Interrupted tasks are never replayed automatically; only tasks stopped before tool execution or approval can be reviewed and restarted from the beginning.")
+            Text("History is encrypted locally. Step checkpoints contain action names and lifecycle markers only—not message text, recipients, file paths, document contents or UI element IDs. Interrupted in-flight actions are marked uncertain and must be checked manually; they are never replayed automatically.")
                 .font(.caption).foregroundStyle(.secondary)
             Button("Clear task history", role: .destructive) {
                 showingClearConfirmation = true

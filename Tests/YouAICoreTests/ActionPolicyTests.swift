@@ -179,6 +179,7 @@ final class WhatsAppInteractionPolicyTests: XCTestCase {
     func testAllowsSelectingConversationRowsAndCells() {
         XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXRow", label: "Taha"))
         XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXCell", label: "Family"))
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXOutlineRow", label: "Taha"))
     }
 
     func testAllowsOnlyKnownNavigationButtons() {

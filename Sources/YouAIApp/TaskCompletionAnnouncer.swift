@@ -12,6 +12,7 @@ final class TaskCompletionAnnouncer {
     private var observers: [NSObjectProtocol] = []
     private let categoryIdentifier = "TASK_COMPLETION"
     private let openResultActionIdentifier = "OPEN_TASK_RESULT"
+    private var resultActions: [String: TaskCompletionResultAction] = [:]
 
     private init() {}
 
@@ -67,7 +68,7 @@ final class TaskCompletionAnnouncer {
         observers = [locked, unlocked, sessionResigned, sessionActivated]
     }
 
-    func announce(outcome: TaskAnnouncementOutcome, summary: String, taskID: UUID?) {
+    func announce(outcome: TaskAnnouncementOutcome, summary: String, taskID: UUID?, resultAction: TaskCompletionResultAction? = nil) {
         let notificationsEnabled = UserDefaults.standard.object(forKey: "notifications.taskCompletions") as? Bool ?? true
         let speechEnabled = UserDefaults.standard.object(forKey: "voice.speakTaskCompletions") as? Bool ?? true
         guard TaskAnnouncementPolicy.shouldAnnounce(
@@ -85,7 +86,16 @@ final class TaskCompletionAnnouncer {
         }
 
         guard notificationsEnabled else { return }
-        Task { await deliverNotification(outcome: outcome, taskID: taskID) }
+        let resultActionID: String?
+        if let resultAction {
+            if resultActions.count >= 50 { resultActions.removeAll() }
+            let identifier = UUID().uuidString
+            resultActions[identifier] = resultAction
+            resultActionID = identifier
+        } else {
+            resultActionID = nil
+        }
+        Task { await deliverNotification(outcome: outcome, taskID: taskID, resultActionID: resultActionID) }
     }
 
     func authorizationStatus() async -> UNAuthorizationStatus {
@@ -101,7 +111,23 @@ final class TaskCompletionAnnouncer {
         }
     }
 
-    private func deliverNotification(outcome: TaskAnnouncementOutcome, taskID: UUID?) async {
+    func performResultAction(id: String?) -> Bool {
+        guard let id, let action = resultActions.removeValue(forKey: id) else { return false }
+        switch action {
+        case .openURL(let url):
+            guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host != nil else { return false }
+            return NSWorkspace.shared.open(url)
+        case .revealFile(let url, let authorizedRoot):
+            let resolvedURL = url.resolvingSymlinksInPath().standardizedFileURL
+            guard resolvedURL.isFileURL,
+                  FileScopePolicy.isWithinAuthorizedRoot(candidate: resolvedURL, root: authorizedRoot),
+                  FileManager.default.fileExists(atPath: resolvedURL.path) else { return false }
+            NSWorkspace.shared.activateFileViewerSelecting([resolvedURL])
+            return true
+        }
+    }
+
+    private func deliverNotification(outcome: TaskAnnouncementOutcome, taskID: UUID?, resultActionID: String?) async {
         guard !isScreenLocked, isSessionActive else { return }
         do {
             let settings = await center.notificationSettings()
@@ -115,9 +141,10 @@ final class TaskCompletionAnnouncer {
             content.body = TaskAnnouncementPolicy.notificationBody(for: outcome)
             content.sound = .default
             content.categoryIdentifier = categoryIdentifier
-            if let taskID {
-                content.userInfo = ["taskID": taskID.uuidString]
-            }
+            var userInfo: [String: String] = [:]
+            if let taskID { userInfo["taskID"] = taskID.uuidString }
+            if let resultActionID { userInfo["resultActionID"] = resultActionID }
+            content.userInfo = userInfo
             let request = UNNotificationRequest(
                 identifier: UUID().uuidString,
                 content: content,

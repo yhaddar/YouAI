@@ -60,6 +60,7 @@ final class ChatViewModel: ObservableObject {
     @Published private(set) var agentState: AgentState = .idle
     @Published private(set) var queuedTasks: [QueuedTask] = []
     @Published private(set) var focusedTaskID: UUID?
+    @Published private(set) var isTaskPaused = false
 
     private let client = FreeLLMAPIClient()
     private let executor = LocalToolExecutor()
@@ -80,11 +81,11 @@ final class ChatViewModel: ObservableObject {
             - Inspect a running app only when needed for the requested task. Pass its exact bundle identifier to inspect_running_app; never open a manual app picker or ask the user to select an app when the target is known. Prefer a quiet/background-capable API or app integration when one exists; do not activate or foreground an app unnecessarily. If macOS Accessibility is required, use the native permission flow and explain that the user must grant the OS permission.
             - Use only IDs from the latest Accessibility inspection. After each click, text entry or keyboard shortcut, inspect the app again before using another UI element; the assistant invalidates previous element IDs after each mutation. Never infer element IDs or recipient identity.
             - Generic clicks on controls that send, share, publish, forward, attach, upload, call, pay, purchase, book, reserve, confirm, subscribe, or submit remain blocked. Never bypass this restriction with Return, Space, scripts, or another control.
-            - For WhatsApp tasks, find and launch the installed app automatically when permitted, inspect it, use its visible search UI to locate the requested person, and verify the selected chat title. If multiple people match, ask the user to choose. Do not claim true background operation when WhatsApp Desktop must be foregrounded for Accessibility control.
+            - For WhatsApp text messages, first inspect WhatsApp and use its visible search UI to select the exact conversation. If names are duplicated or the exact selected conversation cannot be verified, ask the user to disambiguate or select it manually. Then call prepare_whatsapp_message with the exact visible recipient name and exact message body. This dedicated tool only stages the draft and creates a native approval showing the full recipient and message; it never sends during staging. The approved operation re-checks the selected conversation and exact composer text, presses one dedicated Send control, and verifies the message appears. If verification is uncertain, never retry; ask the user to inspect the conversation. WhatsApp UI automation may activate the app and is not guaranteed to run invisibly in the background.
             - For phone calls, search Contacts using search_contacts. If there are multiple matching people or multiple phone numbers, ask the user which exact contact/number they mean. Use place_call only with a contact ID and phone index returned by the Contacts search. The native approval must show the exact contact and full number before macOS is asked to open the configured calling app. Never claim that a call connected; report only that the calling app handoff was requested.
-            - Before any external side effect (sending a message, placing a call, publishing, submitting a form, or sharing a file), show one concise confirmation containing the exact person/number or destination and the exact content/action. After the user confirms, perform the complete remaining workflow without asking again for each internal step. If no dedicated safe execution workflow exists for that action, say it is not implemented yet; never simulate success.
-            - For attachments, search only the user's selected folder and identify the exact file. Do not copy a file reference, paste into WhatsApp or upload an attachment as part of a send task until a dedicated workflow can verify the recipient, message and attachment preview and show one final confirmation. That workflow is not implemented yet; generic Command+V, context-menu Paste, and generic Open/Choose/Select file-picker controls in WhatsApp Desktop and WhatsApp Web are blocked. Use copy_file_to_clipboard only if the user explicitly asks for that separate clipboard action.
-            - Use only the explicit keyboard shortcut allowlist (Tab, Escape, Command+A, Command+V). Command+V, context-menu Paste, and generic Open/Choose/Select file-picker controls are blocked in WhatsApp Desktop and WhatsApp Web until the dedicated attachment workflow exists. Never use a shortcut as a workaround for any blocked external-side-effect control.
+            - Before any external side effect (sending a message, placing a call, publishing, submitting a form, or sharing a file), show one concise confirmation containing the exact person/number or destination and the exact content/action. After the user confirms, perform only the dedicated action bound to that exact payload. If no dedicated safe execution workflow exists for that action, say it is not implemented yet; never simulate success.
+            - For WhatsApp attachments, search only the user's selected folder and identify the exact file. After the exact conversation is selected, call prepare_whatsapp_attachment with its exact recipient, file_id and optional caption. YouAI shows the exact file name/type/size/recipient/caption and a local image/PDF thumbnail when available, then requests one final approval before changing the clipboard or WhatsApp. After approval, the dedicated operation temporarily stages the file reference, restores the user's clipboard if it has not changed, verifies WhatsApp's attachment preview, presses one dedicated Send control and verifies the filename/caption in the conversation. If preview or send verification is uncertain, never retry; ask the user to inspect WhatsApp. Generic Paste, Attach, Upload and file-picker controls remain blocked.
+            - Use only the explicit keyboard shortcut allowlist (Tab, Escape, Command+A, Command+V). Generic Command+V, context-menu Paste, and generic Open/Choose/Select file-picker controls remain blocked in WhatsApp Desktop and WhatsApp Web. The dedicated attachment workflow may stage only its exact approved file reference through its private action after final approval; never use the generic keyboard shortcut tool as a workaround.
             - Never claim a click, message, upload or other action succeeded unless the tool confirms it.
             - Do not attempt to bypass, weaken or work around the app's approval policy or macOS permissions.
             - If an action is rejected, do not retry it unless the user explicitly asks again.
@@ -135,6 +136,7 @@ final class ChatViewModel: ObservableObject {
     }
 
     func clearConversation() {
+        executor.clearCompletionResultAction()
         if let pendingAction { executor.discard(pendingAction) }
         ConversationStore.shared.clear()
         messages = [ChatMessage(role: .assistant, text: "Hello! I’m your assistant. What would you like me to do?")]
@@ -407,6 +409,48 @@ final class ChatViewModel: ObservableObject {
                 "required": .array([.string("shortcut"), .string("reason")]),
                 "additionalProperties": .bool(false)
             ]
+        )),
+        ProviderToolDefinition(function: .init(
+            name: "prepare_whatsapp_message",
+            description: "Stage an exact WhatsApp text message in the currently selected, verified conversation. This tool does not send by itself: it prepares the draft and then requires one final native approval showing the exact recipient and complete message. Use only after inspecting WhatsApp and selecting the exact conversation. If the selected conversation cannot be verified, stop and ask the user to select it. After approval, YouAI uses a dedicated Send action and verifies the message; uncertain sends are never retried.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "recipient": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact visible recipient/conversation name selected in WhatsApp.")
+                    ]),
+                    "message": .object([
+                        "type": .string("string"),
+                        "description": .string("The complete exact message body to stage and send after final approval.")
+                    ])
+                ]),
+                "required": .array([.string("recipient"), .string("message")]),
+                "additionalProperties": .bool(false)
+            ]
+        )),
+        ProviderToolDefinition(function: .init(
+            name: "prepare_whatsapp_attachment",
+            description: "Prepare a WhatsApp attachment send for one exact selected file and currently selected verified conversation. This tool does not upload or send. It shows the recipient, exact filename, file type, size and optional caption, plus a local image/PDF thumbnail when available, then requires one final native approval. After approval, a dedicated operation stages the file reference, verifies WhatsApp's attachment preview, sends once and verifies the result. Never use generic Paste, Attach, Upload or file-picker controls.",
+            parameters: [
+                "type": .string("object"),
+                "properties": .object([
+                    "recipient": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact visible recipient/conversation name selected in WhatsApp.")
+                    ]),
+                    "file_id": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact opaque file ID returned by search_files.")
+                    ]),
+                    "caption": .object([
+                        "type": .string("string"),
+                        "description": .string("Optional exact attachment caption.")
+                    ])
+                ]),
+                "required": .array([.string("recipient"), .string("file_id")]),
+                "additionalProperties": .bool(false)
+            ]
         ))
     ]
 
@@ -426,6 +470,7 @@ final class ChatViewModel: ObservableObject {
             persistConversation()
             return
         }
+        executor.clearCompletionResultAction()
         let taskID = UUID()
         currentTaskID = taskID
         TaskHistoryStore.shared.begin(id: taskID, title: text)
@@ -436,6 +481,7 @@ final class ChatViewModel: ObservableObject {
         toolCallsExecutedThisTurn = 0
         handledSideEffectFingerprints.removeAll()
         cancellationRequested = false
+        isTaskPaused = false
         if suppliedText == draft { draft = "" }
         messages.append(ChatMessage(role: .user, text: text, taskID: taskID))
         conversation.append(ProviderMessage(role: "user", content: text))
@@ -476,6 +522,9 @@ final class ChatViewModel: ObservableObject {
             executor.discard(action)
             return
         }
+        if let currentTaskID {
+            TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: action.call.id, action: action.call.function.name, phase: .executing)
+        }
         audit.record(tool: action.call.function.name, outcome: "approved")
         handledSideEffectFingerprints.insert(actionFingerprint(action.call))
         mood = .working
@@ -489,9 +538,15 @@ final class ChatViewModel: ObservableObject {
             }
             do {
                 let result = try await executor.execute(action)
+                if let currentTaskID {
+                    TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: action.call.id, action: action.call.function.name, phase: .completed)
+                }
                 audit.record(tool: action.call.function.name, outcome: "completed")
                 conversation.append(ProviderMessage(role: "tool", content: result, toolCallID: action.call.id))
             } catch {
+                if let currentTaskID {
+                    TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: action.call.id, action: action.call.function.name, phase: .failed)
+                }
                 audit.record(tool: action.call.function.name, outcome: "failed")
                 conversation.append(ProviderMessage(role: "tool", content: "Action failed: \(error.localizedDescription)", toolCallID: action.call.id))
             }
@@ -511,6 +566,9 @@ final class ChatViewModel: ObservableObject {
     func rejectPendingAction() {
         guard let action = pendingAction else { return }
         executor.discard(action)
+        if let currentTaskID {
+            TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: action.call.id, action: action.call.function.name, phase: .cancelled)
+        }
         pendingAction = nil
         audit.record(tool: action.call.function.name, outcome: "rejected")
         handledSideEffectFingerprints.insert(actionFingerprint(action.call))
@@ -521,9 +579,26 @@ final class ChatViewModel: ObservableObject {
         activeTask = Task { await continueToolSequence() }
     }
 
+    func pauseTask() {
+        guard isThinking, pendingAction == nil, !isTaskPaused else { return }
+        isTaskPaused = true
+    }
+
+    func resumeTask() {
+        guard isTaskPaused else { return }
+        isTaskPaused = false
+    }
+
+    private func waitIfPaused() async {
+        while isTaskPaused && !cancellationRequested && !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
+    }
+
     func cancelTask() {
         guard isThinking || pendingAction != nil else { return }
         cancellationRequested = true
+        isTaskPaused = false
         audit.record(tool: pendingAction?.call.function.name ?? "task", outcome: "cancelled")
         activeTask?.cancel()
         if pendingAction != nil || activeTask == nil {
@@ -533,7 +608,12 @@ final class ChatViewModel: ObservableObject {
 
     private func finishCancellation() {
         guard agentState != .cancelled else { return }
-        if let pendingAction { executor.discard(pendingAction) }
+        if let pendingAction {
+            executor.discard(pendingAction)
+            if let currentTaskID {
+                TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: pendingAction.call.id, action: pendingAction.call.function.name, phase: .cancelled)
+            }
+        }
         if pendingToolIndex < pendingToolCalls.count {
             for remainingCall in pendingToolCalls[pendingToolIndex...] {
                 conversation.append(ProviderMessage(
@@ -553,12 +633,14 @@ final class ChatViewModel: ObservableObject {
         ))
         mood = .idle
         isThinking = false
+        isTaskPaused = false
         activeTask = nil
         persistConversation()
         startNextQueuedTask()
     }
 
     private func requestAssistantTurn() async {
+        await waitIfPaused()
         if cancellationRequested || Task.isCancelled {
             finishCancellation()
             return
@@ -572,6 +654,7 @@ final class ChatViewModel: ObservableObject {
                 apiKey: SecureCredentialStore.read()
             )
             let response = try await client.send(messages: conversation, settings: settings, tools: Self.tools)
+            await waitIfPaused()
             if cancellationRequested || Task.isCancelled {
                 finishCancellation()
                 return
@@ -594,7 +677,7 @@ final class ChatViewModel: ObservableObject {
                 throw AgentStateTransitionError.invalidTransition(from: agentState, to: .succeeded)
             }
             mood = .success
-            TaskCompletionAnnouncer.shared.announce(outcome: .succeeded, summary: answer, taskID: currentTaskID)
+            TaskCompletionAnnouncer.shared.announce(outcome: .succeeded, summary: answer, taskID: currentTaskID, resultAction: executor.takeCompletionResultAction())
         } catch {
             if cancellationRequested || Task.isCancelled || (error as? URLError)?.code == .cancelled {
                 finishCancellation()
@@ -619,6 +702,7 @@ final class ChatViewModel: ObservableObject {
     }
 
     private func continueToolSequence() async {
+        await waitIfPaused()
         if cancellationRequested || Task.isCancelled {
             finishCancellation()
             return
@@ -657,7 +741,7 @@ final class ChatViewModel: ObservableObject {
         let sideEffectTools: Set<String> = [
             "launch_application", "open_url", "select_folder", "open_file", "read_file_text",
             "click_accessibility_element", "set_accessibility_text", "copy_file_to_clipboard",
-            "press_keyboard_shortcut", "quit_application", "place_call"
+            "press_keyboard_shortcut", "quit_application", "place_call", "prepare_whatsapp_message", "prepare_whatsapp_attachment"
         ]
         let fingerprint = actionFingerprint(call)
         toolCallsExecutedThisTurn += 1
@@ -674,6 +758,15 @@ final class ChatViewModel: ObservableObject {
         }
         do {
             let action = try await executor.prepare(call)
+            await waitIfPaused()
+            if cancellationRequested || Task.isCancelled {
+                executor.discard(action)
+                finishCancellation()
+                return
+            }
+            if let currentTaskID {
+                TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: call.id, action: call.function.name, phase: .prepared)
+            }
             if cancellationRequested || Task.isCancelled {
                 executor.discard(action)
                 finishCancellation()
@@ -681,14 +774,23 @@ final class ChatViewModel: ObservableObject {
             }
             switch ActionPolicy.decision(for: action.proposal) {
             case .allowed:
+                if let currentTaskID {
+                    TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: call.id, action: call.function.name, phase: .executing)
+                }
                 guard transition(to: .executing) else { return }
                 mood = .working
                 isThinking = true
                 do {
                     let result = try await executor.execute(action)
+                    if let currentTaskID {
+                        TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: call.id, action: call.function.name, phase: .completed)
+                    }
                     audit.record(tool: call.function.name, outcome: "completed")
                     conversation.append(ProviderMessage(role: "tool", content: result, toolCallID: call.id))
                 } catch {
+                    if let currentTaskID {
+                        TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: call.id, action: call.function.name, phase: .failed)
+                    }
                     audit.record(tool: call.function.name, outcome: "failed")
                     conversation.append(ProviderMessage(role: "tool", content: "Tool action failed: \(error.localizedDescription)", toolCallID: call.id))
                 }
@@ -704,6 +806,9 @@ final class ChatViewModel: ObservableObject {
                 await continueToolSequence()
 
             case .approvalRequired:
+                if let currentTaskID {
+                    TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: call.id, action: call.function.name, phase: .awaitingApproval)
+                }
                 guard transition(to: .awaitingApproval) else {
                     executor.discard(action)
                     return
@@ -920,9 +1025,17 @@ struct ChatView: View {
                 .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text("AI Assistant").font(.headline)
-                Text(model.isThinking ? "Thinking" : model.mood.title).font(.caption).foregroundStyle(.secondary)
+                Text(model.isTaskPaused ? "Paused" : (model.isThinking ? "Thinking" : model.mood.title)).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
+            if model.isThinking && model.pendingAction == nil {
+                Button { model.isTaskPaused ? model.resumeTask() : model.pauseTask() } label: {
+                    Image(systemName: model.isTaskPaused ? "play.circle.fill" : "pause.circle.fill")
+                        .foregroundStyle(YouAITheme.maroon)
+                }
+                .buttonStyle(.plain)
+                .help(model.isTaskPaused ? "Resume current task" : "Pause current task")
+            }
             if model.isThinking || model.pendingAction != nil {
                 Button { model.cancelTask() } label: {
                     Image(systemName: "stop.circle.fill")
@@ -961,6 +1074,16 @@ struct ChatView: View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Approval required", systemImage: "hand.raised.fill")
                 .font(.headline)
+            if let previewImage = action.previewImage {
+                Image(nsImage: previewImage)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 180)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+            if let previewDescription = action.previewDescription {
+                Text(previewDescription).font(.caption).foregroundStyle(.secondary)
+            }
             ScrollView {
                 Text(action.summary)
                     .font(.subheadline)

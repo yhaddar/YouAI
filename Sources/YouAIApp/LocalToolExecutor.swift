@@ -8,11 +8,28 @@ private struct FileSearchMatch: Sendable {
     let isDirectory: Bool
 }
 
+@MainActor
 struct PendingLocalAction: Identifiable {
     let id: String
     let call: ProviderToolCall
     let proposal: ActionProposal
     let summary: String
+    let previewImage: NSImage?
+    let previewDescription: String?
+
+    init(id: String, call: ProviderToolCall, proposal: ActionProposal, summary: String, previewImage: NSImage? = nil, previewDescription: String? = nil) {
+        self.id = id
+        self.call = call
+        self.proposal = proposal
+        self.summary = summary
+        self.previewImage = previewImage
+        self.previewDescription = previewDescription
+    }
+}
+
+enum TaskCompletionResultAction {
+    case openURL(URL)
+    case revealFile(URL, authorizedRoot: URL)
 }
 
 enum LocalToolError: LocalizedError {
@@ -61,6 +78,24 @@ final class LocalToolExecutor {
     private struct PlaceCallArguments: Decodable {
         let contact_id: String
         let phone_index: Int
+    }
+    private struct WhatsAppMessageArguments: Decodable {
+        let recipient: String
+        let message: String
+    }
+    private struct WhatsAppAttachmentArguments: Decodable {
+        let recipient: String
+        let file_id: String
+        let caption: String?
+    }
+    private struct PreparedWhatsAppAttachment {
+        let recipient: String
+        let fileID: String
+        let fileURL: URL
+        let fileSize: Int
+        let modificationDate: Date?
+        let caption: String
+        var approval: WhatsAppAttachmentApproval
     }
     private struct QuitApplicationArguments: Decodable {
         let bundle_identifier: String
@@ -113,6 +148,17 @@ final class LocalToolExecutor {
 
     private var authorizedFolderURL: URL?
     private var selectedFiles: [String: URL] = [:]
+    private var completionResultAction: TaskCompletionResultAction?
+    private var preparedWhatsAppAttachments: [String: PreparedWhatsAppAttachment] = [:]
+
+    func takeCompletionResultAction() -> TaskCompletionResultAction? {
+        defer { completionResultAction = nil }
+        return completionResultAction
+    }
+
+    func clearCompletionResultAction() {
+        completionResultAction = nil
+    }
 
     init() {
         // Downloads is the default search scope. macOS may show its own privacy
@@ -385,14 +431,98 @@ final class LocalToolExecutor {
             let proposal = ActionProposal(toolID: call.function.name, summary: "Open a file from your selected folder", risk: .localMutation)
             return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Open \(url.lastPathComponent)")
 
+        case "prepare_whatsapp_message":
+            let args = try decode(WhatsAppMessageArguments.self, from: call.function.arguments)
+            let staged = try accessibility.stageWhatsAppMessage(
+                recipient: args.recipient,
+                message: args.message,
+                approvalID: call.id
+            )
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Send an exact WhatsApp message to \(args.recipient)",
+                risk: .externalSideEffect
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "\(staged)\n\nRecipient: \(args.recipient)\n\nExact message:\n\(args.message)\n\nApproving sends this exact message once. If WhatsApp does not confirm it, YouAI will not retry automatically."
+            )
+
+        case "prepare_whatsapp_attachment":
+            let args = try decode(WhatsAppAttachmentArguments.self, from: call.function.arguments)
+            let caption = args.caption ?? ""
+            guard args.recipient == args.recipient.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !args.recipient.isEmpty, args.recipient.count <= 160,
+                  !caption.contains("\0"), caption.count <= 1_000,
+                  let root = authorizedFolderURL,
+                  let selectedURL = selectedFiles[args.file_id] else {
+                throw LocalToolError.fileNotFound
+            }
+            let fileURL = selectedURL.resolvingSymlinksInPath().standardizedFileURL
+            guard FileScopePolicy.isWithinAuthorizedRoot(candidate: fileURL, root: root) else {
+                throw LocalToolError.fileOutsideAuthorizedFolder
+            }
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: fileURL.path, isDirectory: &isDirectory),
+                  !isDirectory.boolValue else {
+                throw LocalToolError.fileNotFound
+            }
+            let attributes = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+            let fileSize = (attributes[.size] as? NSNumber)?.intValue ?? 0
+            guard fileSize > 0, fileSize <= 100 * 1_024 * 1_024 else {
+                throw LocalToolError.invalidArguments
+            }
+            let conversationCheck = try accessibility.verifySelectedWhatsAppConversation(recipient: args.recipient)
+            let approval = WhatsAppAttachmentApproval(
+                approvalID: call.id,
+                recipient: args.recipient,
+                fileID: args.file_id,
+                caption: caption
+            )
+            preparedWhatsAppAttachments[call.id] = PreparedWhatsAppAttachment(
+                recipient: args.recipient,
+                fileID: args.file_id,
+                fileURL: fileURL,
+                fileSize: fileSize,
+                modificationDate: attributes[.modificationDate] as? Date,
+                caption: caption,
+                approval: approval
+            )
+            let formattedSize = ByteCountFormatter.string(fromByteCount: Int64(fileSize), countStyle: .file)
+            let fileType = fileURL.pathExtension.isEmpty ? "File" : fileURL.pathExtension.uppercased()
+            let preview = makeWhatsAppAttachmentPreview(for: fileURL)
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Send the selected attachment to \(args.recipient)",
+                risk: .externalSideEffect
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "\(conversationCheck)\n\nRecipient: \(args.recipient)\nFile: \(fileURL.lastPathComponent)\nType: \(fileType)\nSize: \(formattedSize)\nCaption: \(caption.isEmpty ? "(none)" : caption)\n\nFinal approval sends this exact file and caption once. The clipboard is restored if it has not changed in the meantime. If WhatsApp cannot verify the preview or sent result, YouAI will not retry automatically.",
+                previewImage: preview,
+                previewDescription: "\(fileType) · \(formattedSize) · \(fileURL.lastPathComponent)"
+            )
+
         default:
             throw LocalToolError.unknownTool(call.function.name)
         }
     }
 
     func discard(_ action: PendingLocalAction) {
-        guard action.call.function.name == "place_call" else { return }
-        contacts.discardPreparedCall(approvalID: action.call.id)
+        switch action.call.function.name {
+        case "place_call":
+            contacts.discardPreparedCall(approvalID: action.call.id)
+        case "prepare_whatsapp_message":
+            accessibility.discardPreparedWhatsAppMessage(approvalID: action.call.id)
+        case "prepare_whatsapp_attachment":
+            preparedWhatsAppAttachments.removeValue(forKey: action.call.id)
+        default:
+            break
+        }
     }
 
     func execute(_ action: PendingLocalAction) async throws -> String {
@@ -404,6 +534,41 @@ final class LocalToolExecutor {
         case "place_call":
             _ = try decode(PlaceCallArguments.self, from: action.call.function.arguments)
             return try await contacts.requestCall(approvalID: action.call.id)
+
+        case "prepare_whatsapp_message":
+            _ = try decode(WhatsAppMessageArguments.self, from: action.call.function.arguments)
+            return try await accessibility.sendPreparedWhatsAppMessage(approvalID: action.call.id)
+
+        case "prepare_whatsapp_attachment":
+            let args = try decode(WhatsAppAttachmentArguments.self, from: action.call.function.arguments)
+            guard let prepared = preparedWhatsAppAttachments.removeValue(forKey: action.call.id),
+                  let root = authorizedFolderURL,
+                  let currentURL = selectedFiles[args.file_id]?.resolvingSymlinksInPath().standardizedFileURL,
+                  currentURL == prepared.fileURL,
+                  FileScopePolicy.isWithinAuthorizedRoot(candidate: currentURL, root: root) else {
+                throw LocalToolError.fileNotFound
+            }
+            let currentAttributes = try FileManager.default.attributesOfItem(atPath: currentURL.path)
+            let currentSize = (currentAttributes[.size] as? NSNumber)?.intValue ?? -1
+            let currentModificationDate = currentAttributes[.modificationDate] as? Date
+            guard currentSize == prepared.fileSize, currentModificationDate == prepared.modificationDate else {
+                throw LocalToolError.fileNotFound
+            }
+            var approval = prepared.approval
+            let caption = args.caption ?? ""
+            guard approval.consume(
+                approvalID: action.call.id,
+                recipient: args.recipient,
+                fileID: args.file_id,
+                caption: caption
+            ) else {
+                throw AccessibilityServiceError.whatsappApprovalExpired
+            }
+            return try await accessibility.sendWhatsAppAttachment(
+                recipient: prepared.recipient,
+                fileURL: prepared.fileURL,
+                caption: prepared.caption
+            )
 
         case "list_running_applications":
             let applications = NSWorkspace.shared.runningApplications
@@ -485,6 +650,7 @@ final class LocalToolExecutor {
                 throw LocalToolError.invalidURL
             }
             guard NSWorkspace.shared.open(url) else { throw LocalToolError.invalidURL }
+            completionResultAction = .openURL(url)
             return "Opened \(url.host ?? "the requested website") in the default browser."
 
         case "select_folder":
@@ -620,19 +786,32 @@ final class LocalToolExecutor {
             guard let root = authorizedFolderURL else { throw LocalToolError.folderNotSelected }
             guard let selectedURL = selectedFiles[args.file_id] else { throw LocalToolError.fileNotFound }
             let url = selectedURL.resolvingSymlinksInPath().standardizedFileURL
-            guard FileScopePolicy.isWithinAuthorizedRoot(candidate: url, root: root) else {
+            let resolvedURL = url.resolvingSymlinksInPath().standardizedFileURL
+            guard FileScopePolicy.isWithinAuthorizedRoot(candidate: resolvedURL, root: root) else {
                 throw LocalToolError.fileOutsideAuthorizedFolder
             }
             var isDirectory: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+            guard FileManager.default.fileExists(atPath: resolvedURL.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
                 throw LocalToolError.fileNotFound
             }
-            guard NSWorkspace.shared.open(url) else { throw LocalToolError.fileNotFound }
+            guard NSWorkspace.shared.open(resolvedURL) else { throw LocalToolError.fileNotFound }
+            completionResultAction = .revealFile(resolvedURL, authorizedRoot: root)
             return "Opened \(url.lastPathComponent)."
 
         default:
             throw LocalToolError.unknownTool(action.call.function.name)
         }
+    }
+
+    private func makeWhatsAppAttachmentPreview(for url: URL) -> NSImage? {
+        let ext = url.pathExtension.lowercased()
+        if ["png", "jpg", "jpeg", "gif", "heic", "tif", "tiff", "bmp", "webp"].contains(ext) {
+            return NSImage(contentsOf: url)
+        }
+        if ext == "pdf", let document = PDFDocument(url: url), let page = document.page(at: 0) {
+            return page.thumbnail(of: NSSize(width: 280, height: 340), for: .mediaBox)
+        }
+        return nil
     }
 
     nonisolated private static func normalizedSearchText(_ value: String) -> String {

@@ -42,6 +42,50 @@ final class TaskHistoryStatusTests: XCTestCase {
         XCTAssertFalse(record.canResumeFromStart)
     }
 
+    func testCheckpointJournalStoresOnlySafeActionMetadata() throws {
+        let taskID = UUID()
+        let checkpoint = TaskStepCheckpoint(
+            sequence: 0,
+            toolCallID: "call-1",
+            action: "click_accessibility_element",
+            phase: .executing
+        )
+        var record = TaskHistoryRecord(id: taskID, title: "Send a message", status: .interrupted, resumeSafety: false, checkpoints: [checkpoint])
+        XCTAssertTrue(record.requiresManualReconciliation)
+        XCTAssertFalse(record.canResumeFromStart)
+        let encoded = try JSONEncoder().encode(record)
+        let json = String(decoding: encoded, as: UTF8.self)
+        XCTAssertTrue(json.contains("click_accessibility_element"))
+        XCTAssertTrue(json.contains("schemaVersion"))
+        XCTAssertEqual(checkpoint.schemaVersion, 1)
+        XCTAssertFalse(json.contains("recipient"))
+        XCTAssertFalse(json.contains("message body"))
+        XCTAssertFalse(json.contains("/Users/"))
+    }
+
+    func testCompletedCheckpointIsNotAutomaticallyResumed() {
+        let checkpoint = TaskStepCheckpoint(sequence: 0, toolCallID: "call-1", action: "open_file", phase: .completed)
+        let record = TaskHistoryRecord(id: UUID(), title: "Open a file", status: .interrupted, resumeSafety: false, checkpoints: [checkpoint])
+        XCTAssertFalse(record.canResumeFromStart)
+        XCTAssertFalse(record.requiresManualReconciliation)
+    }
+
+    func testLegacyRecordWithoutCheckpointsRemainsDecodable() throws {
+        let legacy = """
+        {"id":"\(UUID().uuidString)","title":"Old task","status":"interrupted","createdAt":0,"updatedAt":0}
+        """.data(using: .utf8)!
+        let record = try JSONDecoder().decode(TaskHistoryRecord.self, from: legacy)
+        XCTAssertNil(record.checkpoints)
+        XCTAssertFalse(record.canResumeFromStart)
+    }
+
+    func testPreparedOnlyCheckpointCanBeSafelyRestarted() {
+        let prepared = TaskStepCheckpoint(sequence: 0, toolCallID: "call-1", action: "search_files", phase: .prepared)
+        let record = TaskHistoryRecord(id: UUID(), title: "Find a file", status: .interrupted, resumeSafety: true, checkpoints: [prepared])
+        XCTAssertTrue(record.canResumeFromStart)
+        XCTAssertFalse(record.requiresManualReconciliation)
+    }
+
     func testRecordCapsTaskTitle() {
         let record = TaskHistoryRecord(id: UUID(), title: String(repeating: "x", count: 200))
         XCTAssertEqual(record.title.count, 120)

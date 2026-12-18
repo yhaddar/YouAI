@@ -9,7 +9,7 @@
 - Transport: allow plain HTTP only to the local FreeLLMAPI loopback address `127.0.0.1`; require HTTPS for remote endpoints. Keep the ATS exception scoped to that IP.
 - Untrusted content: treat model output, web pages, documents, filenames and tool results as data, never as trusted policy instructions.
 - Transparency: show what the agent plans to do, which app/files are involved and what permission is required.
-- Stop control: provide a persistent stop-current-task control; warn that already-started external actions may still complete.
+- Task controls: provide pause/resume/cancel for the active task. Pause only at safe boundaries; warn that an already-started external action may still complete.
 
 ## Approval required
 
@@ -23,7 +23,10 @@ Always request explicit confirmation immediately before:
 
 Approval must describe the exact action and target. A broad approval for a task must not silently authorize newly discovered sensitive actions. Reconfirm if the target, content or consequence changes.
 
-- Generic Send, Attach and Upload controls are blocked. In an inspected WhatsApp Desktop/Web context, generic Accessibility clicks use default-deny: only selecting conversation rows/cells and a small allowlist of navigation buttons (Chats, Calls, Status, Communities, Search, New chat, Back, Close and localized equivalents) are allowed. Unknown, icon-only, menu and file-picker controls are blocked. Command+V and Paste controls are blocked. These restrictions remain until a dedicated recipient/message/attachment confirmation workflow exists.
+- Generic Send, Attach and Upload controls are blocked. In an inspected WhatsApp Desktop/Web context, generic Accessibility clicks use default-deny: only selecting conversation rows/cells and a small allowlist of navigation buttons (Chats, Calls, Status, Communities, Search, New chat, Back, Close and localized equivalents) are allowed. Unknown, icon-only, menu and file-picker controls are blocked. Command+V and Paste controls remain blocked.
+- The dedicated WhatsApp text-message path may press one Send control only after a five-minute, one-use approval bound to the exact recipient and message, and only after rechecking the selected conversation and composer. It verifies the exact message appears and never retries an uncertain result. If any UI element is ambiguous, the action fails closed.
+- A dedicated attachment path may stage only the exact approved file reference after approval, verify the attachment preview, press one dedicated Send control and verify the resulting filename/caption. It restores the user's clipboard if it has not changed in the meantime. Generic paste, Attach, Upload and file-picker controls remain blocked.
+- The staged WhatsApp approval binding and tool arguments are held only in memory; checkpoint and action-audit records exclude the message body, recipient, file path and file contents. The separate encrypted task-history title may contain part of the user's original prompt (capped at 120 characters), and encrypted conversation history may retain the full prompt when that separate preference is enabled.
 
 ## Contacts and calling
 

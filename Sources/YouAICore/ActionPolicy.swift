@@ -115,7 +115,7 @@ public enum WhatsAppInteractionPolicy {
             .joined(separator: " ")
 
         let normalizedRole = role.trimmingCharacters(in: .whitespacesAndNewlines)
-        if ["AXRow", "AXCell"].contains(normalizedRole) {
+        if ["AXRow", "AXCell", "AXOutlineRow"].contains(normalizedRole) {
             return false
         }
         if normalizedRole == "AXButton" || normalizedRole == "AXPopUpButton" {
