@@ -161,7 +161,7 @@ final class ChatViewModel: ObservableObject {
         toolCallsExecutedThisTurn = 0
         taskQueue.clear()
         queuedTasks = []
-        TaskHistoryStore.shared.setQueuedTasks([])
+        persistQueuedTasks()
         handledSideEffectFingerprints.removeAll()
         cancellationRequested = false
         activeTask = nil
