@@ -24,6 +24,7 @@ enum LocalToolError: LocalizedError {
     case sendActionRequiresDedicatedFlow
     case invalidURL
     case folderNotSelected
+    case folderAccessDenied(String)
     case userCancelled
     case fileNotFound
     case fileOutsideAuthorizedFolder
@@ -37,7 +38,8 @@ enum LocalToolError: LocalizedError {
         case let .applicationCouldNotQuit(name): return "Could not request a graceful quit from \(name)."
         case .sendActionRequiresDedicatedFlow: return "This control may trigger an external side effect. YouAI blocks generic clicks on send, share, publish, forward, attach, upload, call, pay, purchase, book, reserve, confirm, subscribe and submit controls. Paste controls in WhatsApp are also blocked until a dedicated attachment workflow can show the exact recipient, message and file for final approval."
         case .invalidURL: return "Only valid HTTP and HTTPS URLs can be opened."
-        case .folderNotSelected: return "Select a folder before searching its files."
+        case .folderNotSelected: return "The Downloads folder is unavailable. Grant this app access to Downloads in macOS Privacy & Security, or choose another folder."
+        case let .folderAccessDenied(name): return "macOS denied access to “\\(name)”. Grant this app access to the folder in System Settings → Privacy & Security → Files and Folders, then try again."
         case .userCancelled: return "The folder selection was cancelled."
         case .fileNotFound: return "The requested file no longer exists."
         case .fileOutsideAuthorizedFolder: return "The requested file is outside the folder you selected."
@@ -111,6 +113,13 @@ final class LocalToolExecutor {
 
     private var authorizedFolderURL: URL?
     private var selectedFiles: [String: URL] = [:]
+
+    init() {
+        // Downloads is the default search scope. macOS may show its own privacy
+        // prompt the first time this app accesses the protected folder.
+        authorizedFolderURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)
+            .first?.standardizedFileURL
+    }
     private let accessibility = MacAccessibilityService()
     private let contacts = ContactsDirectory()
 
@@ -217,8 +226,8 @@ final class LocalToolExecutor {
         case "search_files":
             _ = try decode(SearchFilesArguments.self, from: call.function.arguments)
             guard authorizedFolderURL != nil else { throw LocalToolError.folderNotSelected }
-            let proposal = ActionProposal(toolID: call.function.name, summary: "Search filenames in your selected folder", risk: .readOnly)
-            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Search filenames in the folder you selected")
+            let proposal = ActionProposal(toolID: call.function.name, summary: "Search filenames in Downloads or the selected folder", risk: .readOnly)
+            return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Search filenames in Downloads (the default scope), or in the custom folder you selected")
 
         case "inspect_running_app":
             let args = try decode(InspectRunningAppArguments.self, from: call.function.arguments)
@@ -501,6 +510,14 @@ final class LocalToolExecutor {
             guard let root = authorizedFolderURL else { throw LocalToolError.folderNotSelected }
             let query = args.query.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !query.isEmpty else { throw LocalToolError.invalidArguments }
+            do {
+                // Force an access check before starting the enumerator; FileManager's
+                // enumerator otherwise can silently return zero items on TCC denial.
+                _ = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+            } catch {
+                throw LocalToolError.folderAccessDenied(root.lastPathComponent)
+            }
+            let normalizedQuery = Self.normalizedSearchText(query)
 
             let searchResult = await Task.detached(priority: .userInitiated) {
                 let enumerator = FileManager.default.enumerator(
@@ -514,7 +531,8 @@ final class LocalToolExecutor {
                     inspected += 1
                     let resolvedCandidate = candidate.resolvingSymlinksInPath().standardizedFileURL
                     guard FileScopePolicy.isWithinAuthorizedRoot(candidate: resolvedCandidate, root: root),
-                          candidate.lastPathComponent.localizedCaseInsensitiveContains(query) else { continue }
+                          (candidate.lastPathComponent.localizedCaseInsensitiveContains(query)
+                            || Self.normalizedSearchText(candidate.lastPathComponent).contains(normalizedQuery)) else { continue }
                     let values = try? candidate.resourceValues(forKeys: [.isDirectoryKey])
                     found.append(FileSearchMatch(url: resolvedCandidate, isDirectory: values?.isDirectory ?? false))
                 }
@@ -614,6 +632,11 @@ final class LocalToolExecutor {
         default:
             throw LocalToolError.unknownTool(action.call.function.name)
         }
+    }
+
+    private static func normalizedSearchText(_ value: String) -> String {
+        value.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .filter { $0.isLetter || $0.isNumber }
     }
 
     private func decode<T: Decodable>(_ type: T.Type, from string: String) throws -> T {
