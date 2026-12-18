@@ -14,7 +14,7 @@
 - Stop-current-task control cancels provider requests and halts subsequent tools; the UI warns that an action already in progress may have completed.
 - Local actions: list running applications, discover installed applications by name, launch an installed application, request graceful app quit (never force-quit), and open an HTTP/HTTPS URL.
 - Basic Accessibility inspection of a user-selected running app, returning control roles/labels without reading text-field contents.
-- Approved non-Send control clicks, exact-text entry and allowlisted keyboard shortcuts (`Tab`, `Escape`, `Command+A`, `Command+V`) in the selected app; each mutation requires its own confirmation. Generic Send/Envoyer/Submit clicks and Return/Space shortcuts are blocked until a recipient- and message-specific send approval flow exists.
+- Routine non-Send control clicks, exact-text entry and allowlisted keyboard shortcuts (`Tab`, `Escape`, `Command+A`, `Command+V`) run automatically during a user-requested task. Destructive controls require approval. Generic Send/Envoyer/Submit clicks and Return/Space shortcuts remain blocked until a recipient- and message-specific send approval flow exists.
 - Approved copying of a selected local file reference to the macOS clipboard, with the exact filename and WhatsApp recipient shown in the approval. This does not send the file.
 - Accessibility control metadata is sent to FreeLLMAPI; text-field contents are not read during inspection.
 - User-selected folder access, filename search limited to that folder, and approved opening of search results.
@@ -38,19 +38,21 @@
 - This is not a full repository build: the complete repository checkout/package and all macOS app targets have not been built in this environment.
 - The Info.plist passed `plutil -lint`, and both macOS build/run shell scripts passed `bash -n` in this environment.
 - GitHub Actions is configured to run Swift package build/tests, generate the Xcode project, and build/test the macOS app on a macOS runner.
-- The latest GitHub Actions attempt was cancelled before producing build/test results; macOS CI is not green yet.
+- The latest GitHub Actions attempt associated with the current approval-policy edits was cancelled; rerun/green macOS CI is still required.
 - No live FreeLLMAPI call or macOS runtime behavior has been verified on the user's M1 Mac.
 
 ## Not yet implemented or verified
 
 - Live FreeLLMAPI connection, including function/tool-call compatibility against the user's installed version.
 - Image/OCR extraction, richer document formats, attachment preparation and secure file transfer.
-- Robust multi-step Accessibility automation, reliable window targeting, waits and recovery; the current keyboard shortcut allowlist is implemented.
+- Robust multi-step Accessibility automation, reliable window targeting, waits and recovery; the current UI automation still depends on Accessibility and may foreground the target app.
 - macOS build/runtime verification of the Accessibility integration and TCC permission flow.
 - Just-in-time permission request flows and runtime verification of each macOS permission on the target Mac.
 - Targeted Apple Events/Automation integrations.
 - Browser page interaction beyond opening a URL.
-- WhatsApp preparation sequence is specified in the agent policy, but generic Send controls are intentionally blocked. A dedicated workflow must verify the recipient chat title, attachment preview and exact message before enabling a separate final Send approval and post-send verification. This is not yet implemented or end-to-end verified on the target Mac.
+- WhatsApp message sending is not implemented. Generic Send controls remain blocked. A dedicated workflow is still required to verify the recipient chat title, exact message and attachment preview, request one final confirmation, send once, and verify the result.
+- Contacts lookup and outgoing call workflows are not implemented.
+- True background WhatsApp Desktop control is not guaranteed; Accessibility automation may require bringing the app to the foreground. A supported provider API would be needed for reliable hidden operation.
 - Streaming responses, robust retries and timeout recovery.
 - Verify speech output voice availability and quality on the M1 Mac; validate Moroccan Darija transcription quality.
 - Full permission-request lifecycle and runtime validation.
