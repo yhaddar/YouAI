@@ -150,7 +150,7 @@ final class SendControlPolicyTests: XCTestCase {
     }
 
     func testBlocksOtherExternalSideEffectControls() {
-        for label in ["Call", "Forward", "Share", "Publish", "Pay", "Book", "Reserve", "Confirm", "Subscribe", "Appeler", "Confirmer", "Partager", "Transférer", "Téléphoner", "Réserver", "Attach file", "Upload", "Upload file", "Joindre", "Téléverser", "إرفاق", "رفع", "اتصال"] {
+        for label in ["Call", "Forward", "Share", "Publish", "Pay", "Book", "Reserve", "Confirm", "Subscribe", "Appeler", "Confirmer", "Partager", "Transférer", "Téléphoner", "Réserver", "Attach file", "Upload", "Upload file", "Joindre", "Attacher", "Téléverser", "إرفاق", "رفع", "اتصال"] {
             XCTAssertTrue(SendControlPolicy.isSendControlLabel(label), label)
         }
     }
