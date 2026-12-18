@@ -223,7 +223,7 @@ public struct AssistantMascot: View {
             .frame(width: 52, height: 36)
             .position(x: 100, y: 124)
 
-            if state == .thinking {
+            if state == .thinking || state == .searching {
                 thinkingDots(motion: motion)
             }
             if state == .working {
@@ -429,6 +429,10 @@ private struct MascotMotion {
             case .thinking:
                 mouth = .wavy
                 eyeShift = CGSize(width: 6 * sin(t * .pi * 2 / 2.4), height: -6)
+            case .searching:
+                mouth = .openO
+                eyeShift = CGSize(width: 9 * sin(t * .pi * 2 / 1.1), height: -2)
+                earAngle = 5 * sin(t * .pi * 2 / 0.7)
             case .working:
                 mouth = .teeth
                 eyeY = 0.55
@@ -484,6 +488,7 @@ private struct MascotMotion {
             switch state {
             case .listening: eyeX = 1.2; eyeY = 1.2; earY = 1.3; mouth = .openO
             case .thinking: mouth = .wavy; eyeShift = CGSize(width: 0, height: -6)
+            case .searching: mouth = .openO; eyeShift = CGSize(width: 5, height: -2)
             case .working: mouth = .teeth; eyeY = 0.55
             case .speaking:
                 mouth = .talk
