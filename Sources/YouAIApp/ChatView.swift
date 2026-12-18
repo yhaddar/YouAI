@@ -859,10 +859,10 @@ struct ChatView: View {
                     }
                     if let target = focused ?? model.messages.last {
                         withAnimation { proxy.scrollTo(target.id, anchor: focused == nil ? .bottom : .center) }
-                        if last.role == .user {
+                        if target.role == .user {
                             speechOutput.stop()
-                        } else if last.role == .assistant && speakResponses {
-                            speechOutput.speak(last.text, language: voiceLanguage)
+                        } else if target.role == .assistant && speakResponses {
+                            speechOutput.speak(target.text, language: voiceLanguage)
                         }
                     }
                 }
