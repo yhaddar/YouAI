@@ -531,6 +531,19 @@ final class ChatViewModel: ObservableObject {
         startNextQueuedTask()
     }
 
+    func pauseQueuedTask(id: UUID) {
+        _ = taskQueue.pause(id: id)
+        queuedTasks = taskQueue.items
+        TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
+    }
+
+    func resumeQueuedTask(id: UUID) {
+        _ = taskQueue.resume(id: id)
+        queuedTasks = taskQueue.items
+        TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
+        startNextQueuedTask()
+    }
+
     func clearQueuedTasks() {
         taskQueue.clear()
         queuedTasks = []
@@ -539,9 +552,9 @@ final class ChatViewModel: ObservableObject {
 
     private func startNextQueuedTask() {
         guard !isThinking, pendingAction == nil else { return }
-        guard let next = taskQueue.dequeue() else {
-            queuedTasks = []
-            TaskHistoryStore.shared.setQueuedTasks([])
+        guard let next = taskQueue.dequeueNextRunnable() else {
+            queuedTasks = taskQueue.items
+            TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
             return
         }
         queuedTasks = taskQueue.items
@@ -945,7 +958,7 @@ struct ChatView: View {
                         if !model.queuedTasks.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack {
-                                    Text("Up next · \(model.queuedTasks.count)")
+                                    Text("Queued tasks · \(model.queuedTasks.count)")
                                         .font(.caption.weight(.semibold))
                                     Spacer()
                                     if !model.isThinking && model.pendingAction == nil {
@@ -961,14 +974,28 @@ struct ChatView: View {
                                     HStack(alignment: .top, spacing: 8) {
                                         Image(systemName: "clock").foregroundStyle(.secondary)
                                         Text(queued.prompt).font(.caption).lineLimit(2)
+                                        Text(queued.isPaused ? "Paused" : "Queued")
+                                            .font(.caption2).foregroundStyle(.secondary)
                                         Spacer(minLength: 4)
+                                        Button {
+                                            if queued.isPaused {
+                                                model.resumeQueuedTask(id: queued.id)
+                                            } else {
+                                                model.pauseQueuedTask(id: queued.id)
+                                            }
+                                        } label: {
+                                            Image(systemName: queued.isPaused ? "play.circle" : "pause.circle")
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .accessibilityLabel(queued.isPaused ? "Resume queued task" : "Pause queued task")
                                         Button {
                                             model.removeQueuedTask(id: queued.id)
                                         } label: {
                                             Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                                         }
                                         .buttonStyle(.plain)
-                                        .accessibilityLabel("Remove queued task")
+                                        .accessibilityLabel("Cancel queued task")
                                     }
                                 }
                                 Text("Queued prompts are encrypted locally and wait here after restart. They never run automatically on launch.")

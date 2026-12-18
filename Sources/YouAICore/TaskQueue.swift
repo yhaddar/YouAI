@@ -4,11 +4,25 @@ public struct QueuedTask: Identifiable, Codable, Sendable, Equatable {
     public let id: UUID
     public let prompt: String
     public let enqueuedAt: Date
+    public var isPaused: Bool
 
-    public init(id: UUID = UUID(), prompt: String, enqueuedAt: Date = .now) {
+    public init(id: UUID = UUID(), prompt: String, enqueuedAt: Date = .now, isPaused: Bool = false) {
         self.id = id
         self.prompt = prompt
         self.enqueuedAt = enqueuedAt
+        self.isPaused = isPaused
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, prompt, enqueuedAt, isPaused
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        prompt = try container.decode(String.self, forKey: .prompt)
+        enqueuedAt = try container.decodeIfPresent(Date.self, forKey: .enqueuedAt) ?? .now
+        isPaused = try container.decodeIfPresent(Bool.self, forKey: .isPaused) ?? false
     }
 }
 
@@ -37,8 +51,27 @@ public struct TaskQueue: Sendable {
     }
 
     public mutating func dequeue() -> QueuedTask? {
-        guard !items.isEmpty else { return nil }
-        return items.removeFirst()
+        dequeueNextRunnable()
+    }
+
+    /// Dequeues the earliest runnable task, preserving FIFO order among unpaused items.
+    public mutating func dequeueNextRunnable() -> QueuedTask? {
+        guard let index = items.firstIndex(where: { !$0.isPaused }) else { return nil }
+        return items.remove(at: index)
+    }
+
+    @discardableResult
+    public mutating func pause(id: UUID) -> Bool {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return false }
+        items[index].isPaused = true
+        return true
+    }
+
+    @discardableResult
+    public mutating func resume(id: UUID) -> Bool {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return false }
+        items[index].isPaused = false
+        return true
     }
 
     public mutating func remove(id: UUID) {

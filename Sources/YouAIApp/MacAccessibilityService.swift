@@ -57,7 +57,7 @@ enum AccessibilityServiceError: LocalizedError {
         case .whatsappAttachmentFileInvalid:
             return "The selected attachment is no longer a regular local file. Search for it again before sending."
         case .whatsappClipboardUnavailable:
-            return "YouAI could not stage the selected file reference in the clipboard. No attachment was sent."
+            return "YouAI could not safely stage or restore the clipboard. The attachment was not sent; inspect WhatsApp and the clipboard before retrying."
         case let .actionFailed(error):
             return "macOS Accessibility action failed: \(error.rawValue)."
         }
@@ -490,23 +490,38 @@ final class MacAccessibilityService {
     }
 
     private func pasteFileReferencePreservingClipboard(_ fileURL: URL, into application: NSRunningApplication) async throws {
+        guard application.activate(),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == application.processIdentifier else {
+            throw AccessibilityServiceError.whatsappClipboardUnavailable
+        }
         let pasteboard = NSPasteboard.general
-        let previousItems: [[PasteboardValue]] = (pasteboard.pasteboardItems ?? []).map { item in
-            item.types.compactMap { type in
-                item.data(forType: type).map { PasteboardValue(type: type.rawValue, data: $0) }
+        let existingItems = pasteboard.pasteboardItems ?? []
+        if existingItems.isEmpty && !(pasteboard.types ?? []).isEmpty {
+            throw AccessibilityServiceError.whatsappClipboardUnavailable
+        }
+        var previousItems: [[PasteboardValue]] = []
+        for item in existingItems {
+            guard !item.types.isEmpty else {
+                throw AccessibilityServiceError.whatsappClipboardUnavailable
             }
+            var values: [PasteboardValue] = []
+            for type in item.types {
+                guard let data = item.data(forType: type) else {
+                    throw AccessibilityServiceError.whatsappClipboardUnavailable
+                }
+                values.append(PasteboardValue(type: type.rawValue, data: data))
+            }
+            previousItems.append(values)
         }
         pasteboard.clearContents()
         guard pasteboard.writeObjects([fileURL as NSURL]) else {
-            restorePasteboard(previousItems, onlyIfChangeCount: pasteboard.changeCount)
+            _ = restorePasteboard(previousItems, onlyIfChangeCount: pasteboard.changeCount)
             throw AccessibilityServiceError.whatsappClipboardUnavailable
         }
         let temporaryChangeCount = pasteboard.changeCount
-        guard application.activate(),
-              NSWorkspace.shared.frontmostApplication?.processIdentifier == application.processIdentifier,
-              let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: true),
+        guard let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: true),
               let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: false) else {
-            restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
+            _ = restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
             throw AccessibilityServiceError.whatsappClipboardUnavailable
         }
         keyDown.flags = .maskCommand
@@ -516,15 +531,19 @@ final class MacAccessibilityService {
         do {
             try await Task.sleep(nanoseconds: 500_000_000)
         } catch {
-            restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
+            guard restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount) else {
+                throw AccessibilityServiceError.whatsappClipboardUnavailable
+            }
             throw error
         }
-        restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
+        guard restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount) else {
+            throw AccessibilityServiceError.whatsappClipboardUnavailable
+        }
     }
 
-    private func restorePasteboard(_ snapshot: [[PasteboardValue]], onlyIfChangeCount expected: Int) {
+    private func restorePasteboard(_ snapshot: [[PasteboardValue]], onlyIfChangeCount expected: Int) -> Bool {
         let pasteboard = NSPasteboard.general
-        guard pasteboard.changeCount == expected else { return }
+        guard pasteboard.changeCount == expected else { return true }
         pasteboard.clearContents()
         let items = snapshot.map { values -> NSPasteboardItem in
             let item = NSPasteboardItem()
@@ -533,7 +552,7 @@ final class MacAccessibilityService {
             }
             return item
         }
-        if !items.isEmpty { _ = pasteboard.writeObjects(items) }
+        return items.isEmpty || pasteboard.writeObjects(items)
     }
 
     private func whatsAppWindows() throws -> (NSRunningApplication, [AXUIElement]) {

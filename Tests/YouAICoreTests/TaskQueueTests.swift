@@ -20,6 +20,13 @@ final class TaskQueueTests: XCTestCase {
         let queue = TaskQueue(capacity: 5, items: [first, second])
         XCTAssertEqual(queue.items, [first, second])
         XCTAssertEqual(queue.items.first?.id, first.id)
+        let paused = QueuedTask(id: UUID(), prompt: "paused", isPaused: true)
+        let encoded = try! JSONEncoder().encode(paused)
+        let decoded = try! JSONDecoder().decode(QueuedTask.self, from: encoded)
+        XCTAssertTrue(decoded.isPaused)
+        let legacy = "{\"id\":\"\(UUID().uuidString)\",\"prompt\":\"legacy\"}".data(using: .utf8)!
+        let legacyDecoded = try! JSONDecoder().decode(QueuedTask.self, from: legacy)
+        XCTAssertFalse(legacyDecoded.isPaused)
     }
 
     func testQueueRestoreRemainsBoundedAndDropsBlankPrompts() {
@@ -31,6 +38,17 @@ final class TaskQueueTests: XCTestCase {
         ]
         let queue = TaskQueue(capacity: 2, items: items)
         XCTAssertEqual(queue.items.map(\.prompt), ["one", "two"])
+    }
+
+    func testPausedQueueItemsAreSkippedUntilResumed() {
+        var queue = TaskQueue(capacity: 4)
+        let first = queue.enqueue("first")!
+        _ = queue.enqueue("second")
+        XCTAssertTrue(queue.pause(id: first.id))
+        XCTAssertEqual(queue.dequeueNextRunnable()?.prompt, "second")
+        XCTAssertNil(queue.dequeueNextRunnable())
+        XCTAssertTrue(queue.resume(id: first.id))
+        XCTAssertEqual(queue.dequeueNextRunnable()?.prompt, "first")
     }
 
     func testQueueRejectsPromptsLongerThanThePersistenceLimit() {
