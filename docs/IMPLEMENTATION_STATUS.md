@@ -36,7 +36,7 @@
 
 ## Automated verification
 
-- 24 core-policy tests passed on Swift 6.2.1/Linux in an isolated package reconstructed from the current branch's policy/state/file-scope/transport sources and test cases, including automatic local actions, explicit approval gates, destructive-control labels, and blocked English/French/Arabic Send labels. This does not compile or verify the macOS Contacts/AppKit code.
+- 25 core-policy tests passed on Swift 6.2.1/Linux in an isolated package reconstructed from the current branch's policy/state/file-scope/transport sources and test cases, including automatic local actions, explicit approval gates, destructive-control labels, and blocked English/French/Arabic external-side-effect controls. This does not compile or verify the macOS Contacts/AppKit code.
 - This is not a full repository build: the complete repository checkout/package and all macOS app targets have not been built in this environment.
 - The Info.plist passed `plutil -lint`, and both macOS build/run shell scripts passed `bash -n` in this environment.
 - GitHub Actions is configured to run Swift package build/tests, generate the Xcode project, and build/test the macOS app on a macOS runner.
