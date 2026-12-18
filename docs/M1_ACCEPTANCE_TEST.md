@@ -102,6 +102,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Start a queued task and immediately force-quit during the queue-to-active transition; verify the task appears either in the waiting queue or as one interrupted history record, never both and never lost silently.
 - [ ] Pause one queued prompt, let the active task finish, and verify later runnable prompts may proceed while the paused prompt stays queued.
 - [ ] Resume the paused prompt while idle and verify it starts; verify queued prompts can also be cancelled independently.
+- [ ] Pause a queued prompt, quit and relaunch YouAI, verify its Paused state is restored and it remains idle until the user resumes it.
 - [ ] Remove one restored queued task and verify the removal persists after another relaunch; repeat with Clear queue.
 - [ ] Clear task history and queue from Settings while the chat panel is open; verify the in-memory queue UI also clears immediately and no cleared task starts.
 - [ ] Interrupt a task before it calls any tool, relaunch, open Settings → Recent tasks, choose Review & Resume, inspect the exact saved prompt, and confirm it starts as a new task only after selecting Resume from Start.
