@@ -41,10 +41,15 @@ final class TaskHistoryStore: ObservableObject {
 
     private func load() {
         guard let combined = try? Data(contentsOf: storageURL),
-              let sealed = try? AES.GCM.SealedBox(combined: combined),
-              let optionalKey = try? loadExistingKey(),
-              let key = optionalKey,
-              let plaintext = try? AES.GCM.open(sealed, using: key),
+              let sealed = try? AES.GCM.SealedBox(combined: combined) else { return }
+        let existingKey: SymmetricKey?
+        do {
+            existingKey = try loadExistingKey()
+        } catch {
+            return
+        }
+        guard let existingKey,
+              let plaintext = try? AES.GCM.open(sealed, using: existingKey),
               let decoded = try? JSONDecoder().decode([TaskHistoryRecord].self, from: plaintext) else { return }
         records = Array(decoded.sorted { $0.updatedAt > $1.updatedAt }.prefix(maximumRecords))
     }
