@@ -53,6 +53,13 @@ final class LocalToolExecutor {
     private struct InspectRunningAppArguments: Decodable {
         let bundle_identifier: String
     }
+    private struct SearchContactsArguments: Decodable {
+        let query: String
+    }
+    private struct PlaceCallArguments: Decodable {
+        let contact_id: String
+        let phone_index: Int
+    }
     private struct QuitApplicationArguments: Decodable {
         let bundle_identifier: String
     }
@@ -106,6 +113,7 @@ final class LocalToolExecutor {
     private var authorizedFolderURL: URL?
     private var selectedFiles: [String: URL] = [:]
     private let accessibility = MacAccessibilityService()
+    private let contacts = ContactsDirectory()
 
     func prepare(_ call: ProviderToolCall) throws -> PendingLocalAction {
         switch call.function.name {
@@ -116,6 +124,37 @@ final class LocalToolExecutor {
                 risk: .readOnly
             )
             return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "List running app names and bundle identifiers only.")
+
+        case "search_contacts":
+            let args = try decode(SearchContactsArguments.self, from: call.function.arguments)
+            let query = args.query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !query.isEmpty, query.count <= 100 else { throw LocalToolError.invalidArguments }
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Search the user's Contacts for a requested person",
+                risk: .readOnly
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "Search Contacts for “\(query)”. YouAI returns matching names and phone labels with only the last four digits; full phone numbers remain on this Mac until a call is explicitly approved."
+            )
+
+        case "place_call":
+            let args = try decode(PlaceCallArguments.self, from: call.function.arguments)
+            let target = try contacts.callTarget(contactID: args.contact_id, phoneIndex: args.phone_index)
+            let proposal = ActionProposal(
+                toolID: call.function.name,
+                summary: "Place an outgoing call to \(target.contactName)",
+                risk: .externalSideEffect
+            )
+            return PendingLocalAction(
+                id: call.id,
+                call: call,
+                proposal: proposal,
+                summary: "After you approve, ask macOS to start a call to \(target.contactName) (\(target.phoneLabel)) at the exact number \(target.phoneNumber). The configured calling app may open. Approval does not mean the call has connected."
+            )
 
         case "quit_application":
             let args = try decode(QuitApplicationArguments.self, from: call.function.arguments)
@@ -342,6 +381,14 @@ final class LocalToolExecutor {
 
     func execute(_ action: PendingLocalAction) async throws -> String {
         switch action.call.function.name {
+        case "search_contacts":
+            let args = try decode(SearchContactsArguments.self, from: action.call.function.arguments)
+            return try await contacts.search(query: args.query)
+
+        case "place_call":
+            let args = try decode(PlaceCallArguments.self, from: action.call.function.arguments)
+            return try contacts.requestCall(contactID: args.contact_id, phoneIndex: args.phone_index)
+
         case "list_running_applications":
             let applications = NSWorkspace.shared.runningApplications
                 .filter { $0.activationPolicy == .regular && $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
