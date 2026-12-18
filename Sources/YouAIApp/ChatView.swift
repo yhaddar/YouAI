@@ -307,7 +307,7 @@ final class ChatViewModel: ObservableObject {
                     ]),
                     "text": .object([
                         "type": .string("string"),
-                        "description": .string("The exact text to enter. The user must see and approve this text before it is entered.")
+                        "description": .string("The exact text to enter into the requested draft or field. Routine local text entry does not require a separate approval.")
                     ]),
                     "reason": .object([
                         "type": .string("string"),
@@ -320,7 +320,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "copy_file_to_clipboard",
-            description: "After approval, copy a file reference from the user-selected folder to the macOS clipboard so it can be pasted as an attachment in WhatsApp. This does not send or upload the file. Always identify the exact WhatsApp recipient and require approval.",
+            description: "Copy a file reference from the user-selected folder to the macOS clipboard as a routine preparation step when the user requested an attachment. This does not send or upload the file; the final send still requires a dedicated recipient-and-message confirmation.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
