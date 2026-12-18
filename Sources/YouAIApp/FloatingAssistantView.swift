@@ -18,7 +18,7 @@ struct FloatingAssistantView: View {
             if expanded {
                 VStack(spacing: 0) {
                     HStack(spacing: 10) {
-                        MascotAvatar(mood: model.mood).frame(width: 34, height: 34)
+                        AssistantMascot(state: model.mascotState, size: 34, onFinished: model.mascotDidFinish).frame(width: 34, height: 34)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("AI Assistant").font(.system(size: 14, weight: .semibold))
                             Text(model.isThinking ? "Working…" : model.mood.title)
@@ -46,7 +46,7 @@ struct FloatingAssistantView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             } else {
                 ZStack {
-                    MascotAvatar(mood: model.mood, iconSize: 72)
+                    AssistantMascot(state: model.mascotState, size: 76, onFinished: model.mascotDidFinish)
                         .frame(width: 76, height: 76)
                     NativeWindowDragSurface {
                         withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) { expanded = true }
@@ -63,6 +63,18 @@ struct FloatingAssistantView: View {
                 .frame(width: 0, height: 0)
         }
         .animation(.spring(response: 0.38, dampingFraction: 0.84), value: expanded)
+        .onReceive(NotificationCenter.default.publisher(for: .youAISpeechStarted)) { _ in
+            model.setMascotSpeaking(true)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .youAISpeechEnded)) { _ in
+            model.setMascotSpeaking(false)
+        }
+        .task(id: model.mascotState) {
+            guard model.mascotState == .error else { return }
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard !Task.isCancelled else { return }
+            model.mascotDidFinish()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .youAIExpandAssistant)) { _ in
             withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) { expanded = true }
         }
