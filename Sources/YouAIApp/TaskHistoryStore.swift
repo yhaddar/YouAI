@@ -212,7 +212,7 @@ struct TaskHistorySection: View {
             Button("Clear task history", role: .destructive) {
                 showingClearConfirmation = true
             }
-            .disabled(store.records.isEmpty)
+            .disabled(store.records.isEmpty && store.storageIssue == nil)
             .alert("Clear task history?", isPresented: $showingClearConfirmation) {
                 Button("Cancel", role: .cancel) { }
                 Button("Clear History", role: .destructive) { store.clear() }
