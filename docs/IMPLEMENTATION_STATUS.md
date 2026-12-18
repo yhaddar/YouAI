@@ -43,16 +43,15 @@ See [docs/REQUESTED_FEATURES.md](REQUESTED_FEATURES.md) for the consolidated acc
 - 32 isolated Swift 6.2.1/Linux tests previously passed across action policy, state machine, file scope, endpoint transport and telephone-number normalization. The five new WhatsApp default-deny policy tests also passed in a separate isolated Swift 6.2.1/Linux package. This validates the pure policy logic only; it does not compile the full macOS app or verify Accessibility behavior on macOS. Coverage includes automatic local actions, explicit approval gates, blocked English/French/Arabic external-side-effect controls, Moroccan international/local phone formatting, and invalid phone-number rejection. This does not compile or verify the macOS Contacts/AppKit code.
 - This is not a full repository build: the complete repository checkout/package and all macOS app targets have not been built in this environment.
 - The Info.plist passed `plutil -lint`, and both macOS build/run shell scripts passed `bash -n` in this environment.
-- GitHub Actions is configured to run Swift package build/tests, generate the Xcode project, and build/test the macOS app on a supported macOS 15 runner. The first run on the corrected runner exposed macOS Contacts API incompatibilities; these have been fixed and a clean rerun is pending.
-- GitHub Actions run `50294849955` completed successfully for an earlier code state: Swift package build/tests, XcodeGen project generation, macOS app build, and macOS app scheme tests passed. It predates the latest WhatsApp identity/background, queue persistence, quit-warning and post-action verification changes; it is not verification of this branch.
-- The current `feat/complete-requested-workflows` branch has intentionally not triggered GitHub Actions yet, per the user's instruction to finish implementation first. The quit warning applies only to the explicit menu-bar Quit command and does not intercept system logout/shutdown.
-- No live FreeLLMAPI call or macOS runtime behavior has been verified on the user's M1 Mac.
+- GitHub Actions run `50306437277` passed on the `macos-26` runner for the consolidated PR head: Swift package build, Swift package tests, XcodeGen project generation, macOS app build and macOS app scheme tests all succeeded.
+- This is a full CI build/test of the repository, not a live runtime test on the user's MacBook M1. No live FreeLLMAPI call, WhatsApp Desktop interaction, Accessibility permission flow, notification/lock behavior or speech quality has been verified on the target Mac.
+- Earlier successful CI run `50294849955` covered an older code state and is superseded by `50306437277`.
 
 ## Not yet implemented or verified
 
 - Live connection to the user's selected OpenAI-compatible provider, including function/tool-call compatibility against that provider.
-- Image/OCR extraction, richer document formats, attachment preparation and secure file transfer.
-- Accessibility inspection now targets a running app by exact bundle identifier without a manual app-picker dialog. Robust multi-step automation, reliable window targeting, waits and recovery are still incomplete; keyboard shortcuts may foreground the target app.
+- General image/OCR extraction and richer document formats beyond the currently supported text/PDF extraction and WhatsApp image/PDF preview.
+- Accessibility inspection now targets a running app by exact bundle identifier without a manual app-picker dialog. Robust multi-step browser/page automation, reliable window targeting, waits and recovery are still incomplete; keyboard shortcuts may foreground the target app.
 - macOS build/runtime verification of the Accessibility integration and TCC permission flow.
 - Just-in-time permission request flows and runtime verification of each macOS permission on the target Mac.
 - Targeted Apple Events/Automation integrations.
@@ -60,10 +59,14 @@ See [docs/REQUESTED_FEATURES.md](REQUESTED_FEATURES.md) for the consolidated acc
 - Dedicated WhatsApp text-message and attachment workflows are implemented in code as described above. They still require target-M1 runtime verification and fail closed on ambiguous Accessibility controls. Generic Send/Attach/Upload/Paste controls remain blocked; only the dedicated approved workflows can invoke their specialized actions.
 - Contacts lookup and outgoing call handoff are implemented in code, but still require a successful macOS build and runtime verification with the Contacts permission prompt and FaceTime/iPhone Continuity or another configured calling app. The approval shows the exact contact and full number; YouAI can verify only that macOS accepted the `tel:` URL handoff, not that the call connected.
 - WhatsApp text messages now attempt a background-first Accessibility path without activating the WhatsApp window or posting global keystrokes. If draft staging cannot be verified, no Send action is attempted and the user must inspect the draft; if the dedicated AX Send action is rejected, the send outcome is reported as uncertain and the conversation/draft must be inspected before any retry. This is best-effort only; target-M1 verification is required. Attachment upload still requires foreground clipboard/keystroke interaction. WhatsApp Cloud API is not a drop-in replacement for a personal desktop account and requires a Business Platform setup, recipient opt-in and applicable template rules; do not silently switch the user's personal account to it.
-- Streaming responses, robust retries and timeout recovery.
+- Streaming responses and broader timeout/recovery behavior for every macOS integration.
 - Verify speech output voice availability and quality on the M1 Mac; validate Moroccan Darija transcription quality.
 - Full permission-request lifecycle and runtime validation.
-- Post-action verification, richer action audit details and task recovery; basic duplicate side-effect blocking and minimal local audit are implemented.
+- Background WhatsApp attachment sending; the current desktop workflow still requires foreground clipboard/keystroke staging.
+- Downstream exactly-once idempotency for WhatsApp Desktop UI actions; local checkpoints/correlation IDs prevent automatic replay but cannot guarantee delivery exactly once.
+- Independent concurrent task execution; tasks remain sequential to avoid shared conversation, approval and Accessibility races.
+- Process-independent continuation after explicit app Quit or user logout; queued prompts persist, but an active task stops and is marked interrupted.
+- Full post-action verification for every macOS integration; WhatsApp send and app-launch checks are stronger, but other actions still need broader verification.
 - Reproducible local unsigned Release build and launch scripts are available; code signing, notarization, DMG packaging and installer remain.
 - Full acceptance test on the user's M1 Mac.
 
@@ -87,6 +90,7 @@ Do not mark macOS runtime behavior verified until it has been tested on the targ
 - Added independent Settings toggles for task notifications and spoken task-completion announcements.
 - Added best-effort suppression while the macOS screen is locked or the logged-in session becomes inactive.
 - Added pure policy tests covering success, failure, disabled channels, locked/inactive-session suppression and generic notification text that avoids exposing task details.
-- The existing ChatViewModel remains retained by MascotPanelController, so current in-memory tasks can continue while the panel is collapsed or another app is active.
-- Task history/inbox and a bounded temporary queue are implemented separately. Encrypted history stores privacy-minimal per-step checkpoints with a schema version, stable local correlation UUID and lifecycle phase; no tool payloads are persisted. In-flight steps become uncertain after relaunch and are never replayed. Task notifications include an “Open Result” action bound to the task ID; when a typed URL/file result exists, the action opens that URL or reveals that exact authorized file in Finder. Otherwise it opens the matching chat response. Guaranteed lock-screen suppression remains best-effort and depends on macOS lock events.
+- The existing ChatViewModel remains retained by MascotPanelController, so tasks continue while the panel is collapsed or another app is active in the logged-in session. The explicit menu-bar Quit command warns when tasks or queued prompts remain; system logout/shutdown is not blocked.
+- Task history and a bounded encrypted queue are persisted in the AES-GCM archive. Up to five queued prompts (20,000 characters each) retain independent pause state and can be paused/resumed/cancelled; execution is sequential. Moving a queued prompt into active task history is atomic and fails closed if encrypted storage cannot save the transition. Safe restart retains the exact original prompt (up to 20,000 characters) only when interrupted before any tool execution or approval; in-flight steps become uncertain and are never replayed.
+- Task notifications include an “Open Result” action bound to the task ID; when a typed URL/file result exists, the action opens that URL or reveals that exact authorized file in Finder. Opaque result actions fall back to the matching chat after app restart. Guaranteed lock-screen suppression remains best-effort and depends on macOS lock events.
 - macOS notification authorization, notification-click handling, lock/unlock observation and speech behavior require successful CI plus target-M1 runtime verification. The click handler calls the completion handler and then activates the app on the main actor. See docs/PROACTIVE_ASSISTANT.md and docs/M1_ACCEPTANCE_TEST.md.
