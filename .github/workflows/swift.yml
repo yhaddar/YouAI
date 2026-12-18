@@ -5,13 +5,13 @@ on:
     branches: [main, "fix/**"]
   workflow_dispatch:
   push:
-    branches: [main, "feat/**", "fix/**"]
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: youai-swift-ci
+  group: youai-swift-ci-${{ github.event.pull_request.number || github.ref }}
 
   cancel-in-progress: true
 
