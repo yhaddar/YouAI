@@ -151,22 +151,22 @@ struct TaskHistorySection: View {
 
     private func label(for status: TaskHistoryStatus) -> String {
         switch status {
-        case .planning: "Planning"
-        case .awaitingApproval: "Needs approval"
-        case .executing: "Running"
-        case .succeeded: "Completed"
-        case .failed: "Failed"
-        case .cancelled: "Stopped"
-        case .interrupted: "Interrupted"
+        case .planning: return "Planning"
+        case .awaitingApproval: return "Needs approval"
+        case .executing: return "Running"
+        case .succeeded: return "Completed"
+        case .failed: return "Failed"
+        case .cancelled: return "Stopped"
+        case .interrupted: return "Interrupted"
         }
     }
 
     private func color(for status: TaskHistoryStatus) -> Color {
         switch status {
-        case .succeeded: .green
-        case .failed, .interrupted: .red
-        case .awaitingApproval: .orange
-        default: .secondary
+        case .succeeded: return .green
+        case .failed, .interrupted: return .red
+        case .awaitingApproval: return .orange
+        default: return .secondary
         }
     }
 }
