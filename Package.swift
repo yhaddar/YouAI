@@ -10,7 +10,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "YouAICore"),
-        .executableTarget(name: "YouAIApp", dependencies: ["YouAICore"]),
+        .executableTarget(name: "YouAIApp", dependencies: ["YouAICore"], exclude: ["Assets.xcassets"]),
         .testTarget(name: "YouAICoreTests", dependencies: ["YouAICore"])
     ]
 )
