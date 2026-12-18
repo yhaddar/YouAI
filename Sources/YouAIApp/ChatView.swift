@@ -479,7 +479,7 @@ final class ChatViewModel: ObservableObject {
             queuedTasks = taskQueue.items
             TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
             if suppliedText == draft { draft = "" }
-            messages.append(ChatMessage(role: .assistant, text: "Added to temporary queue (\(queuedTasks.count)/\(taskQueue.capacity)). It will start after the current task finishes. Pending tasks are cleared when the assistant quits."))
+            messages.append(ChatMessage(role: .assistant, text: "Added to encrypted queue (\(queuedTasks.count)/\(taskQueue.capacity)). It will start after the current task finishes and will wait for your approval to start after an app restart."))
             persistConversation()
             return
         }
