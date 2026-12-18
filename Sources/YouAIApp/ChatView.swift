@@ -488,9 +488,10 @@ final class ChatViewModel: ObservableObject {
                 return
             }
             queuedTasks = taskQueue.items
-            TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
+            persistQueuedTasks()
             if suppliedText == draft { draft = "" }
-            messages.append(ChatMessage(role: .assistant, text: "Added to encrypted queue (\(queuedTasks.count)/\(taskQueue.capacity)). It will start after the current task finishes and will wait for your approval to start after an app restart."))
+            let queueLocation = TaskHistoryStore.shared.storageIssue == nil ? "encrypted queue" : "temporary in-memory queue"
+            messages.append(ChatMessage(role: .assistant, text: "Added to \(queueLocation) (\(queuedTasks.count)/\(taskQueue.capacity)). It will start after the current task finishes and will wait for your approval to start after an app restart."))
             persistConversation()
             return
         }
@@ -524,7 +525,7 @@ final class ChatViewModel: ObservableObject {
     func removeQueuedTask(id: UUID) {
         taskQueue.remove(id: id)
         queuedTasks = taskQueue.items
-        TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
+        persistQueuedTasks()
     }
 
     func startQueuedTasksManually() {
@@ -534,27 +535,38 @@ final class ChatViewModel: ObservableObject {
     func pauseQueuedTask(id: UUID) {
         _ = taskQueue.pause(id: id)
         queuedTasks = taskQueue.items
-        TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
+        persistQueuedTasks()
     }
 
     func resumeQueuedTask(id: UUID) {
         _ = taskQueue.resume(id: id)
         queuedTasks = taskQueue.items
-        TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
+        persistQueuedTasks()
         startNextQueuedTask()
     }
 
     func clearQueuedTasks() {
         taskQueue.clear()
         queuedTasks = []
-        TaskHistoryStore.shared.setQueuedTasks([])
+        persistQueuedTasks()
+    }
+
+    private func persistQueuedTasks() {
+        let store = TaskHistoryStore.shared
+        store.setQueuedTasks(queuedTasks)
+        if store.storageIssue != nil {
+            messages.append(ChatMessage(
+                role: .error,
+                text: "Queue changes could not be saved to encrypted task storage. They remain in memory only and may be lost if YouAI quits; check Task History in Settings."
+            ))
+        }
     }
 
     private func startNextQueuedTask() {
         guard !isThinking, pendingAction == nil else { return }
         guard let next = taskQueue.items.first(where: { !$0.isPaused }) else {
             queuedTasks = taskQueue.items
-            TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
+            persistQueuedTasks()
             return
         }
         guard TaskHistoryStore.shared.storageIssue == nil,
