@@ -43,9 +43,14 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
         status == .interrupted && (checkpoints ?? []).contains { $0.phase == .executing || $0.phase == .awaitingApproval || $0.phase == .uncertain || $0.phase == .failed }
     }
 
+    private var hasSafeResumePrompt: Bool {
+        guard let resumePrompt, !resumePrompt.isEmpty else { return title.count <= 120 }
+        return resumePrompt.count <= 20_000
+    }
+
     public var canResumeFromStart: Bool {
         resumeSafety == true && status == .interrupted
-            && ((resumePrompt.map { !$0.isEmpty && $0.count <= 20_000 }) ?? (title.count <= 120))
+            && hasSafeResumePrompt
             && (checkpoints ?? []).allSatisfy { $0.phase == .prepared }
     }
 
