@@ -9,6 +9,7 @@ final class TaskHistoryStore: ObservableObject {
     static let shared = TaskHistoryStore()
     @Published private(set) var records: [TaskHistoryRecord] = []
     @Published private(set) var storageIssue: String?
+    @Published private(set) var requestedResumePrompt: String?
     private var storageIsWritable = true
     private let fileManager = FileManager.default
     private let maximumRecords = 100
@@ -37,8 +38,23 @@ final class TaskHistoryStore: ObservableObject {
     func update(id: UUID, state: AgentState) {
         guard let index = records.firstIndex(where: { $0.id == id }) else { return }
         records[index].status = TaskHistoryStatus(agentState: state)
+        // Once execution or approval has begun, replaying the original prompt
+        // could duplicate a side effect. Safety only moves from true to false.
+        if state == .executing || state == .awaitingApproval {
+            records[index].resumeSafety = false
+        }
         records[index].updatedAt = .now
         save()
+    }
+
+    func requestResumeFromStart(_ record: TaskHistoryRecord) {
+        guard record.canResumeFromStart else { return }
+        requestedResumePrompt = record.title
+    }
+
+    func consumeResumeRequest() -> String? {
+        defer { requestedResumePrompt = nil }
+        return requestedResumePrompt
     }
 
     func clear() {
