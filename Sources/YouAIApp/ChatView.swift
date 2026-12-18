@@ -612,6 +612,11 @@ final class ChatViewModel: ObservableObject {
         }
         do {
             let action = try await executor.prepare(call)
+            if cancellationRequested || Task.isCancelled {
+                executor.discard(action)
+                finishCancellation()
+                return
+            }
             switch ActionPolicy.decision(for: action.proposal) {
             case .allowed:
                 guard transition(to: .executing) else { return }
