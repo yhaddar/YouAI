@@ -342,7 +342,7 @@ struct TaskHistorySection: View {
                 Text(storageIssue)
                     .font(.caption).foregroundStyle(.orange)
             }
-            Text("History is encrypted locally. Step checkpoints contain action names and lifecycle markers only—not message text, recipients, file paths, document contents or UI element IDs. Interrupted in-flight actions are marked uncertain and must be checked manually; they are never replayed automatically.")
+            Text("Task history and safe-resume prompts are encrypted locally. Step checkpoints contain action names and lifecycle markers only—not tool arguments, recipients, file paths, document contents or UI element IDs. Interrupted in-flight actions are marked uncertain and must be checked manually; they are never replayed automatically.")
                 .font(.caption).foregroundStyle(.secondary)
             Button("Clear task history and queue", role: .destructive) {
                 showingClearConfirmation = true

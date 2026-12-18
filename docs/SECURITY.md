@@ -53,7 +53,8 @@ For a request to send a PDF:
 - Require on-device speech recognition support and set `requiresOnDeviceRecognition`; never fall back to network speech recognition.
 - Make microphone activity visible.
 - Keep logs minimal and redact secrets and sensitive content.
-- Provide controls to clear locally stored conversation/task history.
+- Provide controls to clear locally stored conversation/task history and encrypted queued prompts.
+- Store any exact prompt retained for safe restart only in the AES-GCM encrypted task archive; never place it in action audit logs or notification previews.
 - Never upload local files to the AI provider unless the user requested an operation that requires their contents; disclose the transfer before sending sensitive content.
 - Filename search sends only matching filenames and opaque IDs to FreeLLMAPI; keep absolute local paths and file contents out of search results.
 - Reading text/PDF contents requires a separate approval that warns the extracted content will be sent to FreeLLMAPI; enforce file-size limits.
