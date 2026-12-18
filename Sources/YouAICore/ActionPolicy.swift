@@ -53,7 +53,7 @@ public enum SendControlPolicy {
         "send", "resend", "submit", "forward", "share", "publish", "post", "attach", "attachment", "upload",
         "call", "dial", "buy", "purchase", "checkout", "pay", "order", "book", "reserve", "confirm", "subscribe",
         "envoyer", "transferer", "partager", "publier", "appeler", "telephoner",
-        "acheter", "commander", "payer", "reserver", "confirmer", "joindre", "televerser",
+        "acheter", "commander", "payer", "reserver", "confirmer", "joindre", "attacher", "televerser",
         "إرسال", "ارسال", "مشاركة", "نشر", "اتصال", "اتصل", "حجز", "تأكيد", "شراء", "دفع", "إرفاق", "ارفاق", "تحميل", "رفع"
     ]
 
