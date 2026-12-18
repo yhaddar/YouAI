@@ -9,10 +9,11 @@
 - [x] Route task-notification clicks to activate YouAI and open the chat window; target-Mac verification remains pending.
 - [x] Persist a bounded, local task history and recover unfinished records as interrupted after relaunch.
 - [x] Add a recent-task inbox in Settings with a confirmation-gated clear-history control.
-- [x] Add a bounded FIFO task queue (up to five prompts) with remove/clear controls and sequential execution; prompts are encrypted and restored after relaunch, waiting for explicit user start.
+- [x] Add a bounded FIFO task queue (up to five prompts) with independent pause/resume/cancel controls and sequential execution; prompts and pause state are encrypted and restored after relaunch, waiting for explicit user start.
 - [x] Persist typed per-step checkpoints, encrypted original prompts (up to 20,000 characters) and conservative safe-restart metadata; uncertain in-flight actions are never replayed.
-- [x] Add active-task pause/resume/cancel controls and a quit warning when work is pending; quitting still stops the active task.
+- [x] Add active-task pause/resume/cancel controls, per-queued-task pause/resume/cancel controls and a quit warning when work is pending; quitting still stops the active task.
 - [x] Add exact WhatsApp message/attachment approvals, duplicate-name phone-suffix checks, stronger post-send evidence checks and local task correlation IDs.
+- [x] Safely snapshot and restore all clipboard items/types during attachment staging; abort before Send if snapshot or restoration fails, and preserve user clipboard changes made during staging.
 - [ ] Downstream exactly-once idempotency for UI-driven WhatsApp actions is not available; uncertain outcomes require manual reconciliation.
 - [ ] Independent concurrent task execution is intentionally not implemented; the runner remains sequential to avoid shared UI/approval races.
 
