@@ -99,7 +99,9 @@ final class ContactsDirectory {
                 phoneOptions: options
             )
         }
-        let data = try JSONEncoder().encode(results)
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        let data = try encoder.encode(results)
         return "Matching contacts (maximum 10). Phone numbers are kept on this Mac; only the last four digits and labels are returned: \(String(data: data, encoding: .utf8) ?? "[]")"
     }
 
