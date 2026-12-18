@@ -473,7 +473,7 @@ final class ChatViewModel: ObservableObject {
         guard !text.isEmpty else { return }
         if isThinking || pendingAction != nil {
             guard taskQueue.enqueue(text) != nil else {
-                messages.append(ChatMessage(role: .error, text: "The task queue is full (maximum five). Remove a queued task or wait for the current task to finish."))
+                messages.append(ChatMessage(role: .error, text: "The task could not be queued. The queue holds at most five prompts, and each prompt is limited to 20,000 characters."))
                 return
             }
             queuedTasks = taskQueue.items

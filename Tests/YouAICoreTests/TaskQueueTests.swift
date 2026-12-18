@@ -33,6 +33,12 @@ final class TaskQueueTests: XCTestCase {
         XCTAssertEqual(queue.items.map(\.prompt), ["one", "two"])
     }
 
+    func testQueueRejectsPromptsLongerThanThePersistenceLimit() {
+        var queue = TaskQueue(capacity: 5)
+        XCTAssertNil(queue.enqueue(String(repeating: "x", count: TaskQueue.maximumPromptLength + 1)))
+        XCTAssertNotNil(queue.enqueue(String(repeating: "x", count: TaskQueue.maximumPromptLength)))
+    }
+
     func testQueueRejectsBlankPromptsAndEnforcesCapacity() {
         var queue = TaskQueue(capacity: 2)
         XCTAssertNil(queue.enqueue("  \n"))

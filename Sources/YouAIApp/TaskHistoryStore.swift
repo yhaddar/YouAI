@@ -38,7 +38,10 @@ final class TaskHistoryStore: ObservableObject {
     }
 
     func setQueuedTasks(_ tasks: [QueuedTask]) {
-        queuedTasks = Array(tasks.filter { !$0.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.prefix(maximumQueuedTasks))
+        queuedTasks = Array(tasks.filter {
+            let prompt = $0.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+            return !prompt.isEmpty && prompt.count <= TaskQueue.maximumPromptLength
+        }.prefix(maximumQueuedTasks))
         save()
     }
 
@@ -315,15 +318,15 @@ struct TaskHistorySection: View {
             }
             Text("History is encrypted locally. Step checkpoints contain action names and lifecycle markers only—not message text, recipients, file paths, document contents or UI element IDs. Interrupted in-flight actions are marked uncertain and must be checked manually; they are never replayed automatically.")
                 .font(.caption).foregroundStyle(.secondary)
-            Button("Clear task history", role: .destructive) {
+            Button("Clear task history and queue", role: .destructive) {
                 showingClearConfirmation = true
             }
             .disabled(store.records.isEmpty && store.storageIssue == nil)
-            .alert("Clear task history?", isPresented: $showingClearConfirmation) {
+            .alert("Clear task history and queued prompts?", isPresented: $showingClearConfirmation) {
                 Button("Cancel", role: .cancel) { }
-                Button("Clear History", role: .destructive) { store.clear() }
+                Button("Clear History & Queue", role: .destructive) { store.clear() }
             } message: {
-                Text("This permanently removes the locally saved task list. It does not undo actions already completed in other apps.")
+                Text("This permanently removes encrypted task history and all queued prompts from this Mac. It does not undo actions already completed in other apps.")
             }
             .confirmationDialog(
                 "Resume this task from the beginning?",

@@ -15,18 +15,22 @@ public struct QueuedTask: Identifiable, Codable, Sendable, Equatable {
 /// A bounded FIFO queue. It stores user prompts only; execution state and tool
 /// calls are never persisted or replayed by this type.
 public struct TaskQueue: Sendable {
+    public static let maximumPromptLength = 20_000
     public let capacity: Int
     public private(set) var items: [QueuedTask] = []
 
     public init(capacity: Int = 5, items: [QueuedTask] = []) {
         self.capacity = max(1, capacity)
-        self.items = Array(items.filter { !$0.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.prefix(self.capacity))
+        self.items = Array(items.filter {
+            let prompt = $0.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+            return !prompt.isEmpty && prompt.count <= Self.maximumPromptLength
+        }.prefix(self.capacity))
     }
 
     @discardableResult
     public mutating func enqueue(_ prompt: String) -> QueuedTask? {
         let normalized = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !normalized.isEmpty, items.count < capacity else { return nil }
+        guard !normalized.isEmpty, normalized.count <= Self.maximumPromptLength, items.count < capacity else { return nil }
         let task = QueuedTask(prompt: normalized)
         items.append(task)
         return task
