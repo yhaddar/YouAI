@@ -97,7 +97,7 @@ The companion AssistantIcon.imageset/assistant.svg is a static, flat-vector robo
 
 ## Known limitations and assumptions
 
-- The component is intentionally not wired into the host's chat state machine or floating-window controller. The integrating engineer should map the host model to AssistantState and place the component where the existing avatar is rendered.
+The mascot is wired into the floating assistant and follows ChatViewModel task state: planning, search-tool activity, local execution, approval waits, success, failure, cancellation, push-to-talk recording and spoken announcements. Both the floating launcher and expanded header render AssistantMascot. Task-completion speech drives the speaking pose and notification bubble; the menu-bar glyph remains a static icon.
 - State ownership, notification audio, TTS capture, approval flow and previous-state restoration belong to the host.
 - The live audio envelope is a visual proxy, not phoneme-level lip synchronization. Current host integration uses the built-in speaking mouth motion; it does not yet feed live microphone/TTS RMS amplitude into `audioLevel`.
 - The current menu-bar icon is static per state. It does not animate blink or listening pulses.
