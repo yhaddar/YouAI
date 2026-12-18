@@ -13,7 +13,7 @@ struct SettingsView: View {
     @AppStorage("provider.endpoint") private var endpoint = "http://127.0.0.1:31415/v1/chat/completions"
     @AppStorage("provider.model") private var model = "auto"
     @AppStorage("voice.speakResponses") private var speakResponses = false
-    @AppStorage("voice.language") private var voiceLanguage = "en"
+    @AppStorage("voice.language") private var voiceLanguage = "auto"
     @AppStorage("privacy.saveConversationHistory") private var saveConversationHistory = false
     @State private var apiKey = SecureCredentialStore.read()
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -79,12 +79,13 @@ struct SettingsView: View {
             }
             Section("Voice") {
                 Toggle("Speak assistant responses", isOn: $speakResponses)
-                HStack {
-                    Text("Speech language (input & output)")
-                    Spacer()
-                    Text("English").foregroundStyle(.secondary)
+                Picker("Speech language (input & output)", selection: $voiceLanguage) {
+                    Text("Automatic (match the conversation)").tag("auto")
+                    Text("Moroccan Arabic / Darija").tag("ar")
+                    Text("French").tag("fr")
+                    Text("English").tag("en")
                 }
-                Text("Push-to-Talk recognition and spoken replies are set to English.")
+                Text("Automatic mode detects the language of each response for speech output and uses your Mac’s current locale for on-device speech recognition. Choose a fixed language if you prefer.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Permissions") {
