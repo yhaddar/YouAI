@@ -1,6 +1,7 @@
 import AppKit
 import Contacts
 import Foundation
+import YouAICore
 
 enum ContactsDirectoryError: LocalizedError {
     case accessDenied
