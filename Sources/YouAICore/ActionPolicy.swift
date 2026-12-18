@@ -59,6 +59,14 @@ public enum SendControlPolicy {
 
     /// Generic accessibility clicks must never trigger an external side effect.
     /// Dedicated workflows must show the exact target and payload before enabling the action.
+    public static func isPasteControlLabel(_ label: String) -> Bool {
+        let normalized = label
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .lowercased()
+        let tokens = normalized.split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        return ["paste", "coller", "لصق"].contains { tokens.contains($0) }
+    }
+
     public static func isDestructiveControlLabel(_ label: String) -> Bool {
         let normalized = label
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
