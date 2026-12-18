@@ -41,7 +41,7 @@
 - This is not a full repository build: the complete repository checkout/package and all macOS app targets have not been built in this environment.
 - The Info.plist passed `plutil -lint`, and both macOS build/run shell scripts passed `bash -n` in this environment.
 - GitHub Actions is configured to run Swift package build/tests, generate the Xcode project, and build/test the macOS app on a macOS runner.
-- The latest GitHub Actions attempt associated with the current approval-policy edits was cancelled; rerun/green macOS CI is still required.
+- Recent GitHub Actions runs for this branch, including manual reruns, were cancelled before any job steps executed; there are no macOS build/test results to report. A successful macOS CI run is still required.
 - No live FreeLLMAPI call or macOS runtime behavior has been verified on the user's M1 Mac.
 
 ## Not yet implemented or verified
