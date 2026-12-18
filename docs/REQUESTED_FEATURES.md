@@ -26,7 +26,7 @@ This document consolidates the user's explicit follow-up requirements for the de
 ### Proactive task completion
 - [x] Add a task-specific “Open Result” notification action that opens the assistant and scrolls to the matching task response in chat.
 - [ ] Add a separate typed result action for verified local files or URLs, show the exact target, and open/reveal only that exact target when selected. The notification action currently opens the matching assistant response, not an external file.
-- [ ] Keep notification previews generic; speak the detailed summary only in the active unlocked session.
+- [x] Keep notification previews generic; speak the detailed summary only in the active unlocked session (runtime lock/session behavior still requires target-M1 verification).
 - [ ] Verify completion notifications and speech on the target M1 Mac, including lock, unlock, fast user switching and permission-denied cases.
 
 ### WhatsApp message and attachment workflow
