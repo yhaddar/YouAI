@@ -136,7 +136,7 @@ public struct AssistantMascot: View {
                     .position(x: 100, y: 98)
             }
 
-            if state == .notifying && !reduceMotion {
+            if state == .notifying && !reduceMotion && motion.time < 1.3 {
                 ForEach(0..<2, id: \.self) { index in
                     let delay = Double(index) * 0.3
                     let rawPhase = (motion.time - delay) / 1.0
@@ -449,10 +449,10 @@ private struct MascotMotion {
                 mouthX = talk.width
                 mouthY = audioLevel.map { CGFloat(0.25 + 0.75 * $0) } ?? talk.height
                 bodyY = 2 * sin(t * .pi * 2 / 1.2)
-                bulbAlpha = t < 0.8
+                bulbAlpha = t < 0.78
                     ? (t.truncatingRemainder(dividingBy: 0.26) < 0.16 ? 1 : 0.2)
                     : (t.truncatingRemainder(dividingBy: 0.45) < 0.225 ? 1 : 0.25)
-                bulbScale = t < 0.8
+                bulbScale = t < 0.78
                     ? (t.truncatingRemainder(dividingBy: 0.26) < 0.16 ? 1.2 : 1)
                     : 1
                 ringS = 0.8 + 0.6 * (t.truncatingRemainder(dividingBy: 1.0))
