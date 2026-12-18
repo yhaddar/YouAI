@@ -64,7 +64,8 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Inspect the app and select a self-chat/test contact; verify the chat title before attaching.
 - [ ] Select a harmless small test file from the user-authorized folder.
 - [ ] Separately ask YouAI to copy a file reference to the clipboard (not as part of a WhatsApp send); approve it and verify filename and size are shown, with no upload occurring.
-- [ ] Verify generic Command+V, context-menu Paste, and Open/Choose/Select file-picker actions in WhatsApp Desktop and WhatsApp Web are blocked with a clear message; do not attempt to upload the test file through the generic shortcut.
+- [ ] Verify generic Command+V and Paste controls are blocked in WhatsApp Desktop/Web.
+- [ ] Verify only conversation rows/cells and allowlisted navigation buttons can be clicked; unknown/icon-only buttons, menu items, Send/Attach/Upload and file-picker controls are blocked before approval.
 - [ ] Confirm generic clicks on Send, Share, Forward, Attach, Upload, Call, Pay, Book and Submit controls are blocked, and Return/Space shortcuts are unavailable.
 - [ ] End-to-end sending and attachment upload are intentionally deferred: the dedicated recipient/message/attachment approval flow is not implemented yet. Do not attempt to send or upload a real message/file with this build.
 - [ ] Once the dedicated workflow exists, repeat this section using only a self-chat/test contact and verify post-send confirmation; a posted keystroke alone is not proof of delivery.
