@@ -49,7 +49,13 @@ public enum ActionPolicy {
 
 
 public enum SendControlPolicy {
-    private static let indicators = ["send", "envoyer", "submit", "إرسال", "ارسال"]
+    private static let indicators = [
+        "send", "resend", "submit", "forward", "share", "publish", "post",
+        "call", "dial", "buy", "purchase", "checkout", "pay", "order", "book", "reserve", "confirm", "subscribe",
+        "envoyer", "transférer", "partager", "publier", "appeler", "téléphoner",
+        "acheter", "commander", "payer", "réserver", "confirmer",
+        "إرسال", "ارسال", "مشاركة", "نشر", "اتصال", "اتصل", "حجز", "تأكيد", "شراء", "دفع"
+    ]
 
     /// Generic accessibility clicks must never activate likely message/form submission controls.
     /// A dedicated workflow must display the exact recipient and payload before enabling send.
@@ -58,7 +64,8 @@ public enum SendControlPolicy {
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
             .lowercased()
         let indicators = ["delete", "remove", "trash", "erase", "format", "uninstall", "reset", "clear", "supprimer", "effacer", "vider", "désinstaller", "réinitialiser", "حذف", "مسح", "إزالة", "ازالة"]
-        return indicators.contains { normalized.contains($0) }
+        let tokens = normalized.split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        return indicators.contains { tokens.contains($0) }
     }
 
     public static func isSendControlLabel(_ label: String) -> Bool {
