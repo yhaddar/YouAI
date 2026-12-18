@@ -56,29 +56,17 @@ final class MacAccessibilityService {
         return AXIsProcessTrustedWithOptions(options)
     }
 
-    func inspectSelectedApplication() throws -> String {
+    func inspectApplication(bundleIdentifier: String) throws -> String {
         guard AXIsProcessTrusted() else {
             _ = requestPermissionPrompt()
             throw AccessibilityServiceError.permissionRequired
         }
-        let applications = NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular && $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
-            .sorted { ($0.localizedName ?? "").localizedCaseInsensitiveCompare($1.localizedName ?? "") == .orderedAscending }
-        guard !applications.isEmpty else { throw AccessibilityServiceError.noTargetApplication }
-
-        let alert = NSAlert()
-        alert.messageText = "Choose an application to inspect"
-        alert.informativeText = "YouAI reads visible control labels and roles only. Text-field contents are not read."
-        let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 320, height: 26), pullsDown: false)
-        for application in applications.prefix(30) {
-            picker.addItem(withTitle: application.localizedName ?? application.bundleIdentifier ?? "Unknown app")
-            picker.lastItem?.representedObject = application
-        }
-        alert.accessoryView = picker
-        alert.addButton(withTitle: "Inspect selected app")
-        alert.addButton(withTitle: "Cancel")
-        guard alert.runModal() == .alertFirstButtonReturn,
-              let application = picker.selectedItem?.representedObject as? NSRunningApplication else {
+        guard bundleIdentifier.range(of: #"^[A-Za-z0-9.-]+$"#, options: .regularExpression) != nil,
+              let application = NSWorkspace.shared.runningApplications.first(where: {
+                  $0.bundleIdentifier == bundleIdentifier &&
+                  $0.activationPolicy == .regular &&
+                  !$0.isTerminated
+              }) else {
             throw AccessibilityServiceError.noTargetApplication
         }
 
@@ -100,7 +88,7 @@ final class MacAccessibilityService {
 
         let payload: [String: Any] = [
             "application": application.localizedName ?? "Unknown application",
-            "bundle_identifier": application.bundleIdentifier ?? "",
+            "bundle_identifier": bundleIdentifier,
             "windows_inspected": min(windows.count, 5),
             "elements": try JSONSerialization.jsonObject(with: JSONEncoder().encode(snapshots))
         ]
