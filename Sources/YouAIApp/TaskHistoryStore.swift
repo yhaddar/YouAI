@@ -8,6 +8,8 @@ import YouAICore
 final class TaskHistoryStore: ObservableObject {
     static let shared = TaskHistoryStore()
     @Published private(set) var records: [TaskHistoryRecord] = []
+    @Published private(set) var storageIssue: String?
+    private var storageIsWritable = true
     private let fileManager = FileManager.default
     private let maximumRecords = 100
     private let keychainService = "com.yhaddar.YouAI"
@@ -40,23 +42,65 @@ final class TaskHistoryStore: ObservableObject {
     }
 
     func clear() {
+        if !storageIsWritable {
+            do {
+                if fileManager.fileExists(atPath: storageURL.path) {
+                    try fileManager.removeItem(at: storageURL)
+                }
+                storageIsWritable = true
+                storageIssue = nil
+            } catch {
+                storageIssue = "Saved task history couldn't be cleared. Check file permissions and try again."
+                return
+            }
+        }
         records.removeAll()
         save()
     }
 
     private func load() {
-        guard let combined = try? Data(contentsOf: storageURL),
-              let sealed = try? AES.GCM.SealedBox(combined: combined) else { return }
+        guard fileManager.fileExists(atPath: storageURL.path) else { return }
+
+        let combined: Data
+        do {
+            combined = try Data(contentsOf: storageURL)
+        } catch {
+            markLoadFailure("Saved task history couldn't be read. The existing file was left in place.")
+            return
+        }
+
+        let sealed: AES.GCM.SealedBox
+        do {
+            sealed = try AES.GCM.SealedBox(combined: combined)
+        } catch {
+            markLoadFailure("Saved task history appears damaged. The existing file was left in place.")
+            return
+        }
+
         let existingKey: SymmetricKey?
         do {
             existingKey = try loadExistingKey()
         } catch {
+            markLoadFailure("The task-history encryption key is unavailable. The existing file was left in place.")
             return
         }
-        guard let existingKey,
-              let plaintext = try? AES.GCM.open(sealed, using: existingKey),
-              let decoded = try? JSONDecoder().decode([TaskHistoryRecord].self, from: plaintext) else { return }
-        records = Array(decoded.sorted { $0.updatedAt > $1.updatedAt }.prefix(maximumRecords))
+        guard let existingKey else {
+            markLoadFailure("The task-history encryption key is missing. The existing file was left in place.")
+            return
+        }
+
+        do {
+            let plaintext = try AES.GCM.open(sealed, using: existingKey)
+            let decoded = try JSONDecoder().decode([TaskHistoryRecord].self, from: plaintext)
+            records = Array(decoded.sorted { $0.updatedAt > $1.updatedAt }.prefix(maximumRecords))
+        } catch {
+            markLoadFailure("Saved task history couldn't be decrypted. The existing file was left in place.")
+        }
+    }
+
+    private func markLoadFailure(_ message: String) {
+        storageIssue = message
+        storageIsWritable = false
     }
 
     private func recoverInterruptedTasks() {
@@ -75,6 +119,7 @@ final class TaskHistoryStore: ObservableObject {
     }
 
     private func save() {
+        guard storageIsWritable else { return }
         do {
             let directory = storageURL.deletingLastPathComponent()
             try fileManager.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -84,7 +129,9 @@ final class TaskHistoryStore: ObservableObject {
             guard let data = sealed.combined else { throw CocoaError(.fileWriteUnknown) }
             try data.write(to: storageURL, options: .atomic)
             try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: storageURL.path)
+            storageIssue = nil
         } catch {
+            storageIssue = "Task history couldn't be saved. Check available disk space and Keychain access."
             NSLog("YouAI task history could not be saved: %@", error.localizedDescription)
         }
     }
@@ -155,6 +202,10 @@ struct TaskHistorySection: View {
                             .foregroundStyle(color(for: record.status))
                     }
                 }
+            }
+            if let storageIssue = store.storageIssue {
+                Text(storageIssue)
+                    .font(.caption).foregroundStyle(.orange)
             }
             Text("History is stored locally with encryption. Tasks interrupted by quitting or a crash are marked Interrupted and are never automatically replayed.")
                 .font(.caption).foregroundStyle(.secondary)
