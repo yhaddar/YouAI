@@ -51,7 +51,7 @@ enum ProviderError: LocalizedError {
         case .insecureRemoteEndpoint: return "Remote API endpoints must use HTTPS. Plain HTTP is allowed only for the local 127.0.0.1 service."
         case .missingAPIKey: return "Add your provider API key in Settings → API Key."
         case let .http(code, message): return "FreeLLMAPI error (HTTP \(code)): \(message)"
-        case .emptyResponse: return "FreeLLMAPI returned no response."
+        case .emptyResponse: return "The configured provider returned no response."
         }
     }
 }
