@@ -45,7 +45,7 @@
 
 - Live FreeLLMAPI connection, including function/tool-call compatibility against the user's installed version.
 - Image/OCR extraction, richer document formats, attachment preparation and secure file transfer.
-- Robust multi-step Accessibility automation, reliable window targeting, waits and recovery; the current UI automation still depends on Accessibility and may foreground the target app.
+- Accessibility inspection now targets a running app by exact bundle identifier without a manual app-picker dialog. Robust multi-step automation, reliable window targeting, waits and recovery are still incomplete; keyboard shortcuts may foreground the target app.
 - macOS build/runtime verification of the Accessibility integration and TCC permission flow.
 - Just-in-time permission request flows and runtime verification of each macOS permission on the target Mac.
 - Targeted Apple Events/Automation integrations.
