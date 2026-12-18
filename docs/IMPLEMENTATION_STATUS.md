@@ -51,7 +51,8 @@
 - Targeted Apple Events/Automation integrations.
 - Browser page interaction beyond opening a URL.
 - WhatsApp message sending is not implemented. Generic Send controls remain blocked. A dedicated workflow is still required to verify the recipient chat title, exact message and attachment preview, request one final confirmation, send once, and verify the result.
-- Contacts lookup and outgoing call workflows are not implemented.
+- Contacts lookup is implemented through the macOS Contacts permission flow; tool results expose matching names and phone labels with only the last four digits, while full numbers remain local.
+- Outgoing calls are implemented as a confirmation-gated handoff to the macOS `tel:` handler. The approval shows the exact contact and full number. The app can verify only that macOS accepted the URL handoff, not that the call connected; this path still needs runtime testing with FaceTime/iPhone Continuity or another configured calling app.
 - True background WhatsApp Desktop control is not guaranteed; Accessibility automation may require bringing the app to the foreground. A supported provider API would be needed for reliable hidden operation.
 - Streaming responses, robust retries and timeout recovery.
 - Verify speech output voice availability and quality on the M1 Mac; validate Moroccan Darija transcription quality.
