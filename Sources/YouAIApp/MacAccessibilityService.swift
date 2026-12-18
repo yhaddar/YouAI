@@ -9,6 +9,7 @@ enum AccessibilityServiceError: LocalizedError {
     case noTargetApplication
     case staleElement
     case unsupportedElement
+    case whatsappAttachmentRequiresDedicatedFlow
     case actionFailed(AXError)
 
     var errorDescription: String? {
@@ -21,6 +22,8 @@ enum AccessibilityServiceError: LocalizedError {
             return "That UI control is no longer available. Inspect the app again before trying another action."
         case .unsupportedElement:
             return "That UI element does not support the requested action."
+        case .whatsappAttachmentRequiresDedicatedFlow:
+            return "Pasting into WhatsApp is blocked until YouAI has a dedicated workflow that confirms the exact recipient, message and attachment before upload."
         case let .actionFailed(error):
             return "macOS Accessibility action failed: \(error.rawValue)."
         }
@@ -151,6 +154,9 @@ final class MacAccessibilityService {
             keyCode = 0
             flags = .maskCommand
         case "command+v":
+            guard application.bundleIdentifier?.localizedCaseInsensitiveContains("whatsapp") != true else {
+                throw AccessibilityServiceError.whatsappAttachmentRequiresDedicatedFlow
+            }
             keyCode = 9
             flags = .maskCommand
         default:
