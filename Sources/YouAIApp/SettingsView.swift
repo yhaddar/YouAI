@@ -183,6 +183,7 @@ struct SettingsView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshPermissionStatus()
+            Task { notificationStatus = await TaskCompletionAnnouncer.shared.authorizationStatus() }
         }
     }
 
