@@ -63,7 +63,10 @@ final class ContactsDirectory {
         ]
         let request = CNContactFetchRequest(keysToFetch: keys)
         let digits = query.filter(\.isNumber)
-        request.predicate = digits.count >= 3 && digits.count == query.count
+        let phoneQuery = digits.count >= 3 && query.allSatisfy {
+            $0.isNumber || ["+", "-", "(", ")", " ", "."].contains($0)
+        }
+        request.predicate = phoneQuery
             ? CNContact.predicateForContacts(matchingPhoneNumber: query)
             : CNContact.predicateForContacts(matchingName: query)
 
@@ -109,7 +112,9 @@ final class ContactsDirectory {
         }
         let selected = contact.phoneNumbers[phoneIndex]
         let rawNumber = selected.value.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        let normalized = rawNumber.filter { $0.isNumber || ($0 == "+" && rawNumber.first == "+") }
+        let normalized = String(rawNumber.enumerated().compactMap { index, character in
+            character.isNumber || (index == 0 && character == "+") ? character : nil
+        })
         let digitCount = normalized.filter(\.isNumber).count
         guard (7...15).contains(digitCount) else {
             throw ContactsDirectoryError.invalidPhoneNumber
