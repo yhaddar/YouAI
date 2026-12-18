@@ -31,7 +31,17 @@ final class TaskHistoryStore: ObservableObject {
 
     func begin(id: UUID, title: String) {
         records.removeAll { $0.id == id }
-        records.insert(TaskHistoryRecord(id: id, title: Self.safeTitle(title)), at: 0)
+        // The history title is capped and single-line. Only expose a resume
+        // action when that representation is byte-for-byte the original prompt.
+        let canSafelyRecreatePrompt = title.count <= 120 && title == Self.safeTitle(title)
+        records.insert(
+            TaskHistoryRecord(
+                id: id,
+                title: Self.safeTitle(title),
+                resumeSafety: canSafelyRecreatePrompt
+            ),
+            at: 0
+        )
         trimAndSave()
     }
 
