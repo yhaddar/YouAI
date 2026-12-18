@@ -393,7 +393,7 @@ final class LocalToolExecutor {
             return try await contacts.search(query: args.query)
 
         case "place_call":
-            let args = try decode(PlaceCallArguments.self, from: action.call.function.arguments)
+            _ = try decode(PlaceCallArguments.self, from: action.call.function.arguments)
             return try await contacts.requestCall(approvalID: action.call.id)
 
         case "list_running_applications":
