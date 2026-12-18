@@ -61,7 +61,7 @@ public enum SendControlPolicy {
         return indicators.contains { normalized.contains($0) }
     }
 
-    public static func isSendControlLabel(_ label: String) {
+    public static func isSendControlLabel(_ label: String) -> Bool {
         let normalized = label
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
             .lowercased()
