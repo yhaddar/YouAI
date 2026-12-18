@@ -585,7 +585,7 @@ final class ChatViewModel: ObservableObject {
                     conversation.append(ProviderMessage(role: "tool", content: result, toolCallID: call.id))
                 } catch {
                     audit.record(tool: call.function.name, outcome: "failed")
-                    conversation.append(ProviderMessage(role: "tool", content: "Read-only tool failed: \(error.localizedDescription)", toolCallID: call.id))
+                    conversation.append(ProviderMessage(role: "tool", content: "Tool action failed: \(error.localizedDescription)", toolCallID: call.id))
                 }
                 pendingToolIndex += 1
                 if cancellationRequested || Task.isCancelled {
