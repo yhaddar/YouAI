@@ -369,12 +369,8 @@ final class ChatViewModel: ObservableObject {
                         "type": .string("string"),
                         "description": .string("The exact opaque file ID returned by search_files.")
                     ]),
-                    "recipient": .object([
-                        "type": .string("string"),
-                        "description": .string("The exact WhatsApp chat recipient whose conversation is currently being prepared.")
-                    ])
                 ]),
-                "required": .array([.string("file_id"), .string("recipient")]),
+                "required": .array([.string("file_id")]),
                 "additionalProperties": .bool(false)
             ]
         )),
