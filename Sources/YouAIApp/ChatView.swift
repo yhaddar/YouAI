@@ -965,6 +965,7 @@ struct ChatView: View {
                                         Button("Start next task") { model.startQueuedTasksManually() }
                                             .font(.caption)
                                             .buttonStyle(.plain)
+                                            .disabled(model.queuedTasks.allSatisfy(\.isPaused))
                                     }
                                     Button("Clear queue") { model.clearQueuedTasks() }
                                         .font(.caption)
