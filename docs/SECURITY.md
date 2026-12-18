@@ -22,7 +22,7 @@ Always request explicit confirmation immediately before:
 
 Approval must describe the exact action and target. A broad approval for a task must not silently authorize newly discovered sensitive actions. Reconfirm if the target, content or consequence changes.
 
-- Generic Send, Attach and Upload controls are blocked; Command+V, context-menu Paste, and generic Open/Choose/Select file-picker controls are blocked in WhatsApp Desktop and detected WhatsApp Web windows until a dedicated recipient/message/attachment confirmation workflow exists.
+- Generic Send, Attach and Upload controls are blocked. In an inspected WhatsApp Desktop/Web context, generic Accessibility clicks use default-deny: only selecting conversation rows/cells and a small allowlist of navigation buttons (Chats, Calls, Status, Communities, Search, New chat, Back, Close and localized equivalents) are allowed. Unknown, icon-only, menu and file-picker controls are blocked. Command+V and Paste controls are blocked. These restrictions remain until a dedicated recipient/message/attachment confirmation workflow exists.
 
 ## Contacts and calling
 
