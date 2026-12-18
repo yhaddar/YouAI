@@ -169,7 +169,9 @@ final class TaskHistoryStore: ObservableObject {
         records.removeAll()
         queuedTasks.removeAll()
         save()
-        NotificationCenter.default.post(name: .youAITaskHistoryCleared, object: nil)
+        if storageIssue == nil {
+            NotificationCenter.default.post(name: .youAITaskHistoryCleared, object: nil)
+        }
     }
 
     private func load() {
