@@ -59,9 +59,12 @@ public struct AssistantMascot: View {
                 if state == .notifying, let bubbleText, !bubbleText.isEmpty {
                     MascotBubble(text: bubbleText, size: size, palette: palette)
                         .transition(
-                            reduceMotion
-                            ? .opacity
-                            : .scale(scale: 0.6, anchor: .bottomLeading).combined(with: .opacity)
+                            .asymmetric(
+                                insertion: reduceMotion
+                                    ? .opacity
+                                    : .scale(scale: 0.6, anchor: .bottomLeading).combined(with: .opacity),
+                                removal: .opacity.animation(.easeOut(duration: 0.2))
+                            )
                         )
                         .offset(x: size * 0.07, y: -size * 0.10)
                         .zIndex(5)
