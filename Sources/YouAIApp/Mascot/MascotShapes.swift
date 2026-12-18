@@ -77,16 +77,17 @@ internal struct MascotMouthShape: Shape {
             path.move(to: p(9, 18))
             path.addCurve(to: p(43, 14), control1: p(18, 3), control2: p(31, 29))
         case .teeth:
-            path.addRoundedRect(in: CGRect(x: p(9, 9).x, y: p(9, 9).y, width: rect.width * 34 / 52, height: rect.height * 15 / 36), cornerSize: CGSize(width: 6, height: 6))
+            path = RoundedRectangle(cornerRadius: 6, style: .continuous).path(
+                in: CGRect(x: p(9, 9).x, y: p(9, 9).y, width: rect.width * 34 / 52, height: rect.height * 15 / 36)
+            )
         case .talk:
             path.addEllipse(in: CGRect(x: p(12, 6).x, y: p(12, 6).y, width: rect.width * 28 / 52, height: rect.height * 22 / 36))
         case .frown:
             path.move(to: p(14, 21))
-            path.addQuadCurve(to: p(38, 21), control: p(26, 3))
+            path.addQuadCurve(to: p(38, 21), control: p(26, 12))
         case .grin:
             path.move(to: p(4, 7))
-            path.addQuadCurve(to: p(48, 7), control: p(26, 42))
-            path.addLine(to: p(48, 7))
+            path.addQuadCurve(to: p(48, 7), control: p(26, 32))
             path.closeSubpath()
         case .sad:
             path.move(to: p(8, 26))
