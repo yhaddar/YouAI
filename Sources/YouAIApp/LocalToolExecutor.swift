@@ -265,7 +265,8 @@ final class LocalToolExecutor {
             let proposal = ActionProposal(
                 toolID: call.function.name,
                 summary: "Copy a selected file reference to the clipboard",
-                risk: .localMutation
+                risk: .localMutation,
+                requiresExplicitApproval: true
             )
             return PendingLocalAction(
                 id: call.id,
