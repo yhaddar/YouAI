@@ -325,7 +325,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "copy_file_to_clipboard",
-            description: "Copy a file reference from the user-selected folder to the macOS clipboard as a routine preparation step when the user requested an attachment. This does not send or upload the file; the final send still requires a dedicated recipient-and-message confirmation.",
+            description: "After explicit approval, copy a file reference from the user-selected folder to the macOS clipboard when preparing an attachment. This does not send or upload the file; the final send still requires a dedicated recipient-and-message confirmation.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
