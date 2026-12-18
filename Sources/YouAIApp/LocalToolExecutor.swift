@@ -518,6 +518,7 @@ final class LocalToolExecutor {
                 throw LocalToolError.folderAccessDenied(root.lastPathComponent)
             }
             let normalizedQuery = Self.normalizedSearchText(query)
+            guard !normalizedQuery.isEmpty else { throw LocalToolError.invalidArguments }
 
             let searchResult = await Task.detached(priority: .userInitiated) {
                 let enumerator = FileManager.default.enumerator(
