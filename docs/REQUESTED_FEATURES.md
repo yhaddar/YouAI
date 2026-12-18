@@ -42,7 +42,7 @@ This document consolidates the user's explicit follow-up requirements for the de
 ### Durable task execution
 - [x] Persist typed resume-safety metadata without secrets, document contents or stale Accessibility element IDs. Legacy records without this metadata are not resumable.
 - [x] Add bounded typed per-step checkpoints and stable local correlation/idempotency UUIDs; these prevent automatic replay after interruption but are not downstream-enforced idempotency guarantees.
-- [x] Persist up to five queued prompts (maximum 20,000 characters each) in the encrypted archive and restore them after relaunch in a waiting state. Starting them requires an explicit user action. Clearing task history also clears the queued prompts.
+- [x] Persist up to five queued prompts (maximum 20,000 characters each) in the encrypted archive and restore them after relaunch in a waiting state. Moving a prompt into active history is atomic before execution starts. Starting them requires an explicit user action. Clearing task history also clears the queued prompts.
 - [x] Keep the task runner owned by the app-lifetime mascot controller while the logged-in session is active; quitting while work is pending shows an explicit warning. Quitting still stops the active task. Encrypted queued prompts survive relaunch but require an explicit user start.
 - [x] Add pause, resume and cancel controls for the active task. Pause takes effect at safe boundaries and does not interrupt an in-flight OS/provider operation; independent concurrent tasks are not implemented.
 - [x] On relaunch, show interrupted tasks and offer a user-reviewed restart from the beginning only when the task was interrupted before any tool execution or approval; never automatically replay external side effects.

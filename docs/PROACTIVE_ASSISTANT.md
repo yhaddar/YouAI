@@ -31,7 +31,7 @@
 ## In-memory task queue
 
 - A bounded FIFO queue accepts up to five additional prompts while a task is running or awaiting approval; queue prompts are encrypted locally and restored after relaunch in a waiting state.
-- Queue prompts are encrypted in the same local AES-GCM archive as task history. On relaunch, they are restored in order but remain idle until the user selects Start next task; there is no automatic replay.
+- Queue prompts are encrypted in the same local AES-GCM archive as task history. Moving a queued prompt into active task history is persisted atomically using the same task ID before execution starts. On relaunch, remaining prompts are restored in order but remain idle until the user selects Start next task; there is no automatic replay.
 - Users can remove individual queued prompts or clear the queue. Tasks start sequentially only after the current task reaches a terminal state.
 - The active task has pause/resume/cancel controls; queued prompts can be removed individually or cleared. Independent concurrent task execution is not implemented.
 

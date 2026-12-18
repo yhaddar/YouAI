@@ -468,7 +468,7 @@ final class ChatViewModel: ObservableObject {
 
     func send() { send(text: draft) }
 
-    func send(text suppliedText: String) {
+    func send(text suppliedText: String, taskID suppliedTaskID: UUID? = nil) {
         let text = suppliedText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         if isThinking || pendingAction != nil {
@@ -484,9 +484,11 @@ final class ChatViewModel: ObservableObject {
             return
         }
         executor.clearCompletionResultAction()
-        let taskID = UUID()
+        let taskID = suppliedTaskID ?? UUID()
         currentTaskID = taskID
-        TaskHistoryStore.shared.begin(id: taskID, title: text)
+        if suppliedTaskID == nil {
+            TaskHistoryStore.shared.begin(id: taskID, title: text)
+        }
         guard transition(to: .planning) else {
             messages.append(ChatMessage(role: .error, text: errorMessage ?? "The assistant could not start this task."))
             return
@@ -532,8 +534,8 @@ final class ChatViewModel: ObservableObject {
             return
         }
         queuedTasks = taskQueue.items
-        TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
-        send(text: next.prompt)
+        TaskHistoryStore.shared.beginQueuedTask(next)
+        send(text: next.prompt, taskID: next.id)
     }
 
     func approvePendingAction() {

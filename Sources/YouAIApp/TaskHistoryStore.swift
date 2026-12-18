@@ -45,6 +45,24 @@ final class TaskHistoryStore: ObservableObject {
         save()
     }
 
+    /// Atomically moves a queued prompt into task history before execution starts.
+    /// Reusing the queue item's ID makes a crash between dequeue and execution
+    /// recoverable without leaving a duplicate queued copy.
+    func beginQueuedTask(_ task: QueuedTask) {
+        queuedTasks.removeAll { $0.id == task.id }
+        records.removeAll { $0.id == task.id }
+        let canSafelyRecreatePrompt = task.prompt.count <= 120 && task.prompt == Self.safeTitle(task.prompt)
+        records.insert(
+            TaskHistoryRecord(
+                id: task.id,
+                title: Self.safeTitle(task.prompt),
+                resumeSafety: canSafelyRecreatePrompt
+            ),
+            at: 0
+        )
+        trimAndSave()
+    }
+
     func begin(id: UUID, title: String) {
         records.removeAll { $0.id == id }
         // The history title is capped and single-line. Only expose a resume
