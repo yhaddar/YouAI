@@ -172,7 +172,7 @@ final class MacAccessibilityService {
             throw AccessibilityServiceError.unsupportedElement
         }
 
-        guard application.activate(options: [.activateIgnoringOtherApps]) else {
+        guard application.activate() else {
             throw AccessibilityServiceError.staleElement
         }
         try await Task.sleep(nanoseconds: 180_000_000)
