@@ -24,7 +24,7 @@ public struct MascotMenuBarIcon: View {
                 .position(x: 12.9, y: 4.2)
 
             RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(Color.black)
+                .stroke(Color.black, lineWidth: 1.2)
                 .frame(width: 14, height: 11)
                 .position(x: 9, y: 9.5)
 
@@ -64,28 +64,28 @@ public struct MascotMenuBarIcon: View {
     private var eyeArtwork: some View {
         switch state {
         case .error:
-            MenuCross().stroke(Color.white, style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
+            MenuCross().stroke(Color.black, style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
                 .frame(width: 3, height: 3).position(x: 6.1, y: 8.7)
-            MenuCross().stroke(Color.white, style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
+            MenuCross().stroke(Color.black, style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
                 .frame(width: 3, height: 3).position(x: 11.9, y: 8.7)
         case .listening, .notifying:
             HStack(spacing: 3) {
-                Capsule().fill(Color.white).frame(width: 2.6, height: 4)
-                Capsule().fill(Color.white).frame(width: 2.6, height: 4)
+                Capsule().fill(Color.black).frame(width: 2.6, height: 4)
+                Capsule().fill(Color.black).frame(width: 2.6, height: 4)
             }
             .position(x: 9, y: 8.4)
         case .done:
             HStack(spacing: 3) {
-                MenuHappyEye().stroke(Color.white, style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
+                MenuHappyEye().stroke(Color.black, style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
                     .frame(width: 4, height: 2.5)
-                MenuHappyEye().stroke(Color.white, style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
+                MenuHappyEye().stroke(Color.black, style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
                     .frame(width: 4, height: 2.5)
             }
             .position(x: 9, y: 8.6)
         default:
             HStack(spacing: 3) {
-                Circle().fill(Color.white).frame(width: 2, height: 2)
-                Circle().fill(Color.white).frame(width: 2, height: 2)
+                Circle().fill(Color.black).frame(width: 2, height: 2)
+                Circle().fill(Color.black).frame(width: 2, height: 2)
             }
             .position(x: 9, y: 8.5)
         }
@@ -95,21 +95,21 @@ public struct MascotMenuBarIcon: View {
     private var mouthArtwork: some View {
         switch state {
         case .speaking, .notifying, .listening:
-            Ellipse().fill(Color.white).frame(width: 3.4, height: 3.8).position(x: 9, y: 12.1)
+            Ellipse().fill(Color.black).frame(width: 3.4, height: 3.8).position(x: 9, y: 12.1)
         case .error:
-            MenuFrown().stroke(Color.white, style: StrokeStyle(lineWidth: 1, lineCap: .round))
+            MenuFrown().stroke(Color.black, style: StrokeStyle(lineWidth: 1, lineCap: .round))
                 .frame(width: 4, height: 2).position(x: 9, y: 12.2)
         case .done:
-            MenuSmile().stroke(Color.white, style: StrokeStyle(lineWidth: 1, lineCap: .round))
+            MenuSmile().stroke(Color.black, style: StrokeStyle(lineWidth: 1, lineCap: .round))
                 .frame(width: 5, height: 2.5).position(x: 9, y: 11.8)
         case .waiting:
-            Capsule().fill(Color.white).frame(width: 3.5, height: 1).position(x: 9, y: 12)
+            Capsule().fill(Color.black).frame(width: 3.5, height: 1).position(x: 9, y: 12)
         default:
-            Capsule().fill(Color.white).frame(width: 3, height: 1).position(x: 9, y: 12)
+            Capsule().fill(Color.black).frame(width: 3, height: 1).position(x: 9, y: 12)
         }
     }
 
-    /// Creates a monochrome template image suitable for an `NSStatusItem`.
+    /// Creates a monochrome template image suitable for an NSStatusItem.
     @MainActor
     public static func nsImage(for state: AssistantState) -> NSImage {
         let renderer = ImageRenderer(content: MascotMenuBarIcon(state: state))
