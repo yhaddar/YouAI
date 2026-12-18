@@ -537,6 +537,7 @@ final class ChatViewModel: ObservableObject {
     func mascotDidFinish() {
         guard mascotState == .done || mascotState == .error else { return }
         mascotState = .idle
+        mood = .idle
     }
 
     private func stateForAgent() -> AssistantState {
