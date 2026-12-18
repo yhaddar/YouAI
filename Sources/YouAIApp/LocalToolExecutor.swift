@@ -124,7 +124,7 @@ final class LocalToolExecutor {
             let proposal = ActionProposal(
                 toolID: call.function.name,
                 summary: "Ask \(name) to quit",
-                risk: .localMutation
+                risk: .destructive
             )
             return PendingLocalAction(
                 id: call.id,
@@ -166,7 +166,7 @@ final class LocalToolExecutor {
                   let url = components.url else {
                 throw LocalToolError.invalidURL
             }
-            let proposal = ActionProposal(toolID: call.function.name, summary: "Open \(host) in your default browser", risk: .externalSideEffect)
+            let proposal = ActionProposal(toolID: call.function.name, summary: "Open \(host) in your default browser", risk: .localMutation)
             return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Open \(url.absoluteString) in your default browser")
 
         case "select_folder":
@@ -182,9 +182,8 @@ final class LocalToolExecutor {
         case "inspect_running_app":
             let proposal = ActionProposal(
                 toolID: call.function.name,
-                summary: "Inspect accessible controls in an app you choose",
-                risk: .readOnly,
-                requiresExplicitApproval: true
+                summary: "Inspect accessible controls in the app needed for this task",
+                risk: .readOnly
             )
             return PendingLocalAction(
                 id: call.id,
