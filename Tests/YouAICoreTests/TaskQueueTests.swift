@@ -32,6 +32,18 @@ final class TaskQueueTests: XCTestCase {
         XCTAssertNil(queue.enqueue("another task"))
     }
 
+    func testPausedQueueItemsAreSkippedUntilResumed() {
+        var queue = TaskQueue(capacity: 4)
+        let first = queue.enqueue("first")!
+        _ = queue.enqueue("second")
+        XCTAssertTrue(queue.pause(id: first.id))
+
+        XCTAssertEqual(queue.dequeueNextRunnable()?.prompt, "second")
+        XCTAssertNil(queue.dequeueNextRunnable())
+        XCTAssertTrue(queue.resume(id: first.id))
+        XCTAssertEqual(queue.dequeueNextRunnable()?.prompt, "first")
+    }
+
     func testQueueCanRemoveAndClearPendingTasks() {
         var queue = TaskQueue(capacity: 3)
         let first = queue.enqueue("first")

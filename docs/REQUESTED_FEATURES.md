@@ -42,7 +42,7 @@ This document consolidates the user's explicit follow-up requirements for the de
 - [x] Persist typed resume-safety metadata without secrets, document contents or stale Accessibility element IDs. Legacy records without this metadata are not resumable.
 - [x] Add bounded typed per-step checkpoints and stable local correlation/idempotency UUIDs; these prevent automatic replay after interruption but are not downstream-enforced idempotency guarantees.
 - [x] Keep the task runner owned by the app-lifetime mascot controller while the logged-in session is active; quitting the app still stops execution.
-- [x] Add pause, resume and cancel controls for the active task. Pause takes effect at safe boundaries and does not interrupt an in-flight OS/provider operation; independent concurrent tasks are not implemented.
+- [x] Add pause/resume/cancel controls for the active task and independent pause/resume/cancel controls for each queued task. Pausing is cooperative at safe boundaries; queued tasks remain sequential, and independent concurrent execution is not implemented.
 - [x] On relaunch, show interrupted tasks and offer a user-reviewed restart from the beginning only when the task was interrupted before any tool execution or approval; never automatically replay external side effects.
 - [ ] Add downstream-enforced idempotency, broader post-action verification, timeout handling and structured recovery for external integrations.
 

@@ -16,7 +16,7 @@
 - macOS notification authorization is requested explicitly from Settings. Task completion never triggers a surprise permission prompt. If notification permission is denied, speech can still announce the result when enabled; the Settings screen explains how to re-enable notifications in System Settings.
 - Announcements are suppressed when the app observes a screen lock or the macOS user session becoming inactive (such as fast user switching). These are best-effort signals, not a security boundary; verify behavior on the target macOS release. The app process normally ends when the user logs out; no announcements are expected after logout.
 - The ChatViewModel is retained by the app-lifetime MascotPanelController, so tasks continue while the panel is collapsed or another app is active in the logged-in session. Quitting YouAI or terminating the process stops execution.
-- The active task supports cooperative pause/resume/cancel. Pause takes effect after an in-flight provider response and before the next tool action; it never interrupts an OS action already in progress.
+- The active task supports cooperative pause/resume/cancel. Each queued task can also be paused, resumed or removed independently; the scheduler skips paused items and preserves FIFO order among runnable tasks. Pause takes effect after an in-flight provider response and before the next tool action; it never interrupts an OS action already in progress.
 - Encrypted task history now includes bounded typed step checkpoints: schema version, sequence, opaque tool-call ID, action name, stable local correlation UUID, phase and timestamps. It excludes tool arguments, message bodies, recipients, file paths, document contents and stale Accessibility IDs. On relaunch, in-flight steps become uncertain and require manual reconciliation; no action is replayed. Local UUIDs are not a downstream idempotency guarantee.
 - Notifications include an “Open Result” action and carry the task ID plus an opaque result-action ID. For a validated HTTP(S) URL or an authorized local file opened during the task or returned as a unique file-search match, selecting it opens that URL or reveals that exact file in Finder. The target remains in memory only; after app restart the action safely falls back to the chat result.
 - Notification delivery, speech output, and screen-lock behavior require macOS runtime verification; a Linux Swift package test cannot verify those APIs.
@@ -31,9 +31,9 @@
 ## In-memory task queue
 
 - A bounded FIFO queue accepts up to five additional prompts while a task is running or awaiting approval.
-- Users can remove individual queued prompts or clear the queue. Tasks start sequentially only after the current task reaches a terminal state.
+- Users can pause, resume or remove individual queued prompts, or clear the queue. Tasks start sequentially only after the current task reaches a terminal state; paused items are skipped until resumed.
 - Queue contents are intentionally not persisted; quitting YouAI discards them. They are not automatically replayed after relaunch.
-- The active task has pause/resume/cancel controls; queued prompts can be removed individually or cleared. The queue is sequential and is not persisted. Independent concurrent task execution is not implemented.
+- The active task has pause/resume/cancel controls; queued prompts have independent pause/resume/remove controls and can also be cleared. The queue is sequential and is not persisted. Independent concurrent task execution is not implemented.
 
 ## Next implementation steps
 

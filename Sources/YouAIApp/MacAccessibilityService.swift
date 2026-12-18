@@ -54,7 +54,7 @@ enum AccessibilityServiceError: LocalizedError {
         case .whatsappAttachmentFileInvalid:
             return "The selected attachment is no longer a regular local file. Search for it again before sending."
         case .whatsappClipboardUnavailable:
-            return "YouAI could not stage the selected file reference in the clipboard. No attachment was sent."
+            return "YouAI could not safely stage or restore the clipboard. The attachment was not sent; inspect WhatsApp and the clipboard before retrying."
         case let .actionFailed(error):
             return "macOS Accessibility action failed: \(error.rawValue)."
         }
@@ -497,13 +497,13 @@ final class MacAccessibilityService {
         }
         pasteboard.clearContents()
         guard pasteboard.writeObjects([fileURL as NSURL]) else {
-            restorePasteboard(previousItems, onlyIfChangeCount: pasteboard.changeCount)
+            _ = restorePasteboard(previousItems, onlyIfChangeCount: pasteboard.changeCount)
             throw AccessibilityServiceError.whatsappClipboardUnavailable
         }
         let temporaryChangeCount = pasteboard.changeCount
         guard let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: true),
               let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: false) else {
-            restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
+            _ = restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
             throw AccessibilityServiceError.whatsappClipboardUnavailable
         }
         keyDown.flags = .maskCommand
@@ -513,15 +513,20 @@ final class MacAccessibilityService {
         do {
             try await Task.sleep(nanoseconds: 500_000_000)
         } catch {
-            restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
+            guard restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount) else {
+                throw AccessibilityServiceError.whatsappClipboardUnavailable
+            }
             throw error
         }
-        restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount)
+        guard restorePasteboard(previousItems, onlyIfChangeCount: temporaryChangeCount) else {
+            throw AccessibilityServiceError.whatsappClipboardUnavailable
+        }
     }
 
-    private func restorePasteboard(_ snapshot: [[PasteboardValue]], onlyIfChangeCount expected: Int) {
+    private func restorePasteboard(_ snapshot: [[PasteboardValue]], onlyIfChangeCount expected: Int) -> Bool {
         let pasteboard = NSPasteboard.general
-        guard pasteboard.changeCount == expected else { return }
+        // If the user changed the clipboard during staging, preserve their new content.
+        guard pasteboard.changeCount == expected else { return true }
         pasteboard.clearContents()
         let items = snapshot.map { values -> NSPasteboardItem in
             let item = NSPasteboardItem()
@@ -530,7 +535,7 @@ final class MacAccessibilityService {
             }
             return item
         }
-        if !items.isEmpty { _ = pasteboard.writeObjects(items) }
+        return items.isEmpty || pasteboard.writeObjects(items)
     }
 
     private func whatsAppWindows() throws -> (NSRunningApplication, [AXUIElement]) {

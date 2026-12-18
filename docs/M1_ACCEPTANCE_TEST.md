@@ -76,7 +76,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Reject a staged message and verify its exact draft is cleared only if unchanged; confirm an existing unsent draft is never overwritten.
 - [ ] Approve one test message. Verify the selected conversation and composer are re-checked, the dedicated Send action runs once, and the exact message becomes visible. Change the selected chat or edit the composer while approval is pending and verify sending is blocked.
 - [ ] Stage a test attachment with a caption. Verify the local thumbnail/filename/type/size/recipient/caption are shown before clipboard mutation and final approval.
-- [ ] Approve the test attachment. Verify WhatsApp shows the exact filename preview before Send, the clipboard is restored if unchanged; if its original types cannot be fully snapshotted, verify the operation aborts before changing it; the dedicated Send action runs once; and the filename/caption appear in the intended conversation.
+- [ ] Approve the test attachment. Verify WhatsApp shows the exact filename preview before Send, the clipboard is restored if unchanged; if its original types cannot be fully snapshotted, verify the operation aborts before changing it; if restoration fails, verify Send does not run; the dedicated Send action runs once; and the filename/caption appear in the intended conversation.
 - [ ] Simulate an unrecognized preview or uncertain send; verify YouAI does not press Send when preview is not verified and never retries after an uncertain send. Inspect the target app manually before any new attempt.
 - [ ] Verify duplicate/ambiguous recipient labels fail closed. Do not test with a real recipient or sensitive attachment.
 - [ ] Do not assume WhatsApp automation is hidden/background; verify whether the app is activated on the target macOS version.
@@ -92,7 +92,8 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 ## 8. Task queue
 
 - [ ] Start a harmless task, then enter two more prompts while it is running; verify they appear in FIFO order in the queue.
-- [ ] Remove one queued prompt and verify it does not execute.
+- [ ] Pause one queued prompt, let the active task finish, and verify later runnable prompts may proceed while the paused prompt stays queued.
+- [ ] Resume the paused prompt while idle and verify it starts; verify queued prompts can also be cancelled independently.
 - [ ] Clear the remaining queue and verify no queued prompt starts.
 - [ ] Queue a harmless task during an approval wait; verify it does not bypass or replace the pending approval.
 - [ ] Leave one harmless task queued, quit YouAI, relaunch, and verify the queued task is not automatically replayed.
