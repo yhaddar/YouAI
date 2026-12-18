@@ -323,7 +323,7 @@ final class LocalToolExecutor {
             }
             let proposal = ActionProposal(
                 toolID: call.function.name,
-                summary: "Send an approved keyboard shortcut to the selected app",
+                summary: "Send a routine allowlisted keyboard shortcut to the selected app",
                 risk: .localMutation
             )
             return PendingLocalAction(
