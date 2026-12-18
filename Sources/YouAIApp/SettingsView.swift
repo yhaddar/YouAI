@@ -184,6 +184,9 @@ struct SettingsView: View {
     }
 
     private var contactsStatusText: String {
+        if #available(macOS 15.0, *), contactsStatus == .limited {
+            return "Limited"
+        }
         switch contactsStatus {
         case .authorized: return "Allowed"
         case .denied: return "Denied"
