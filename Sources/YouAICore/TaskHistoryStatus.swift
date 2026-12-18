@@ -21,10 +21,7 @@ public enum TaskHistoryStatus: String, Codable, Sendable, Equatable {
     }
 
     public var isTerminal: Bool {
-        switch self {
-        case .succeeded, .failed, .cancelled, .interrupted: true
-        case .planning, .awaitingApproval, .executing: false
-        }
+        self == .succeeded || self == .failed || self == .cancelled || self == .interrupted
     }
 }
 
