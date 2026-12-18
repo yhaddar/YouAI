@@ -124,6 +124,7 @@ final class ChatViewModel: ObservableObject {
     }
 
     func clearConversation() {
+        if let pendingAction { executor.discard(pendingAction) }
         ConversationStore.shared.clear()
         messages = [ChatMessage(role: .assistant, text: "Hello! I’m YouAI. What would you like me to do?")]
         conversation = Array(conversation.prefix(1))
@@ -453,6 +454,7 @@ final class ChatViewModel: ObservableObject {
 
     func rejectPendingAction() {
         guard let action = pendingAction else { return }
+        executor.discard(action)
         pendingAction = nil
         audit.record(tool: action.call.function.name, outcome: "rejected")
         handledSideEffectFingerprints.insert(actionFingerprint(action.call))
@@ -475,6 +477,7 @@ final class ChatViewModel: ObservableObject {
 
     private func finishCancellation() {
         guard agentState != .cancelled else { return }
+        if let pendingAction { executor.discard(pendingAction) }
         if pendingToolIndex < pendingToolCalls.count {
             for remainingCall in pendingToolCalls[pendingToolIndex...] {
                 conversation.append(ProviderMessage(
