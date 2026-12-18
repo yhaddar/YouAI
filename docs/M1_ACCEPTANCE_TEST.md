@@ -24,7 +24,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 
 ## 3. Permissions and voice
 
-- [ ] Open the Permissions section and check Accessibility, Microphone and Speech Recognition status.
+- [ ] Open the Permissions section and check Accessibility, Contacts, Microphone and Speech Recognition status.
 - [ ] Press Push to Talk and confirm macOS requests microphone and Speech Recognition permissions only at that point.
 - [ ] Confirm recording is visibly indicated and stops when Push to Talk is pressed again.
 - [ ] Close the chat while recording and confirm microphone capture stops immediately.
@@ -35,17 +35,27 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 ## 4. Local agent safety
 
 - [ ] Ask YouAI to find an installed app; verify only names and bundle identifiers are returned.
-- [ ] Ask it to launch a test app; verify an approval is shown before launch.
+- [ ] Ask it to launch a harmless test app; verify it launches automatically without a separate approval and does not intentionally activate its window.
 - [ ] Ask it to list running apps and quit a harmless test app; verify graceful quit requires approval and is not force-quit.
 - [ ] Select a temporary test folder and search for a known filename; verify paths and file contents are not returned in filename search.
-- [ ] Ask to open a selected file; verify a separate approval.
+- [ ] Ask to open a selected file from the authorized folder; verify it opens automatically.
 - [ ] Ask to read a small text/PDF file; verify the approval warns that extracted text is sent to FreeLLMAPI.
-- [ ] Inspect a test app; verify approval is required before UI labels/roles are shared.
-- [ ] Click and enter text in a harmless test app; verify every action has a separate approval and a fresh inspection is required after each mutation.
+- [ ] Inspect a test app by bundle identifier; verify no manual app picker or conversational approval appears, and only visible labels/roles are shared after Accessibility permission is granted.
+- [ ] Click and enter draft text in a harmless test app; verify routine steps run automatically and a fresh inspection is required after each mutation. Verify destructive controls still require approval.
 - [ ] Trigger the same side-effect action twice in one task; verify the duplicate is blocked.
 - [ ] Start a multi-step task and press Stop; verify no later tools run and the UI warns about an action already in progress.
 
-## 5. WhatsApp — test only with a self-chat or designated test contact
+## 5. Contacts and calling
+
+- [ ] Ask YouAI to search for a designated test contact; verify macOS shows the Contacts permission prompt on first use.
+- [ ] Verify tool output contains the contact name, phone label and only the last four digits, not the full number.
+- [ ] If multiple contacts or numbers match, verify YouAI asks which exact one is intended.
+- [ ] Ask YouAI to call a test contact; verify the approval card shows the exact contact and full number.
+- [ ] Reject once and verify no call handoff occurs.
+- [ ] Approve once and verify macOS opens the configured `tel:` handler; do not interpret that as proof the call connected.
+- [ ] Deny Contacts permission in System Settings and verify YouAI reports the missing permission without attempting to bypass it.
+
+## 6. WhatsApp — test only with a self-chat or designated test contact
 
 - [ ] Find and launch WhatsApp using its returned bundle identifier.
 - [ ] Inspect the app and select a self-chat/test contact; verify the chat title before attaching.
@@ -56,7 +66,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] End-to-end sending is intentionally deferred: the dedicated recipient/message/attachment approval flow is not implemented yet. Do not attempt to send a real message with this build.
 - [ ] Once the dedicated workflow exists, repeat this section using only a self-chat/test contact and verify post-send confirmation; a posted keystroke alone is not proof of delivery.
 
-## 6. Privacy and recovery
+## 7. Privacy and recovery
 
 - [ ] Confirm encrypted conversation history is off by default.
 - [ ] Enable it, send a harmless message, quit and relaunch; verify history restores.
