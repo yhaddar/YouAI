@@ -642,7 +642,10 @@ final class ChatViewModel: ObservableObject {
                 await continueToolSequence()
 
             case .approvalRequired:
-                guard transition(to: .awaitingApproval) else { return }
+                guard transition(to: .awaitingApproval) else {
+                    executor.discard(action)
+                    return
+                }
                 pendingAction = action
                 mood = .awaitingApproval
                 isThinking = false
