@@ -16,7 +16,7 @@ This document consolidates the user's explicit follow-up requirements for the de
 - [x] Launch-at-login preference.
 - [x] Background continuation while the panel is collapsed or another app is active, as long as the app process remains running in the active logged-in macOS session.
 - [x] Task-completion notification and spoken summary preferences, with suppression while the screen is locked or the macOS user session is inactive.
-- [x] Bounded FIFO queue (five waiting prompts), encrypted queued-prompt persistence, and encrypted task-history inbox. On relaunch, queued prompts wait for an explicit Start action; they are never auto-run.
+- [x] Bounded FIFO queue (five waiting prompts), encrypted queued-prompt persistence, and encrypted task-history inbox. On relaunch, queued prompts wait for an explicit Start action; they are never auto-run. Removal and clearing are persisted.
 - [x] Persist conservative resume-safety metadata and bounded typed step checkpoints with schema version, sequence, opaque tool-call ID, action name, stable local correlation UUID, phase and timestamps. Checkpoints exclude tool arguments, message bodies, recipients, file paths, document contents and stale Accessibility IDs; in-flight steps become uncertain after relaunch and are never replayed.
 - [x] Contact lookup and an exact-contact/exact-number approval before the macOS calling-app handoff.
 - [x] Downloads is the default filename-search scope; matching normalizes spaces, punctuation and underscores, and access failures are reported instead of silently returning zero results.
@@ -33,7 +33,7 @@ This document consolidates the user's explicit follow-up requirements for the de
 - [x] Stage an exact text message in the currently selected WhatsApp conversation without sending; show the exact recipient and full message in the native approval card (code implemented; target-M1 test pending).
 - [x] Bind approval to the exact recipient/message, expire it after five minutes, consume it once, and re-check the selected conversation and composer before sending.
 - [x] Use a dedicated Send action rather than generic Accessibility clicks, Return, Space or paste; verify the exact message becomes visible and never retry an uncertain send (code implemented; target-M1 test pending).
-- [x] Disambiguate duplicate WhatsApp display names using a Contacts-derived last-four-digit suffix when that suffix is exposed by the exact visible conversation row. If the row does not expose it, fail closed and ask the user to select a unique conversation.
+- [x] Disambiguate duplicate WhatsApp display names using a Contacts-derived last-four-digit suffix when that suffix is exposed by the exact visible conversation row. If Contacts returns multiple matching people, ask the user to choose the masked suffix; never guess. If the row does not expose it, fail closed and ask the user to select a unique conversation.
 - [x] Bind the exact selected file ID, recipient and optional caption to a five-minute, one-use approval; show a local image/PDF thumbnail when supported plus filename/type/size before any clipboard or WhatsApp mutation.
 - [x] After approval, temporarily stage the exact file reference, restore the user's clipboard when unchanged, verify WhatsApp's attachment preview, use one dedicated Send action and verify the filename/caption in the selected conversation. Uncertain outcomes are never retried (code implemented; target-M1 test pending).
 - [ ] Investigate a supported background-capable integration. The current Accessibility flow may activate WhatsApp and is not guaranteed to operate invisibly.
@@ -41,6 +41,7 @@ This document consolidates the user's explicit follow-up requirements for the de
 ### Durable task execution
 - [x] Persist typed resume-safety metadata without secrets, document contents or stale Accessibility element IDs. Legacy records without this metadata are not resumable.
 - [x] Add bounded typed per-step checkpoints and stable local correlation/idempotency UUIDs; these prevent automatic replay after interruption but are not downstream-enforced idempotency guarantees.
+- [x] Persist up to five queued prompts in the encrypted archive and restore them after relaunch in a waiting state. Starting them requires an explicit user action.
 - [x] Keep the task runner owned by the app-lifetime mascot controller while the logged-in session is active; quitting the app still stops the active task. Encrypted queued prompts survive relaunch but require an explicit user start.
 - [x] Add pause, resume and cancel controls for the active task. Pause takes effect at safe boundaries and does not interrupt an in-flight OS/provider operation; independent concurrent tasks are not implemented.
 - [x] On relaunch, show interrupted tasks and offer a user-reviewed restart from the beginning only when the task was interrupted before any tool execution or approval; never automatically replay external side effects.

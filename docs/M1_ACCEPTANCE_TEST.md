@@ -78,7 +78,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Stage a test attachment with a caption. Verify the local thumbnail/filename/type/size/recipient/caption are shown before clipboard mutation and final approval.
 - [ ] Approve the test attachment. Verify WhatsApp shows the exact filename preview before Send, the clipboard is restored if unchanged, the dedicated Send action runs once, and the filename/caption appear in the intended conversation.
 - [ ] Simulate an unrecognized preview or uncertain send; verify YouAI does not press Send when preview is not verified and never retries after an uncertain send. Inspect the target app manually before any new attempt.
-- [ ] Verify duplicate/ambiguous recipient labels fail closed. Do not test with a real recipient or sensitive attachment.
+- [ ] Create two test Contacts with the same display name and distinct phone suffixes; verify YouAI asks which contact is intended, then verifies the chosen suffix against the same visible WhatsApp row before staging. If WhatsApp does not expose the suffix, verify the send fails closed and asks for manual unique selection. Do not test with a real recipient or sensitive attachment.
 - [ ] Do not assume WhatsApp automation is hidden/background; verify whether the app is activated on the target macOS version.
 
 ## 7. Privacy and recovery
@@ -95,7 +95,8 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Remove one queued prompt and verify it does not execute.
 - [ ] Clear the remaining queue and verify no queued prompt starts.
 - [ ] Queue a harmless task during an approval wait; verify it does not bypass or replace the pending approval.
-- [ ] Leave one harmless task queued, quit YouAI, relaunch, and verify the queued task is not automatically replayed.
+- [ ] Leave one harmless task queued, quit YouAI, relaunch, and verify the encrypted queued prompt is restored in FIFO order but is not automatically replayed; select Start next task to run it.
+- [ ] Remove one restored queued task and verify the removal persists after another relaunch; repeat with Clear queue.
 - [ ] Interrupt a task before it calls any tool, relaunch, open Settings → Recent tasks, choose Review & Resume, inspect the exact saved prompt, and confirm it starts as a new task only after selecting Resume from Start.
 - [ ] Interrupt a task after it enters tool execution or approval, relaunch, and verify no Resume button is offered.
 
