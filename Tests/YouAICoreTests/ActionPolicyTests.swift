@@ -155,6 +155,13 @@ final class SendControlPolicyTests: XCTestCase {
         }
     }
 
+    func testDetectsPasteControls() {
+        for label in ["Paste", "Paste item", "Coller", "لصق"] {
+            XCTAssertTrue(SendControlPolicy.isPasteControlLabel(label), label)
+        }
+        XCTAssertFalse(SendControlPolicy.isPasteControlLabel("Pasteboard"))
+    }
+
     func testRecognizesDestructiveControls() {
         XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Delete"))
         XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Remove account"))
