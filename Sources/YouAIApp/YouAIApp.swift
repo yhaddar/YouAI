@@ -38,11 +38,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        let taskID = (response.notification.request.content.userInfo["taskID"] as? String)
+            .flatMap(UUID.init(uuidString:))
         completionHandler()
         Task { @MainActor [weak self] in
             guard let self else { return }
             NSApp.activate(ignoringOtherApps: true)
-            self.panelController?.showChat()
+            self.panelController?.showChat(focusTaskID: taskID)
         }
     }
 
