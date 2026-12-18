@@ -199,6 +199,7 @@ final class TaskHistoryStore: ObservableObject {
 struct TaskHistorySection: View {
     @StateObject private var store = TaskHistoryStore.shared
     @State private var showingClearConfirmation = false
+    @State private var resumeCandidate: TaskHistoryRecord?
 
     var body: some View {
         Section("Recent tasks") {
@@ -213,9 +214,15 @@ struct TaskHistorySection: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Text(label(for: record.status))
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(color(for: record.status))
+                        VStack(alignment: .trailing, spacing: 5) {
+                            Text(label(for: record.status))
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(color(for: record.status))
+                            if record.canResumeFromStart {
+                                Button("Review & Resume") { resumeCandidate = record }
+                                    .font(.caption)
+                            }
+                        }
                     }
                 }
             }
@@ -234,6 +241,12 @@ struct TaskHistorySection: View {
                 Button("Clear History", role: .destructive) { store.clear() }
             } message: {
                 Text("This permanently removes the locally saved task list. It does not undo actions already completed in other apps.")
+            }
+            .alert("Resume this task from the beginning?", item: $resumeCandidate) { record in
+                Button("Resume from Start") { store.requestResumeFromStart(record) }
+                Button("Cancel", role: .cancel) { }
+            } message: { record in
+                Text("The task will be submitted again using this saved prompt:\n\n\(record.title)\n\nOnly tasks that were interrupted before any tool execution or approval can be resumed this way. Review the request before continuing.")
             }
         }
     }
