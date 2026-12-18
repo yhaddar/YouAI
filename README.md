@@ -3,10 +3,10 @@
 Your personal native macOS AI desktop assistant for Apple Silicon.
 
 YouAI combines:
-- **AI brain:** FreeLLMAPI Desktop through its OpenAI-compatible Chat Completions API.
+- **AI brain:** any OpenAI-compatible Chat Completions provider; FreeLLMAPI Desktop is the default local provider.
 - **Local execution:** native macOS capabilities with explicit permission boundaries.
 - **Interface:** a compact always-visible floating mascot launcher plus a separate chat window; both can be repositioned and remember their positions.
-- **Interaction:** text chat, push-to-talk voice input, optional spoken assistant replies, and task-completion notifications with spoken announcements while the user session is unlocked. Chat replies follow the user's language (Moroccan Darija, French or English); voice supports automatic language selection or a fixed Arabic, French or English preference. Speech recognition is on-device only; unsupported locales are blocked rather than sent to a speech service.
+- **Interaction:** English-only text chat, push-to-talk voice input, optional spoken assistant replies, and task-completion notifications with spoken announcements while the user's session is active and unlocked. Speech supports automatic language selection or a fixed Darija, French or English preference. Speech recognition is on-device only; unsupported locales are blocked rather than sent to a speech service.
 
 ## Product principles
 
@@ -47,9 +47,9 @@ bash scripts/run-macos.sh
 
 Or use `make build`, `make run`, and `make test`. The local build is unsigned and intended for testing; signing and notarization are separate release steps.
 
-## FreeLLMAPI Desktop
+## Provider API
 
-Start FreeLLMAPI Desktop on the same Mac. YouAI uses the OpenAI-compatible Chat Completions endpoint:
+You can use any provider that implements the OpenAI-compatible Chat Completions API. The default configuration targets FreeLLMAPI Desktop running on the same Mac:
 
 - Endpoint: `http://127.0.0.1:31415/v1/chat/completions`
 - Model: `auto`
@@ -57,7 +57,7 @@ Start FreeLLMAPI Desktop on the same Mac. YouAI uses the OpenAI-compatible Chat 
 - API key storage: macOS Keychain
 - Transport security: HTTP only to loopback `127.0.0.1`; remote endpoints must use HTTPS
 
-YouAI Settings lets you change the endpoint/model, save or clear the key, and test the live connection. The client retries transient network failures and HTTP 429/5xx responses with bounded backoff. Do not put API keys in source control. The official FreeLLMAPI API reference documents Chat Completions and Bearer authentication: https://github.com/emmgmm/FreeLLMAPI/blob/main/docs/en/api/01-rest-api.md
+Assistant Settings lets you change the endpoint/model, save or clear the key, and test the live connection. The client retries transient network failures and HTTP 429/5xx responses with bounded backoff. Do not put API keys in source control. The official FreeLLMAPI API reference documents Chat Completions and Bearer authentication: https://github.com/emmgmm/FreeLLMAPI/blob/main/docs/en/api/01-rest-api.md
 
 ## Current capability boundary
 
@@ -67,6 +67,6 @@ YouAI can list running apps, find installed apps by name, inspect a specifically
 
 Task completion announcements use macOS UserNotifications and the existing speech synthesizer. They are suppressed while the screen is locked. The current task runner continues while the floating panel is collapsed or another app is active, but tasks are not yet durable across app termination/restart. See [docs/PROACTIVE_ASSISTANT.md](docs/PROACTIVE_ASSISTANT.md) for scope and next steps.
 
-See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), [docs/SECURITY.md](docs/SECURITY.md), and the [target-M1 acceptance checklist](docs/M1_ACCEPTANCE_TEST.md).
+See [docs/REQUESTED_FEATURES.md](docs/REQUESTED_FEATURES.md), [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), [docs/SECURITY.md](docs/SECURITY.md), and the [target-M1 acceptance checklist](docs/M1_ACCEPTANCE_TEST.md).
 
 Do not mark macOS runtime behavior verified until it has been tested on the target Mac.
