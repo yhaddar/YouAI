@@ -31,12 +31,24 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
     public var status: TaskHistoryStatus
     public let createdAt: Date
     public var updatedAt: Date
+    /// nil means this record predates checkpoint safety metadata and must not be resumed.
+    public var resumeSafety: Bool?
 
-    public init(id: UUID, title: String, status: TaskHistoryStatus = .planning, createdAt: Date = .now, updatedAt: Date = .now) {
+    public var canResumeFromStart: Bool { resumeSafety == true && status == .interrupted }
+
+    public init(
+        id: UUID,
+        title: String,
+        status: TaskHistoryStatus = .planning,
+        createdAt: Date = .now,
+        updatedAt: Date = .now,
+        resumeSafety: Bool? = true
+    ) {
         self.id = id
         self.title = String(title.prefix(120))
         self.status = status
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.resumeSafety = resumeSafety
     }
 }
