@@ -7,7 +7,8 @@
 - [ ] Obtain a successful macOS CI run and review the generated Xcode project.
 - [x] Add task-completion notification and speech announcement slice with lock-screen suppression and policy tests.
 - [x] Persist a bounded, local task history and recover unfinished records as interrupted after relaunch.
-- [x] Add a read-only recent-task inbox in Settings.
+- [x] Add a recent-task inbox in Settings with a confirmation-gated clear-history control.
+- [x] Add a bounded in-memory FIFO task queue (up to five prompts) with remove/clear controls and sequential execution; queued prompts are not replayed after relaunch.
 - [ ] Persist executable task checkpoints and safely resume eligible tasks after app relaunch.
 - [ ] Add pause/resume/cancel controls for independently managed background tasks.
 - [ ] Add post-action verification, idempotency keys and structured recovery.

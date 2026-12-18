@@ -56,6 +56,7 @@ final class ChatViewModel: ObservableObject {
     @Published private(set) var mood: MascotMood = .greeting
     @Published private(set) var pendingAction: PendingLocalAction?
     @Published private(set) var agentState: AgentState = .idle
+    @Published private(set) var queuedTasks: [QueuedTask] = []
 
     private let client = FreeLLMAPIClient()
     private let executor = LocalToolExecutor()
@@ -100,6 +101,7 @@ final class ChatViewModel: ObservableObject {
     private var activeTask: Task<Void, Never>?
     private var cancellationRequested = false
     private var currentTaskID: UUID?
+    private var taskQueue = TaskQueue(capacity: 5)
 
     init() {
         // Earlier builds forced English on every launch and exposed no language
@@ -138,6 +140,8 @@ final class ChatViewModel: ObservableObject {
         pendingToolCalls = []
         pendingToolIndex = 0
         toolCallsExecutedThisTurn = 0
+        taskQueue.clear()
+        queuedTasks = []
         handledSideEffectFingerprints.removeAll()
         cancellationRequested = false
         activeTask = nil
@@ -407,7 +411,18 @@ final class ChatViewModel: ObservableObject {
 
     func send(text suppliedText: String) {
         let text = suppliedText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !isThinking, pendingAction == nil else { return }
+        guard !text.isEmpty else { return }
+        if isThinking || pendingAction != nil {
+            guard taskQueue.enqueue(text) != nil else {
+                messages.append(ChatMessage(role: .error, text: "The task queue is full (maximum five). Remove a queued task or wait for the current task to finish."))
+                return
+            }
+            queuedTasks = taskQueue.items
+            if suppliedText == draft { draft = "" }
+            messages.append(ChatMessage(role: .assistant, text: "Added to queue (\\(queuedTasks.count)/\\(taskQueue.capacity)). It will start after the current task finishes."))
+            persistConversation()
+            return
+        }
         let taskID = UUID()
         currentTaskID = taskID
         TaskHistoryStore.shared.begin(id: taskID, title: text)
@@ -424,6 +439,26 @@ final class ChatViewModel: ObservableObject {
         persistConversation()
         mood = .thinking
         activeTask = Task { await requestAssistantTurn() }
+    }
+
+    func removeQueuedTask(id: UUID) {
+        taskQueue.remove(id: id)
+        queuedTasks = taskQueue.items
+    }
+
+    func clearQueuedTasks() {
+        taskQueue.clear()
+        queuedTasks = []
+    }
+
+    private func startNextQueuedTask() {
+        guard !isThinking, pendingAction == nil else { return }
+        guard let next = taskQueue.dequeue() else {
+            queuedTasks = []
+            return
+        }
+        queuedTasks = taskQueue.items
+        send(text: next.prompt)
     }
 
     func approvePendingAction() {
@@ -512,6 +547,7 @@ final class ChatViewModel: ObservableObject {
         isThinking = false
         activeTask = nil
         persistConversation()
+        startNextQueuedTask()
     }
 
     private func requestAssistantTurn() async {
@@ -571,6 +607,7 @@ final class ChatViewModel: ObservableObject {
         }
         isThinking = false
         activeTask = nil
+        startNextQueuedTask()
     }
 
     private func continueToolSequence() async {
@@ -603,6 +640,8 @@ final class ChatViewModel: ObservableObject {
             _ = transition(to: .cancelled)
             mood = .idle
             isThinking = false
+            activeTask = nil
+            startNextQueuedTask()
             return
         }
 
@@ -755,6 +794,37 @@ struct ChatView: View {
                                 Text("YouAI is thinking…").font(.caption).foregroundStyle(.secondary)
                             }.padding(.horizontal, 14)
                         }
+                        if !model.queuedTasks.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Text("Up next · \\(model.queuedTasks.count)")
+                                        .font(.caption.weight(.semibold))
+                                    Spacer()
+                                    Button("Clear queue") { model.clearQueuedTasks() }
+                                        .font(.caption)
+                                        .buttonStyle(.plain)
+                                }
+                                ForEach(model.queuedTasks) { queued in
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Image(systemName: "clock").foregroundStyle(.secondary)
+                                        Text(queued.prompt).font(.caption).lineLimit(2)
+                                        Spacer(minLength: 4)
+                                        Button {
+                                            model.removeQueuedTask(id: queued.id)
+                                        } label: {
+                                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .accessibilityLabel("Remove queued task")
+                                    }
+                                }
+                                Text("Queue is temporary and is cleared when YouAI quits.")
+                                    .font(.caption2).foregroundStyle(.secondary)
+                            }
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+                        }
                     }.padding()
                 }
                 .onAppear {
@@ -898,15 +968,16 @@ struct ChatView: View {
             .buttonStyle(.plain)
             .disabled(model.pendingAction != nil || model.isThinking || speech.isStarting || speech.isProcessing)
             .help(speech.isRecording ? "Stop recording" : "Push to Talk")
-            TextField("Type a message to YouAI…", text: $model.draft, axis: .vertical)
+            TextField(model.isThinking || model.pendingAction != nil ? "Type a task to queue…" : "Type a message to YouAI…", text: $model.draft, axis: .vertical)
                 .textFieldStyle(.plain).lineLimit(1...4)
-                .disabled(model.pendingAction != nil || model.isThinking || speech.isStarting || speech.isProcessing)
+                .disabled(speech.isStarting || speech.isProcessing)
                 .onSubmit { model.send() }
             Button(action: model.send) {
-                Image(systemName: "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 34, height: 34).background(YouAITheme.maroon, in: Circle())
+                Image(systemName: model.isThinking || model.pendingAction != nil ? "text.badge.plus" : "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 34, height: 34).background(YouAITheme.maroon, in: Circle())
             }
             .buttonStyle(.plain)
-            .disabled(model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isThinking || speech.isStarting || speech.isProcessing || model.pendingAction != nil)
+            .disabled(model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || speech.isStarting || speech.isProcessing)
+            .help(model.isThinking || model.pendingAction != nil ? "Add this task to the queue" : "Send task")
         }
         .padding(12)
         .background(YouAITheme.composerMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))

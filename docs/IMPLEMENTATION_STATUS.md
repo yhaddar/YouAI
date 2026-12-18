@@ -34,6 +34,7 @@
 - Local JSONL action audit with restrictive directory/file permissions; records timestamp, tool name and outcome only, excluding message text, recipients, file contents, clipboard data and absolute paths. Settings provides a Finder shortcut.
 - Optional encrypted conversation persistence (off by default): AES-GCM encrypted snapshot, 256-bit key in macOS Keychain, restrictive local file permissions, restore on launch, and a confirmation-gated clear-history action.
 - Optional launch-at-login registration through `SMAppService`.
+- Bounded in-memory FIFO task queue (maximum five prompts): users can add tasks while one is running or awaiting approval, remove individual queued tasks or clear the queue, and YouAI starts queued tasks sequentially after the current task reaches a terminal state. Queue contents are intentionally not persisted and are discarded on quit.
 - Encrypted task history (AES-GCM with a Keychain key restricted to the unlocked device), bounded to 100 records with restrictive file permissions; unfinished tasks are marked Interrupted on next launch and never replayed automatically. Settings shows the latest 12 records and includes a confirmation-gated clear-history action.
 
 ## Automated verification

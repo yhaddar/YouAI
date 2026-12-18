@@ -78,6 +78,14 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Open the local action audit log; verify it contains tool/time/outcome only and no message text, recipient, file content or absolute path.
 - [ ] Confirm the API key is stored in Keychain, not UserDefaults or the repository.
 
+## 8. Task queue
+
+- [ ] Start a harmless task, then enter two more prompts while it is running; verify they appear in FIFO order in the queue.
+- [ ] Remove one queued prompt and verify it does not execute.
+- [ ] Clear the remaining queue and verify no queued prompt starts.
+- [ ] Queue a harmless task during an approval wait; verify it does not bypass or replace the pending approval.
+- [ ] Leave one harmless task queued, quit YouAI, relaunch, and verify the queued task is not automatically replayed.
+
 ## Acceptance result
 
 Record the macOS version, Mac model, Xcode version, FreeLLMAPI Desktop version, each failed step, and relevant sanitized logs. Never include API keys, document contents, private recipient details or full local paths in bug reports.

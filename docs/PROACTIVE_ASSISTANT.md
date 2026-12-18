@@ -26,6 +26,13 @@
 - Settings includes a recent-task inbox for visibility (latest 12 records from a bounded 100-record store).
 - This is history/recovery visibility, not durable execution: provider requests and tool workflows are not resumed after process termination.
 
+## In-memory task queue
+
+- A bounded FIFO queue accepts up to five additional prompts while a task is running or awaiting approval.
+- Users can remove individual queued prompts or clear the queue. Tasks start sequentially only after the current task reaches a terminal state.
+- Queue contents are intentionally not persisted; quitting YouAI discards them. They are not automatically replayed after relaunch.
+- This queue does not yet provide pause/resume, durable execution checkpoints or independent concurrent task execution.
+
 ## Next implementation steps
 
 1. Persist executable task checkpoints only after defining a typed, versioned checkpoint format that excludes secrets, file contents and stale Accessibility element IDs.
