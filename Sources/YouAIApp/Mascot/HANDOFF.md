@@ -52,6 +52,7 @@ Recommended host mapping:
 |---|---|
 | Request received / user starts speaking | listening |
 | Model running / planning | thinking |
+| A search tool is being prepared or executed | searching |
 | Local computer action running | working |
 | Waiting for user approval | waiting |
 | Response streaming / TTS speaking | speaking |
@@ -98,7 +99,7 @@ The companion AssistantIcon.imageset/assistant.svg is a static, flat-vector robo
 
 - The component is intentionally not wired into the host's chat state machine or floating-window controller. The integrating engineer should map the host model to AssistantState and place the component where the existing avatar is rendered.
 - State ownership, notification audio, TTS capture, approval flow and previous-state restoration belong to the host.
-- The live audio envelope is a visual proxy, not phoneme-level lip synchronization.
+- The live audio envelope is a visual proxy, not phoneme-level lip synchronization. Current host integration uses the built-in speaking mouth motion; it does not yet feed live microphone/TTS RMS amplitude into `audioLevel`.
 - The current menu-bar icon is static per state. It does not animate blink or listening pulses.
 - A static AssistantIcon asset cannot reflect the current runtime state; use AssistantMascot in the app UI for animated expressions.
 - The notification bubble truncates after two lines and does not measure or reposition itself against screen edges. The host is responsible for placement near screen boundaries.
