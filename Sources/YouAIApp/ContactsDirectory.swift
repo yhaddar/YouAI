@@ -170,14 +170,21 @@ final class ContactsDirectory {
     }
 
     private func ensureContactsAccess() async throws {
-        switch CNContactStore.authorizationStatus(for: .contacts) {
-        case .authorized:
+        let status = CNContactStore.authorizationStatus(for: .contacts)
+        if status == .authorized {
             return
+        }
+        if #available(macOS 15.0, *), status == .limited {
+            return
+        }
+        switch status {
         case .notDetermined:
             let granted = try await store.requestAccess(for: .contacts)
             guard granted else { throw ContactsDirectoryError.accessDenied }
         case .denied, .restricted:
             throw ContactsDirectoryError.accessDenied
+        case .authorized:
+            return
         @unknown default:
             throw ContactsDirectoryError.accessDenied
         }
