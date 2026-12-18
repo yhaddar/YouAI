@@ -48,14 +48,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
 
     private func installMenuBarItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: "YouAI")
+        let assistantIcon = NSImage(named: "AssistantIcon") ?? NSImage(systemSymbolName: "sparkles", accessibilityDescription: "AI Assistant")
+        assistantIcon?.size = NSSize(width: 18, height: 18)
+        assistantIcon?.isTemplate = false
+        item.button?.image = assistantIcon
+        item.button?.image?.accessibilityDescription = "AI Assistant"
         let menu = NSMenu()
 
-        let showChat = NSMenuItem(title: "Open YouAI Chat", action: #selector(showPanel), keyEquivalent: "")
+        let showChat = NSMenuItem(title: "Open Assistant", action: #selector(showPanel), keyEquivalent: "")
         showChat.target = self
         menu.addItem(showChat)
 
-        let showMascot = NSMenuItem(title: "Show Mascot", action: #selector(showMascot), keyEquivalent: "")
+        let showMascot = NSMenuItem(title: "Show Assistant", action: #selector(showMascot), keyEquivalent: "")
         showMascot.target = self
         menu.addItem(showMascot)
 
@@ -65,7 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
         menu.addItem(settings)
         menu.addItem(.separator())
 
-        let quit = NSMenuItem(title: "Quit YouAI", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit Assistant", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
 
@@ -89,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
                 backing: .buffered,
                 defer: false
             )
-            window.title = "YouAI Settings"
+            window.title = "Assistant Settings"
             window.center()
             window.isReleasedWhenClosed = false
             window.delegate = self
