@@ -19,7 +19,7 @@
 - Accessibility control metadata is sent to FreeLLMAPI; text-field contents are not read during inspection.
 - User-selected folder access, filename search limited to that folder, and approved opening of search results.
 - Approved extraction from UTF-8 text files (128 KB maximum) and PDFs (20 MB maximum, text extraction only); extracted content is sent to FreeLLMAPI only after explicit confirmation.
-- Read-only file search executes only inside a folder explicitly selected by the user; file opening requires a separate approval.
+- Read-only file search executes only inside a folder explicitly selected by the user; opening a requested file from that scoped folder is a routine local action.
 - Filename search sends matching filenames and opaque IDs to FreeLLMAPI; absolute paths stay local. File contents are sent only through the separately approved read-file action.
 - Choosing a replacement folder revokes the previous in-memory folder scope before the new selection dialog opens.
 - Core risk policy, explicit task state machine and file-scope path validation (including symlink escape rejection).
