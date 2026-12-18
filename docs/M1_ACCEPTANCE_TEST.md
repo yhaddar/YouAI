@@ -86,6 +86,19 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Queue a harmless task during an approval wait; verify it does not bypass or replace the pending approval.
 - [ ] Leave one harmless task queued, quit YouAI, relaunch, and verify the queued task is not automatically replayed.
 
+## 9. Task completion notifications
+
+- [ ] In System Settings, allow YouAI notifications; complete a harmless task and verify one notification appears while the session is unlocked.
+- [ ] Click the YouAI task notification; verify YouAI activates and opens the chat window.
+- [ ] Verify clicking a notification does not replay the completed task or execute a new action.
+- [ ] Disable task notifications in YouAI Settings; verify no new task notification is delivered.
+- [ ] Keep notifications enabled but disable spoken completion announcements; verify the notification remains and speech does not play.
+- [ ] Disable both channels; verify neither notification nor speech is produced.
+- [ ] Deny YouAI notification permission in macOS; verify task completion still works and no repeated permission prompt or crash occurs.
+- [ ] Lock the Mac before a harmless task completes; verify YouAI suppresses its completion notification and stops speech when the lock event is observed.
+- [ ] Unlock the Mac and complete another harmless task; verify announcements resume.
+- [ ] Review macOS notification preview/lock-screen settings separately: YouAI suppresses announcements when it observes the locked session, but cannot override macOS presentation of notifications already delivered.
+
 ## Acceptance result
 
 Record the macOS version, Mac model, Xcode version, FreeLLMAPI Desktop version, each failed step, and relevant sanitized logs. Never include API keys, document contents, private recipient details or full local paths in bug reports.

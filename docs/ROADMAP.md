@@ -6,6 +6,7 @@
 - [x] Add macOS XcodeGen project definition and CI workflow.
 - [ ] Obtain a successful macOS CI run and review the generated Xcode project.
 - [x] Add task-completion notification and speech announcement slice with lock-screen suppression and policy tests.
+- [x] Route task-notification clicks to activate YouAI and open the chat window; target-Mac verification remains pending.
 - [x] Persist a bounded, local task history and recover unfinished records as interrupted after relaunch.
 - [x] Add a recent-task inbox in Settings with a confirmation-gated clear-history control.
 - [x] Add a bounded in-memory FIFO task queue (up to five prompts) with remove/clear controls and sequential execution; queued prompts are not replayed after relaunch.

@@ -86,5 +86,5 @@ Do not mark macOS runtime behavior verified until it has been tested on the targ
 - Added best-effort suppression while the macOS screen-lock state is observed.
 - Added four pure policy tests covering success, failure, disabled channels and locked-session suppression.
 - The existing ChatViewModel remains retained by MascotPanelController, so current in-memory tasks can continue while the panel is collapsed or another app is active.
-- Durable task persistence, task inbox controls, relaunch recovery, actionable notification buttons and guaranteed lock-screen suppression are not implemented.
-- macOS notification authorization, lock/unlock observation and speech behavior remain pending CI and target-M1 runtime verification. See docs/PROACTIVE_ASSISTANT.md.
+- Task history/inbox and a bounded temporary queue are implemented separately. Notification clicks now activate YouAI and open the chat window; the completed task is not replayed. Guaranteed lock-screen suppression remains best-effort and depends on macOS lock events.
+- macOS notification authorization, notification-click handling, lock/unlock observation and speech behavior require successful CI plus target-M1 runtime verification. The click handler calls the completion handler and then activates the app on the main actor. See docs/PROACTIVE_ASSISTANT.md and docs/M1_ACCEPTANCE_TEST.md.
