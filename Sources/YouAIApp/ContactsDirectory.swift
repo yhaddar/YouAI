@@ -31,7 +31,7 @@ enum ContactsDirectoryError: LocalizedError {
 }
 
 private struct ContactPhoneOption: Encodable, Sendable {
-    let index: Int
+    let phone_index: Int
     let label: String
     let last_four_digits: String
 }
@@ -120,7 +120,7 @@ final class ContactsDirectory {
                         CNLabeledValue<NSString>.localizedString(forLabel: $0)
                     } ?? "Phone"
                     return ContactPhoneOption(
-                        index: index,
+                        phone_index: index,
                         label: label,
                         last_four_digits: String(digits.suffix(4))
                     )
