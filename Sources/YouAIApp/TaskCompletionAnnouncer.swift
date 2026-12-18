@@ -65,7 +65,7 @@ final class TaskCompletionAnnouncer {
             }
             guard settings.authorizationStatus == .authorized
                     || settings.authorizationStatus == .provisional
-                    || settings.authorizationStatus == .ephemeral else { return }
+                    else { return }
             guard !isScreenLocked else { return }
 
             let content = UNMutableNotificationContent()
