@@ -111,7 +111,7 @@ struct SettingsView: View {
                     Text("macOS won't show the permission prompt again after denial. Open System Settings → Notifications → YouAI and enable notifications.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Text("YouAI announces completed or failed tasks while your macOS user session is unlocked, including when you are working in another app. Grant notification permission here before relying on alerts; task completion will not trigger a permission popup. Announcements are suppressed while the screen is locked. These settings are separate from spoken chat replies.")
+                Text("YouAI announces completed or failed tasks while your macOS user session is unlocked, including when you are working in another app. Grant notification permission here before relying on alerts; task completion will not trigger a permission popup. Announcements are suppressed while the screen is locked or the macOS user session is inactive. These settings are separate from spoken chat replies.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Permissions") {

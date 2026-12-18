@@ -8,7 +8,7 @@
 - Separate settings for completion notifications and spoken completion announcements.
 - Best-effort suppression using macOS screen lock/unlock and active-session change notifications; announcements stop when the user switches away from the session.
 - Spoken summaries are normalized and capped. Notification Center receives only a generic success/failure message; task details stay inside YouAI to reduce lock-screen and notification-preview exposure.
-- Pure policy tests cover success, failure, disabled channels and locked-session suppression.
+- Pure policy tests cover success, failure, disabled channels, locked/inactive-session suppression and generic notification text.
 
 ## Runtime behavior and boundaries
 
