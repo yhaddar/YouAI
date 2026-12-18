@@ -18,7 +18,7 @@
 - Accessibility inspection of a specifically identified running app by bundle identifier, returning control roles/labels without a manual app picker or reading text-field contents.
 - Routine non-Send control clicks, exact-text entry and allowlisted keyboard shortcuts (`Tab`, `Escape`, `Command+A`, `Command+V`) run automatically during a user-requested task. Destructive controls require approval. Generic clicks on controls that send, share, publish, forward, attach, upload, call, pay, purchase, book, reserve, confirm, subscribe or submit, and Return/Space shortcuts, remain blocked unless a dedicated action workflow provides final confirmation.
 - Explicitly requested copying of a selected local file reference to the macOS clipboard, with the exact filename shown in the approval. This is not used as a preparation step for unsupported WhatsApp sends.
-- Generic Command+V, context-menu Paste, and generic Open/Choose/Select file-picker controls are blocked when the inspected app is WhatsApp or a browser window title identifies WhatsApp Web; clipboard file references can be prepared with approval, but uploading/attaching them requires the not-yet-implemented dedicated recipient/message/attachment workflow.
+- WhatsApp generic Accessibility clicks now use default-deny in inspected WhatsApp Desktop/Web contexts: conversation rows/cells and an explicit navigation-button allowlist are allowed; unknown/icon-only buttons, menu items and file-picker controls are blocked. Command+V and Paste remain blocked. Uploading/attaching files still requires the not-yet-implemented dedicated recipient/message/attachment workflow.
 - Accessibility control metadata is sent to FreeLLMAPI; text-field contents are not read during inspection.
 - User-selected folder access, filename search limited to that folder, and approved opening of search results.
 - Approved extraction from UTF-8 text files (128 KB maximum) and PDFs (20 MB maximum, text extraction only); extracted content is sent to FreeLLMAPI only after explicit confirmation.
@@ -37,7 +37,7 @@
 
 ## Automated verification
 
-- 32 isolated Swift 6.2.1/Linux tests passed across action policy, state machine, file scope, endpoint transport and telephone-number normalization. Coverage includes automatic local actions, explicit approval gates, blocked English/French/Arabic external-side-effect controls, Moroccan international/local phone formatting, and invalid phone-number rejection. This does not compile or verify the macOS Contacts/AppKit code.
+- 32 isolated Swift 6.2.1/Linux tests previously passed across action policy, state machine, file scope, endpoint transport and telephone-number normalization. Five new WhatsApp default-deny policy tests were added in this change; they have not yet been executed. Coverage includes automatic local actions, explicit approval gates, blocked English/French/Arabic external-side-effect controls, Moroccan international/local phone formatting, and invalid phone-number rejection. This does not compile or verify the macOS Contacts/AppKit code.
 - This is not a full repository build: the complete repository checkout/package and all macOS app targets have not been built in this environment.
 - The Info.plist passed `plutil -lint`, and both macOS build/run shell scripts passed `bash -n` in this environment.
 - GitHub Actions is configured to run Swift package build/tests, generate the Xcode project, and build/test the macOS app on a macOS runner.
