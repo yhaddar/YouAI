@@ -268,11 +268,16 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "inspect_running_app",
-            description: "Inspect the running macOS app needed for the user's current task. Read visible control roles and labels only; never read text-field contents. The minimal UI metadata is sent to the configured AI provider as part of the requested task.",
+            description: "Inspect a specific running macOS application without prompting the user to choose it. Read visible control roles and labels only; never read text-field contents. Use the exact bundle identifier returned by find_installed_applications or list_running_applications. Minimal UI metadata is sent to the configured AI provider as part of the requested task.",
             parameters: [
                 "type": .string("object"),
-                "properties": .object([:]),
-                "required": .array([]),
+                "properties": .object([
+                    "bundle_identifier": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact bundle identifier returned by find_installed_applications or list_running_applications.")
+                    ])
+                ]),
+                "required": .array([.string("bundle_identifier")]),
                 "additionalProperties": .bool(false)
             ]
         )),
