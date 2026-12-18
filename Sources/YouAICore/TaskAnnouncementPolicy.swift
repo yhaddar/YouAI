@@ -22,9 +22,9 @@ public enum TaskAnnouncementPolicy {
     public static func notificationBody(for outcome: TaskAnnouncementOutcome) -> String {
         switch outcome {
         case .succeeded:
-            return "Your task is complete. Open YouAI to view the result."
+            return "Your task is complete. Open the assistant to view the result."
         case .failed:
-            return "YouAI couldn't complete the task. Open YouAI to review it."
+            return "The assistant couldn't complete the task. Open it to review the result."
         }
     }
 }
