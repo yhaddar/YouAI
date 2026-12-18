@@ -146,7 +146,7 @@ struct SettingsView: View {
                 Text("WhatsApp UI inspection uses Accessibility. It does not require the separate Automation permission unless a future feature controls apps through Apple Events.")
                     .font(.caption).foregroundStyle(.secondary)
 
-                Text("Microphone and Speech Recognition are requested only when you press Push to Talk. File access is granted per folder through the native picker. Full Disk Access is not required for the current features and is intentionally not requested.")
+                Text("Microphone and Speech Recognition are requested only when you press Push to Talk. Downloads is the default filename-search location and is accessed only when you ask to search it. macOS may ask you to allow Downloads access. You can explicitly choose another folder when needed. Full Disk Access is not required and is intentionally not requested.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Conversation history") {
