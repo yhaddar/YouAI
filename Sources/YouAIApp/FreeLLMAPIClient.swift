@@ -50,7 +50,7 @@ enum ProviderError: LocalizedError {
         case .invalidEndpoint: return "The configured OpenAI-compatible Chat Completions endpoint is not a valid URL."
         case .insecureRemoteEndpoint: return "Remote API endpoints must use HTTPS. Plain HTTP is allowed only for the local 127.0.0.1 service."
         case .missingAPIKey: return "Add your provider API key in Settings → API Key."
-        case let .http(code, message): return "FreeLLMAPI error (HTTP \(code)): \(message)"
+        case let .http(code, message): return "Provider error (HTTP \(code)): \(message)"
         case .emptyResponse: return "The configured provider returned no response."
         }
     }
