@@ -31,9 +31,9 @@
 ## In-memory task queue
 
 - A bounded FIFO queue accepts up to five additional prompts while a task is running or awaiting approval.
+- Queue prompts are encrypted in the same local AES-GCM archive as task history. On relaunch, they are restored in order but remain idle until the user selects Start next task; there is no automatic replay.
 - Users can remove individual queued prompts or clear the queue. Tasks start sequentially only after the current task reaches a terminal state.
-- Queue contents are intentionally not persisted; quitting YouAI discards them. They are not automatically replayed after relaunch.
-- The active task has pause/resume/cancel controls; queued prompts can be removed individually or cleared. The queue is sequential and is not persisted. Independent concurrent task execution is not implemented.
+- The active task has pause/resume/cancel controls; queued prompts can be removed individually or cleared. Independent concurrent task execution is not implemented.
 
 ## Next implementation steps
 

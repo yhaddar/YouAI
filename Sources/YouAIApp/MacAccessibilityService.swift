@@ -343,7 +343,7 @@ final class MacAccessibilityService {
 
         try await Task.sleep(nanoseconds: 1_000_000_000)
         let (_, afterWindows) = try whatsAppWindows()
-        guard selectedConversationMatches(afterWindows, recipient: prepared.recipient) else {
+        guard selectedConversationMatches(afterWindows, recipient: prepared.recipient, phoneSuffix: prepared.phoneSuffix) else {
             throw AccessibilityServiceError.whatsappSendUncertain
         }
         let messageVisible = allVisibleStrings(in: afterWindows)

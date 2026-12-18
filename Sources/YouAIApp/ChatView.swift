@@ -108,6 +108,9 @@ final class ChatViewModel: ObservableObject {
     private var taskQueue = TaskQueue(capacity: 5)
 
     init() {
+        let restoredQueue = TaskHistoryStore.shared.queuedTasks
+        taskQueue = TaskQueue(capacity: 5, items: restoredQueue)
+        queuedTasks = taskQueue.items
         // Earlier builds forced English on every launch and exposed no language
         // selector. Migrate that legacy default to automatic language handling.
         if UserDefaults.standard.string(forKey: "voice.language") == nil
@@ -147,6 +150,7 @@ final class ChatViewModel: ObservableObject {
         toolCallsExecutedThisTurn = 0
         taskQueue.clear()
         queuedTasks = []
+        TaskHistoryStore.shared.setQueuedTasks([])
         handledSideEffectFingerprints.removeAll()
         cancellationRequested = false
         activeTask = nil
@@ -473,6 +477,7 @@ final class ChatViewModel: ObservableObject {
                 return
             }
             queuedTasks = taskQueue.items
+            TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
             if suppliedText == draft { draft = "" }
             messages.append(ChatMessage(role: .assistant, text: "Added to temporary queue (\(queuedTasks.count)/\(taskQueue.capacity)). It will start after the current task finishes. Pending tasks are cleared when the assistant quits."))
             persistConversation()
@@ -506,20 +511,28 @@ final class ChatViewModel: ObservableObject {
     func removeQueuedTask(id: UUID) {
         taskQueue.remove(id: id)
         queuedTasks = taskQueue.items
+        TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
+    }
+
+    func startQueuedTasksManually() {
+        startNextQueuedTask()
     }
 
     func clearQueuedTasks() {
         taskQueue.clear()
         queuedTasks = []
+        TaskHistoryStore.shared.setQueuedTasks([])
     }
 
     private func startNextQueuedTask() {
         guard !isThinking, pendingAction == nil else { return }
         guard let next = taskQueue.dequeue() else {
             queuedTasks = []
+            TaskHistoryStore.shared.setQueuedTasks([])
             return
         }
         queuedTasks = taskQueue.items
+        TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
         send(text: next.prompt)
     }
 
@@ -922,6 +935,11 @@ struct ChatView: View {
                                     Text("Up next · \(model.queuedTasks.count)")
                                         .font(.caption.weight(.semibold))
                                     Spacer()
+                                    if !model.isThinking && model.pendingAction == nil {
+                                        Button("Start next task") { model.startQueuedTasksManually() }
+                                            .font(.caption)
+                                            .buttonStyle(.plain)
+                                    }
                                     Button("Clear queue") { model.clearQueuedTasks() }
                                         .font(.caption)
                                         .buttonStyle(.plain)
@@ -940,7 +958,7 @@ struct ChatView: View {
                                         .accessibilityLabel("Remove queued task")
                                     }
                                 }
-                                Text("The temporary queue is cleared when the assistant quits.")
+                                Text("Queued prompts are encrypted locally and wait here after restart. They never run automatically on launch.")
                                     .font(.caption2).foregroundStyle(.secondary)
                             }
                             .padding(12)

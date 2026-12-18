@@ -18,8 +18,9 @@ public struct TaskQueue: Sendable {
     public let capacity: Int
     public private(set) var items: [QueuedTask] = []
 
-    public init(capacity: Int = 5) {
+    public init(capacity: Int = 5, items: [QueuedTask] = []) {
         self.capacity = max(1, capacity)
+        self.items = Array(items.filter { !$0.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.prefix(self.capacity))
     }
 
     @discardableResult

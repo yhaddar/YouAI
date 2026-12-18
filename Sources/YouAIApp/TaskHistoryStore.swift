@@ -8,11 +8,18 @@ import YouAICore
 final class TaskHistoryStore: ObservableObject {
     static let shared = TaskHistoryStore()
     @Published private(set) var records: [TaskHistoryRecord] = []
+    @Published private(set) var queuedTasks: [QueuedTask] = []
     @Published private(set) var storageIssue: String?
     @Published private(set) var requestedResumePrompt: String?
     private var storageIsWritable = true
     private let fileManager = FileManager.default
     private let maximumRecords = 100
+    private let maximumQueuedTasks = 5
+    private struct PersistedArchive: Codable {
+        let schemaVersion: Int
+        let records: [TaskHistoryRecord]
+        let queuedTasks: [QueuedTask]?
+    }
     private let keychainService = "com.yhaddar.YouAI"
     private let keychainAccount = "task-history-encryption-key"
 
@@ -28,6 +35,11 @@ final class TaskHistoryStore: ObservableObject {
         load()
         recoverInterruptedTasks()
         markUncertainInFlightSteps()
+    }
+
+    func setQueuedTasks(_ tasks: [QueuedTask]) {
+        queuedTasks = Array(tasks.filter { !$0.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.prefix(maximumQueuedTasks))
+        save()
     }
 
     func begin(id: UUID, title: String) {
@@ -128,6 +140,7 @@ final class TaskHistoryStore: ObservableObject {
             }
         }
         records.removeAll()
+        queuedTasks.removeAll()
         save()
     }
 
@@ -164,8 +177,16 @@ final class TaskHistoryStore: ObservableObject {
 
         do {
             let plaintext = try AES.GCM.open(sealed, using: existingKey)
-            let decoded = try JSONDecoder().decode([TaskHistoryRecord].self, from: plaintext)
-            records = Array(decoded.sorted { $0.updatedAt > $1.updatedAt }.prefix(maximumRecords))
+            if let archive = try? JSONDecoder().decode(PersistedArchive.self, from: plaintext),
+               archive.schemaVersion == 2 {
+                records = Array(archive.records.sorted { $0.updatedAt > $1.updatedAt }.prefix(maximumRecords))
+                queuedTasks = Array((archive.queuedTasks ?? []).prefix(maximumQueuedTasks))
+            } else {
+                // Backward compatibility with the original encrypted [TaskHistoryRecord] format.
+                let decoded = try JSONDecoder().decode([TaskHistoryRecord].self, from: plaintext)
+                records = Array(decoded.sorted { $0.updatedAt > $1.updatedAt }.prefix(maximumRecords))
+                queuedTasks = []
+            }
         } catch {
             markLoadFailure("Saved task history couldn't be decrypted. The existing file was left in place.")
         }
@@ -197,7 +218,8 @@ final class TaskHistoryStore: ObservableObject {
             let directory = storageURL.deletingLastPathComponent()
             try fileManager.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             try fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
-            let plaintext = try JSONEncoder().encode(records)
+            let archive = PersistedArchive(schemaVersion: 2, records: records, queuedTasks: queuedTasks)
+            let plaintext = try JSONEncoder().encode(archive)
             let sealed = try AES.GCM.seal(plaintext, using: loadOrCreateKey())
             guard let data = sealed.combined else { throw CocoaError(.fileWriteUnknown) }
             try data.write(to: storageURL, options: .atomic)

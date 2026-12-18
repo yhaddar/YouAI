@@ -14,6 +14,25 @@ final class TaskQueueTests: XCTestCase {
         XCTAssertNil(queue.dequeue())
     }
 
+    func testQueueRestoresPersistedItemsInOrderAndKeepsIDs() {
+        let first = QueuedTask(id: UUID(), prompt: "first")
+        let second = QueuedTask(id: UUID(), prompt: "second")
+        let queue = TaskQueue(capacity: 5, items: [first, second])
+        XCTAssertEqual(queue.items, [first, second])
+        XCTAssertEqual(queue.items.first?.id, first.id)
+    }
+
+    func testQueueRestoreRemainsBoundedAndDropsBlankPrompts() {
+        let items = [
+            QueuedTask(prompt: "one"),
+            QueuedTask(prompt: "   "),
+            QueuedTask(prompt: "two"),
+            QueuedTask(prompt: "three")
+        ]
+        let queue = TaskQueue(capacity: 2, items: items)
+        XCTAssertEqual(queue.items.map(\.prompt), ["one", "two"])
+    }
+
     func testQueueRejectsBlankPromptsAndEnforcesCapacity() {
         var queue = TaskQueue(capacity: 2)
         XCTAssertNil(queue.enqueue("  \n"))
