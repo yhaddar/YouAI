@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// State-aware colors for the robot-cat mascot.
-public struct MascotPalette: Equatable {
+public struct MascotPalette {
     public let accent: Color
     public let headFill: Color
     public let text: Color
