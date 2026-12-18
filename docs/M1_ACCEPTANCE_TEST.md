@@ -89,7 +89,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 ## 9. Task completion notifications
 
 - [ ] In System Settings, allow YouAI notifications; complete a harmless task and verify one notification appears while the session is unlocked.
-- [ ] Click the task notification; verify the assistant activates and opens the chat window. A task-specific open-result action remains pending implementation.
+- [ ] Click “Open Result” on a task notification; verify the assistant activates and scrolls to the matching task's final response, even if a later task has been added to chat.
 - [ ] Verify clicking a notification does not replay the completed task or execute a new action.
 - [ ] Disable task notifications in YouAI Settings; verify no new task notification is delivered.
 - [ ] Keep notifications enabled but disable spoken completion announcements; verify the notification remains and speech does not play.
