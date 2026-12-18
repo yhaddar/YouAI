@@ -13,8 +13,8 @@
 ## Runtime behavior and boundaries
 
 - The existing MascotPanelController retains its ChatViewModel. A task can continue while the floating panel is collapsed and while another app is active, provided YouAI remains running in the logged-in user session.
-- macOS notification authorization is requested when the first completion notification is delivered. If notification permission is denied, speech can still announce the result when enabled.
-- Announcements are suppressed when the app has observed the macOS screen-locked event. This is a best-effort signal, not a security boundary; verify lock/unlock behavior on the target macOS release.
+- macOS notification authorization is requested explicitly from Settings. Task completion never triggers a surprise permission prompt. If notification permission is denied, speech can still announce the result when enabled; the Settings screen explains how to re-enable notifications in System Settings.
+- Announcements are suppressed when the app has observed the macOS screen-locked event. This is a best-effort signal, not a security boundary; verify lock/unlock behavior on the target macOS release. The app process normally ends when the user logs out; no announcements are expected after logout.
 - The current task execution is still in-memory. Quitting YouAI or terminating the process stops it; persisted history does not persist provider/tool execution checkpoints.
 - This slice announces final assistant success/failure responses. It does not yet provide rich result buttons that open a file or external destination.
 - Notification delivery, speech output, and screen-lock behavior require macOS runtime verification; a Linux Swift package test cannot verify those APIs.

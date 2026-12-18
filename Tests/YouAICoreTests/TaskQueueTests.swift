@@ -23,14 +23,28 @@ final class TaskQueueTests: XCTestCase {
         XCTAssertEqual(queue.items.count, 2)
     }
 
+    func testQueueTrimsPromptAndClampsCapacityToAtLeastOne() {
+        var queue = TaskQueue(capacity: 0)
+        XCTAssertEqual(queue.capacity, 1)
+        let queued = queue.enqueue("  do the task  ")
+        XCTAssertEqual(queued?.prompt, "do the task")
+        XCTAssertEqual(queue.items.count, 1)
+        XCTAssertNil(queue.enqueue("another task"))
+    }
+
     func testQueueCanRemoveAndClearPendingTasks() {
         var queue = TaskQueue(capacity: 3)
         let first = queue.enqueue("first")
         _ = queue.enqueue("second")
-        XCTAssertNotNil(first)
+        guard let first else {
+            XCTFail("Expected first task to be enqueued")
+            return
+        }
 
-        queue.remove(id: first!.id)
-        XCTAssertEqual(queue.items.map(\.prompt), ["second"])
+        queue.remove(id: first.id)
+        XCTAssertEqual(queue.items.map(\\.prompt), ["second"])
+        queue.remove(id: UUID())
+        XCTAssertEqual(queue.items.map(\\.prompt), ["second"])
         queue.clear()
         XCTAssertTrue(queue.items.isEmpty)
     }
