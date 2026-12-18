@@ -138,7 +138,7 @@ final class ContactsDirectory {
         guard let url = components.url, NSWorkspace.shared.open(url) else {
             throw ContactsDirectoryError.callHandlerUnavailable
         }
-        return "Asked macOS to open a call to \(target.contactName) at \(target.phoneNumber) using the configured calling app. This confirms only that the handoff was requested; it does not confirm that the call connected."
+        return "Asked macOS to open a call to \(target.contactName) using the configured calling app. The full phone number remains local. This confirms only that the handoff was requested; it does not confirm that the call connected."
     }
 
     private func ensureContactsAccess() async throws {
