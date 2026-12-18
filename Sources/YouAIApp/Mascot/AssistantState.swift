@@ -8,6 +8,7 @@ public enum AssistantState: String, CaseIterable, Equatable, Sendable {
     case idle
     case listening
     case thinking
+    case searching
     case working
     case speaking
     case notifying
@@ -21,6 +22,7 @@ public enum AssistantState: String, CaseIterable, Equatable, Sendable {
         case .idle: "idle"
         case .listening: "listening"
         case .thinking: "thinking"
+        case .searching: "searching the web and files"
         case .working: "working"
         case .speaking: "speaking"
         case .notifying: "announcing a notification"
@@ -33,7 +35,7 @@ public enum AssistantState: String, CaseIterable, Equatable, Sendable {
     /// Whether the state uses a repeating animation timeline.
     internal var hasRepeatingMotion: Bool {
         switch self {
-        case .idle, .listening, .thinking, .working, .speaking, .notifying, .waiting:
+        case .idle, .listening, .thinking, .searching, .working, .speaking, .notifying, .waiting:
             true
         case .done, .error:
             false
