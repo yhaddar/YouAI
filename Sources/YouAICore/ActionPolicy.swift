@@ -52,8 +52,8 @@ public enum SendControlPolicy {
     private static let indicators = [
         "send", "resend", "submit", "forward", "share", "publish", "post",
         "call", "dial", "buy", "purchase", "checkout", "pay", "order", "book", "reserve", "confirm", "subscribe",
-        "envoyer", "transférer", "partager", "publier", "appeler", "téléphoner",
-        "acheter", "commander", "payer", "réserver", "confirmer",
+        "envoyer", "transferer", "partager", "publier", "appeler", "telephoner",
+        "acheter", "commander", "payer", "reserver", "confirmer",
         "إرسال", "ارسال", "مشاركة", "نشر", "اتصال", "اتصل", "حجز", "تأكيد", "شراء", "دفع"
     ]
 
@@ -63,7 +63,7 @@ public enum SendControlPolicy {
         let normalized = label
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
             .lowercased()
-        let indicators = ["delete", "remove", "trash", "erase", "format", "uninstall", "reset", "clear", "supprimer", "effacer", "vider", "désinstaller", "réinitialiser", "حذف", "مسح", "إزالة", "ازالة"]
+        let indicators = ["delete", "remove", "trash", "erase", "format", "uninstall", "reset", "clear", "supprimer", "effacer", "vider", "desinstaller", "reinitialiser", "حذف", "مسح", "إزالة", "ازالة"]
         let tokens = normalized.split { !$0.isLetter && !$0.isNumber }.map(String.init)
         return indicators.contains { tokens.contains($0) }
     }
