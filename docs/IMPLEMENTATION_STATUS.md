@@ -13,6 +13,8 @@
 - Basic function/tool-call request and response parsing.
 - Stop-current-task control cancels provider requests and halts subsequent tools; the UI warns that an action already in progress may have completed.
 - Local actions: list running applications, discover installed applications by name, launch an installed application without intentionally activating its window, request graceful app quit (never force-quit), and open an HTTP/HTTPS URL.
+- Contacts lookup using the macOS Contacts permission flow; only matching names, phone labels and masked last-four-digit suffixes are sent to the configured AI provider, while full phone numbers remain local.
+- Outgoing call handoff through the macOS `tel:` handler after one final approval showing the exact contact and full phone number. YouAI reports only that macOS accepted the handoff, not that the call connected.
 - Accessibility inspection of a specifically identified running app by bundle identifier, returning control roles/labels without a manual app picker or reading text-field contents.
 - Routine non-Send control clicks, exact-text entry and allowlisted keyboard shortcuts (`Tab`, `Escape`, `Command+A`, `Command+V`) run automatically during a user-requested task. Destructive controls require approval. Generic Send/Envoyer/Submit clicks and Return/Space shortcuts remain blocked until a recipient- and message-specific send approval flow exists.
 - Approved copying of a selected local file reference to the macOS clipboard, with the exact filename and WhatsApp recipient shown in the approval. This does not send the file.
@@ -35,6 +37,7 @@
 ## Automated verification
 
 - 22 core-policy tests passed on Swift 6.2.1/Linux in an isolated package reconstructed from the branch's core policy/state/file-scope/transport sources and corresponding test cases, including the 3 new English/French/Arabic send-control tests.
+- 6 additional isolated Swift 6.2.1/Linux smoke tests passed for automatic local actions, explicit approval gates, destructive-control labels, and blocked Send labels. These do not compile or verify the macOS Contacts/AppKit code.
 - This is not a full repository build: the complete repository checkout/package and all macOS app targets have not been built in this environment.
 - The Info.plist passed `plutil -lint`, and both macOS build/run shell scripts passed `bash -n` in this environment.
 - GitHub Actions is configured to run Swift package build/tests, generate the Xcode project, and build/test the macOS app on a macOS runner.
@@ -51,8 +54,7 @@
 - Targeted Apple Events/Automation integrations.
 - Browser page interaction beyond opening a URL.
 - WhatsApp message sending is not implemented. Generic Send controls remain blocked. A dedicated workflow is still required to verify the recipient chat title, exact message and attachment preview, request one final confirmation, send once, and verify the result.
-- Contacts lookup is implemented through the macOS Contacts permission flow; tool results expose matching names and phone labels with only the last four digits, while full numbers remain local.
-- Outgoing calls are implemented as a confirmation-gated handoff to the macOS `tel:` handler. The approval shows the exact contact and full number. The app can verify only that macOS accepted the URL handoff, not that the call connected; this path still needs runtime testing with FaceTime/iPhone Continuity or another configured calling app.
+- Contacts lookup and outgoing call handoff are implemented in code, but still require a successful macOS build and runtime verification with the Contacts permission prompt and FaceTime/iPhone Continuity or another configured calling app. The approval shows the exact contact and full number; YouAI can verify only that macOS accepted the `tel:` URL handoff, not that the call connected.
 - True background WhatsApp Desktop control is not guaranteed; Accessibility automation may require bringing the app to the foreground. A supported provider API would be needed for reliable hidden operation.
 - Streaming responses, robust retries and timeout recovery.
 - Verify speech output voice availability and quality on the M1 Mac; validate Moroccan Darija transcription quality.
