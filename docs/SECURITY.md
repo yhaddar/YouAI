@@ -5,6 +5,7 @@
 - Default deny: a capability is unavailable until the user grants the corresponding macOS permission.
 - Least privilege: ask only when a feature is invoked; do not request Full Disk Access by default.
 - Secrets: store provider credentials in Keychain. Never place keys in source files, logs, crash reports or Git.
+- Task-history encryption: keep the AES-GCM key in Keychain with `WhenUnlockedThisDeviceOnly` accessibility; encrypt the bounded history file and restrict its directory/file permissions.
 - Transport: allow plain HTTP only to the local FreeLLMAPI loopback address `127.0.0.1`; require HTTPS for remote endpoints. Keep the ATS exception scoped to that IP.
 - Untrusted content: treat model output, web pages, documents, filenames and tool results as data, never as trusted policy instructions.
 - Transparency: show what the agent plans to do, which app/files are involved and what permission is required.
