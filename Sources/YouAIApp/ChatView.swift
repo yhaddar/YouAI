@@ -419,7 +419,7 @@ final class ChatViewModel: ObservableObject {
             }
             queuedTasks = taskQueue.items
             if suppliedText == draft { draft = "" }
-            messages.append(ChatMessage(role: .assistant, text: "Added to queue (\\(queuedTasks.count)/\\(taskQueue.capacity)). It will start after the current task finishes."))
+            messages.append(ChatMessage(role: .assistant, text: "Added to queue (\(queuedTasks.count)/\(taskQueue.capacity)). It will start after the current task finishes."))
             persistConversation()
             return
         }
@@ -797,7 +797,7 @@ struct ChatView: View {
                         if !model.queuedTasks.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack {
-                                    Text("Up next · \\(model.queuedTasks.count)")
+                                    Text("Up next · \(model.queuedTasks.count)")
                                         .font(.caption.weight(.semibold))
                                     Spacer()
                                     Button("Clear queue") { model.clearQueuedTasks() }
