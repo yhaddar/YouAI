@@ -53,6 +53,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] If multiple contacts or numbers match, verify YouAI asks which exact one is intended.
 - [ ] Ask YouAI to call a test contact; verify the approval card shows the exact contact and full number.
 - [ ] Reject once and verify no call handoff occurs.
+- [ ] With a call awaiting approval, press Stop and verify the prepared call is discarded and no call handoff occurs.
 - [ ] Approve once and verify macOS opens the configured `tel:` handler; do not interpret that as proof the call connected.
 - [ ] If macOS offers limited Contacts access, verify only shared contacts appear in search and Settings displays “Limited”.
 - [ ] Deny Contacts permission in System Settings and verify YouAI reports the missing permission without attempting to bypass it.
