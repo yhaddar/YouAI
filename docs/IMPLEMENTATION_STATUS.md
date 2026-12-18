@@ -18,7 +18,7 @@
 - Accessibility inspection of a specifically identified running app by bundle identifier, returning control roles/labels without a manual app picker or reading text-field contents.
 - Routine non-Send control clicks, exact-text entry and allowlisted keyboard shortcuts (`Tab`, `Escape`, `Command+A`, `Command+V`) run automatically during a user-requested task. Destructive controls require approval. Generic clicks on controls that send, share, publish, forward, attach, upload, call, pay, purchase, book, reserve, confirm, subscribe or submit, and Return/Space shortcuts, remain blocked unless a dedicated action workflow provides final confirmation.
 - Approved copying of a selected local file reference to the macOS clipboard, with the exact filename and WhatsApp recipient shown in the approval. This does not send the file.
-- Generic Command+V is blocked when the inspected app is WhatsApp; clipboard file references can be prepared with approval, but uploading/attaching them requires the not-yet-implemented dedicated recipient/message/attachment workflow.
+- Generic Command+V is blocked when the inspected app is WhatsApp or a browser window title identifies WhatsApp Web; clipboard file references can be prepared with approval, but uploading/attaching them requires the not-yet-implemented dedicated recipient/message/attachment workflow.
 - Accessibility control metadata is sent to FreeLLMAPI; text-field contents are not read during inspection.
 - User-selected folder access, filename search limited to that folder, and approved opening of search results.
 - Approved extraction from UTF-8 text files (128 KB maximum) and PDFs (20 MB maximum, text extraction only); extracted content is sent to FreeLLMAPI only after explicit confirmation.
