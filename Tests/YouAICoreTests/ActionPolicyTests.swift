@@ -150,6 +150,8 @@ final class SendControlPolicyTests: XCTestCase {
     func testRecognizesDestructiveControls() {
         XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Delete"))
         XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Remove account"))
+        XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Supprimer le compte"))
+        XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("حذف"))
         XCTAssertFalse(SendControlPolicy.isDestructiveControlLabel("Search"))
         XCTAssertFalse(SendControlPolicy.isDestructiveControlLabel("Open settings"))
     }
