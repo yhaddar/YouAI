@@ -87,7 +87,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Remove one queued prompt and verify it does not execute.
 - [ ] Clear the remaining queue and verify no queued prompt starts.
 - [ ] Queue a harmless task during an approval wait; verify it does not bypass or replace the pending approval.
-- [ ] Leave one harmless task queued, quit YouAI, relaunch, and verify the queued task is not automatically replayed.
+- [ ] Leave one harmless task queued, quit YouAI, relaunch, and verify the queued task is not automatically replayed.\n- [ ] Interrupt a task before it calls any tool, relaunch, open Settings → Recent tasks, choose Review & Resume, inspect the exact saved prompt, and confirm it starts as a new task only after selecting Resume from Start.\n- [ ] Interrupt a task after it enters tool execution or approval, relaunch, and verify no Resume button is offered.
 
 ## 9. Task completion notifications
 
