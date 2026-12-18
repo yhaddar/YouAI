@@ -208,12 +208,16 @@ public struct AssistantMascot: View {
             eyeView(isLeft: true, motion: motion)
             eyeView(isLeft: false, motion: motion)
 
-            mouthView(motion: motion)
-                .frame(width: 52, height: 36)
-                .scaleEffect(x: motion.mouthScaleX, y: motion.mouthScaleY)
-                .contentShape(Rectangle())
-                .onTapGesture { onMouthTap?() }
-                .position(x: 100, y: 124)
+            ZStack {
+                mouthView(motion: motion)
+                    .scaleEffect(x: motion.mouthScaleX, y: motion.mouthScaleY)
+                Rectangle()
+                    .fill(Color.clear)
+                    .contentShape(Rectangle())
+                    .onTapGesture { onMouthTap?() }
+            }
+            .frame(width: 52, height: 36)
+            .position(x: 100, y: 124)
 
             if state == .thinking {
                 thinkingDots(motion: motion)
@@ -432,7 +436,9 @@ private struct MascotMotion {
                 bulbAlpha = t.truncatingRemainder(dividingBy: 0.9) < 0.45 ? 1 : 0.25
             case .notifying:
                 let intro = min(1, t / 0.8)
-                y = t < 0.8 ? -14 * (1 - intro) * sin(intro * .pi / 2) : -4
+                y = t < 0.4
+                    ? -14 * sin(t / 0.4 * .pi / 2)
+                    : -4 - 10 * (1 - min(1, (t - 0.4) / 0.4))
                 earY = t < 0.8 ? 1.45 - 0.35 * intro : 1.1
                 eyeX = t < 0.8 ? 1.2 : 1
                 eyeY = t < 0.8 ? 1.2 : (blink ? 0.1 : 1)
