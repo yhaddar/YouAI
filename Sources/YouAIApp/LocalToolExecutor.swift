@@ -511,7 +511,7 @@ final class LocalToolExecutor {
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "\(conversationCheck)\n\nRecipient: \(args.recipient)\nFile: \(fileURL.lastPathComponent)\nType: \(fileType)\nSize: \(formattedSize)\nCaption: \(caption.isEmpty ? "(none)" : caption)\n\nFinal approval sends this exact file and caption once. The clipboard is restored if it has not changed in the meantime. If WhatsApp cannot verify the preview or sent result, YouAI will not retry automatically.",
+                summary: "\(conversationCheck)\n\nRecipient: \(args.recipient)\nFile: \(fileURL.lastPathComponent)\nType: \(fileType)\nSize: \(formattedSize)\nCaption: \(caption.isEmpty ? "(none)" : caption)\n\nWhatsApp will be brought to the foreground to stage this attachment; this may interrupt the current app focus. Final approval sends this exact file and caption once. The clipboard is restored if it has not changed in the meantime. If WhatsApp cannot verify the preview or sent result, YouAI will not retry automatically.",
                 previewImage: preview,
                 previewDescription: "\(fileType) · \(formattedSize) · \(fileURL.lastPathComponent)"
             )
