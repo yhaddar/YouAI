@@ -3,6 +3,7 @@ import ApplicationServices
 import CoreGraphics
 import Darwin
 import Foundation
+import YouAICore
 
 enum AccessibilityServiceError: LocalizedError {
     case permissionRequired
