@@ -892,6 +892,11 @@ struct ChatView: View {
         } message: {
             Text("This clears the current chat and deletes the encrypted conversation history stored on this Mac.")
         }
+        .onAppear {
+            if let reviewedPrompt = taskHistory.consumeResumeRequest() {
+                model.send(text: reviewedPrompt)
+            }
+        }
         .onChange(of: taskHistory.requestedResumePrompt) { _, prompt in
             guard prompt != nil, let reviewedPrompt = taskHistory.consumeResumeRequest() else { return }
             model.send(text: reviewedPrompt)
