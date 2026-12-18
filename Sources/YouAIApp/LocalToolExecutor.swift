@@ -401,12 +401,14 @@ final class LocalToolExecutor {
             guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: args.bundle_identifier) else {
                 throw LocalToolError.applicationNotFound(args.bundle_identifier)
             }
+            let configuration = NSWorkspace.OpenConfiguration()
+            configuration.activates = false
             return try await withCheckedThrowingContinuation { continuation in
-                NSWorkspace.shared.openApplication(at: appURL, configuration: NSWorkspace.OpenConfiguration()) { app, error in
+                NSWorkspace.shared.openApplication(at: appURL, configuration: configuration) { app, error in
                     if let error {
                         continuation.resume(throwing: error)
                     } else {
-                        continuation.resume(returning: "Launched \(app?.localizedName ?? args.bundle_identifier).")
+                        continuation.resume(returning: "Launched \(app?.localizedName ?? args.bundle_identifier) without intentionally bringing it to the foreground.")
                     }
                 }
             }
