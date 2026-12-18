@@ -65,7 +65,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Select a harmless small test file from the user-authorized folder.
 - [ ] Approve clipboard file-reference copy and verify filename and size are shown.
 - [ ] Verify generic Command+V in WhatsApp is blocked with a clear message; do not attempt to upload the test file through the generic shortcut.
-- [ ] Confirm generic clicks on Send, Share, Forward, Call, Pay, Book and Submit controls are blocked, and Return/Space shortcuts are unavailable.
+- [ ] Confirm generic clicks on Send, Share, Forward, Attach, Upload, Call, Pay, Book and Submit controls are blocked, and Return/Space shortcuts are unavailable.
 - [ ] End-to-end sending and attachment upload are intentionally deferred: the dedicated recipient/message/attachment approval flow is not implemented yet. Do not attempt to send or upload a real message/file with this build.
 - [ ] Once the dedicated workflow exists, repeat this section using only a self-chat/test contact and verify post-send confirmation; a posted keystroke alone is not proof of delivery.
 
