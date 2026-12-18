@@ -143,14 +143,14 @@ final class SendControlPolicyTests: XCTestCase {
 
     func testAllowsOrdinaryControls() {
         XCTAssertFalse(SendControlPolicy.isSendControlLabel("Search"))
-        XCTAssertFalse(SendControlPolicy.isSendControlLabel("Attach file"))
+        XCTAssertFalse(SendControlPolicy.isSendControlLabel("Open file"))
         XCTAssertFalse(SendControlPolicy.isSendControlLabel("Open settings"))
         XCTAssertFalse(SendControlPolicy.isSendControlLabel("Phone number"))
         XCTAssertFalse(SendControlPolicy.isSendControlLabel("Postcode"))
     }
 
     func testBlocksOtherExternalSideEffectControls() {
-        for label in ["Call", "Forward", "Share", "Publish", "Pay", "Book", "Reserve", "Confirm", "Subscribe", "Appeler", "Confirmer", "Partager", "Transférer", "Téléphoner", "Réserver", "اتصال"] {
+        for label in ["Call", "Forward", "Share", "Publish", "Pay", "Book", "Reserve", "Confirm", "Subscribe", "Appeler", "Confirmer", "Partager", "Transférer", "Téléphoner", "Réserver", "Attach file", "Upload", "Upload file", "Joindre", "Téléverser", "إرفاق", "رفع", "اتصال"] {
             XCTAssertTrue(SendControlPolicy.isSendControlLabel(label), label)
         }
     }
