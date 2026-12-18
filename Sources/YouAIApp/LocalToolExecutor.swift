@@ -253,6 +253,10 @@ final class LocalToolExecutor {
             guard !(accessibility.isWhatsAppContext && SendControlPolicy.isPasteControlLabel(details.label)) else {
                 throw LocalToolError.sendActionRequiresDedicatedFlow
             }
+            let normalizedLabel = details.label.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            guard !(accessibility.isWhatsAppContext && ["open", "choose", "select"].contains(normalizedLabel)) else {
+                throw LocalToolError.sendActionRequiresDedicatedFlow
+            }
             let isDestructive = SendControlPolicy.isDestructiveControlLabel(details.label)
             let proposal = ActionProposal(
                 toolID: call.function.name,
