@@ -143,7 +143,7 @@ final class LocalToolExecutor {
 
         case "place_call":
             let args = try decode(PlaceCallArguments.self, from: call.function.arguments)
-            let target = try await contacts.callTarget(contactID: args.contact_id, phoneIndex: args.phone_index)
+            let target = try await contacts.callTarget(contactID: args.contact_id, phoneIndex: args.phone_index, approvalID: call.id)
             let proposal = ActionProposal(
                 toolID: call.function.name,
                 summary: "Place an outgoing call to \(target.contactName)",
@@ -387,7 +387,7 @@ final class LocalToolExecutor {
 
         case "place_call":
             let args = try decode(PlaceCallArguments.self, from: action.call.function.arguments)
-            return try await contacts.requestCall(contactID: args.contact_id, phoneIndex: args.phone_index)
+            return try await contacts.requestCall(contactID: args.contact_id, phoneIndex: args.phone_index, approvalID: action.call.id)
 
         case "list_running_applications":
             let applications = NSWorkspace.shared.runningApplications
