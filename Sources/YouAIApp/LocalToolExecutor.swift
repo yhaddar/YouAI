@@ -50,6 +50,9 @@ final class LocalToolExecutor {
     private struct FindApplicationsArguments: Decodable {
         let query: String
     }
+    private struct InspectRunningAppArguments: Decodable {
+        let bundle_identifier: String
+    }
     private struct QuitApplicationArguments: Decodable {
         let bundle_identifier: String
     }
@@ -180,16 +183,24 @@ final class LocalToolExecutor {
             return PendingLocalAction(id: call.id, call: call, proposal: proposal, summary: "Search filenames in the folder you selected")
 
         case "inspect_running_app":
+            let args = try decode(InspectRunningAppArguments.self, from: call.function.arguments)
+            guard args.bundle_identifier.range(of: #"^[A-Za-z0-9.-]+$"#, options: .regularExpression) != nil,
+                  let application = NSWorkspace.shared.runningApplications.first(where: {
+                      $0.bundleIdentifier == args.bundle_identifier && !$0.isTerminated
+                  }) else {
+                throw LocalToolError.applicationNotFound(args.bundle_identifier)
+            }
+            let appName = application.localizedName ?? args.bundle_identifier
             let proposal = ActionProposal(
                 toolID: call.function.name,
-                summary: "Inspect accessible controls in the app needed for this task",
+                summary: "Inspect (appName) for the current task",
                 risk: .readOnly
             )
             return PendingLocalAction(
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "Choose a running app and inspect its visible control labels and roles. This UI metadata is sent to FreeLLMAPI; text-field contents are not read."
+                summary: "Inspect (appName) directly without opening an app picker. Only visible control labels and roles are read; this minimal UI metadata is sent to the configured AI provider."
             )
 
         case "click_accessibility_element":
@@ -464,7 +475,8 @@ final class LocalToolExecutor {
             return "Searched up to \(searchResult.1) items. Matching files/folders (maximum 25): \(json)"
 
         case "inspect_running_app":
-            return try accessibility.inspectSelectedApplication()
+            let args = try decode(InspectRunningAppArguments.self, from: action.call.function.arguments)
+            return try accessibility.inspectApplication(bundleIdentifier: args.bundle_identifier)
 
         case "click_accessibility_element":
             let args = try decode(ElementIDArguments.self, from: action.call.function.arguments)
