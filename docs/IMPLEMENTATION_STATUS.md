@@ -6,8 +6,8 @@
 - Menu-bar item with Open YouAI Chat, Show Mascot and Quit controls.
 - Mascot states for greeting, thinking, working, approval, success, idle and error.
 - Animated expressive mascot avatar with state-dependent glow/pulse in a compact borderless floating launcher; a separate chat window opens on click and can close without hiding the mascot. Both windows are draggable and save their positions.
-- Text chat with in-memory conversation context and optional AES-GCM encrypted local persistence. Assistant replies follow the user's language, including Moroccan Darija (Arabic script or Latin transliteration), French and English; the forced-English system instruction and launch-time language override were removed.
-- FreeLLMAPI Desktop Chat Completions client using the local desktop endpoint, model `auto`, and Bearer unified-key authentication; bounded retries for transient network failures and HTTP 429/5xx responses.
+- Text chat with in-memory conversation context and optional AES-GCM encrypted local persistence. Assistant greeting and responses are English-only, as requested. Spoken output remains separately configurable for automatic, Darija, French or English.
+- OpenAI-compatible Chat Completions client with configurable endpoint/model and Bearer API-key authentication; FreeLLMAPI Desktop is the default local endpoint. Keys are stored in Keychain; bounded retries cover transient network failures and HTTP 429/5xx responses.
 - API key storage in macOS Keychain; endpoint/model preferences in UserDefaults.
 - Settings includes a live provider connection-test action.
 - Basic function/tool-call request and response parsing.
@@ -37,7 +37,7 @@
 - Bounded in-memory FIFO task queue (maximum five prompts): users can add tasks while one is running or awaiting approval, remove individual queued tasks or clear the queue, and YouAI starts queued tasks sequentially after the current task reaches a terminal state. Queue contents are intentionally not persisted and are discarded on quit.
 - Encrypted task history (AES-GCM with a Keychain key restricted to the unlocked device), bounded to 100 records with restrictive file permissions; unfinished tasks are marked Interrupted on next launch and never replayed automatically. Settings shows the latest 12 records and includes a confirmation-gated clear-history action. Read/decryption/keychain failures are surfaced in Settings, and unreadable encrypted files are not overwritten automatically.
 
-## Automated verification
+See [docs/REQUESTED_FEATURES.md](REQUESTED_FEATURES.md) for the consolidated acceptance criteria and remaining requested work.\n\n## Automated verification
 
 - 32 isolated Swift 6.2.1/Linux tests previously passed across action policy, state machine, file scope, endpoint transport and telephone-number normalization. The five new WhatsApp default-deny policy tests also passed in a separate isolated Swift 6.2.1/Linux package. This validates the pure policy logic only; it does not compile the full macOS app or verify Accessibility behavior on macOS. Coverage includes automatic local actions, explicit approval gates, blocked English/French/Arabic external-side-effect controls, Moroccan international/local phone formatting, and invalid phone-number rejection. This does not compile or verify the macOS Contacts/AppKit code.
 - This is not a full repository build: the complete repository checkout/package and all macOS app targets have not been built in this environment.
@@ -48,16 +48,16 @@
 
 ## Not yet implemented or verified
 
-- Live FreeLLMAPI connection, including function/tool-call compatibility against the user's installed version.
+- Live connection to the user's selected OpenAI-compatible provider, including function/tool-call compatibility against that provider.
 - Image/OCR extraction, richer document formats, attachment preparation and secure file transfer.
 - Accessibility inspection now targets a running app by exact bundle identifier without a manual app-picker dialog. Robust multi-step automation, reliable window targeting, waits and recovery are still incomplete; keyboard shortcuts may foreground the target app.
 - macOS build/runtime verification of the Accessibility integration and TCC permission flow.
 - Just-in-time permission request flows and runtime verification of each macOS permission on the target Mac.
 - Targeted Apple Events/Automation integrations.
 - Browser page interaction beyond opening a URL.
-- WhatsApp message sending is not implemented. Generic Send controls remain blocked. A dedicated workflow is still required to verify the recipient chat title, exact message and attachment preview, request one final confirmation, send once, and verify the result.
+- WhatsApp message sending and attachment upload are not implemented. Generic Send controls remain blocked. A dedicated workflow is still required to verify the recipient chat title, exact message/file preview, request one final confirmation, send once, and verify the result.
 - Contacts lookup and outgoing call handoff are implemented in code, but still require a successful macOS build and runtime verification with the Contacts permission prompt and FaceTime/iPhone Continuity or another configured calling app. The approval shows the exact contact and full number; YouAI can verify only that macOS accepted the `tel:` URL handoff, not that the call connected.
-- True background WhatsApp Desktop control is not guaranteed; Accessibility automation may require bringing the app to the foreground. A supported provider API would be needed for reliable hidden operation.
+- True background WhatsApp Desktop control is not guaranteed; Accessibility automation may require bringing the app to the foreground. A supported integration and target-Mac proof are required before claiming background sending.
 - Streaming responses, robust retries and timeout recovery.
 - Verify speech output voice availability and quality on the M1 Mac; validate Moroccan Darija transcription quality.
 - Full permission-request lifecycle and runtime validation.
