@@ -21,7 +21,6 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-      base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yhaddar.YouAI.Core
   YouAI:
     type: application
