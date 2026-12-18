@@ -2,8 +2,8 @@ import SwiftUI
 
 /// A self-contained, vector-drawn robot-cat mascot for macOS 14+.
 ///
-/// The host owns `state`. All artwork is drawn in a 200 × 200 design space
-/// and uniformly scaled to `size`. The optional speech bubble is an overlay
+/// The host owns state. All artwork is drawn in a 200 × 200 design space
+/// and uniformly scaled to size. The optional speech bubble is an overlay
 /// and intentionally extends beyond the view's nominal bounds.
 public struct AssistantMascot: View {
     public let state: AssistantState
@@ -43,25 +43,38 @@ public struct AssistantMascot: View {
     public var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !isVisible || reduceMotion || !timelineActive)) { timeline in
             let elapsed = max(0, timeline.date.timeIntervalSince(stateStartedAt))
-            let motion = MascotMotion(state: state, time: elapsed, audioLevel: audioLevel == nil ? nil : smoothedAudioLevel, reduceMotion: reduceMotion)
+            let motion = MascotMotion(
+                state: state,
+                time: elapsed,
+                audioLevel: audioLevel == nil ? nil : smoothedAudioLevel,
+                reduceMotion: reduceMotion
+            )
 
             ZStack(alignment: .topTrailing) {
                 mascotDrawing(motion: motion)
                     .frame(width: 200, height: 200)
                     .scaleEffect(size / 200, anchor: .topLeading)
                     .frame(width: size, height: size, alignment: .topLeading)
-                    .offset(y: motion.verticalOffset * size / 200)
-                    .offset(x: motion.horizontalOffset * size / 200)
 
                 if state == .notifying, let bubbleText, !bubbleText.isEmpty {
                     MascotBubble(text: bubbleText, size: size, palette: palette)
-                        .transition(.scale(scale: 0.6, anchor: .bottomLeading).combined(with: .opacity))
+                        .transition(
+                            reduceMotion
+                            ? .opacity
+                            : .scale(scale: 0.6, anchor: .bottomLeading).combined(with: .opacity)
+                        )
                         .offset(x: size * 0.07, y: -size * 0.10)
                         .zIndex(5)
                 }
             }
             .frame(width: size, height: size, alignment: .topLeading)
-            .animation(.spring(response: 0.4, dampingFraction: 0.7), value: state)
+            .animation(
+                reduceMotion
+                ? .easeOut(duration: 0.15)
+                : .spring(response: 0.4, dampingFraction: 0.7),
+                value: state
+            )
+            .animation(.easeInOut(duration: 0.4), value: palette.accent)
             .animation(.easeInOut(duration: 0.4), value: colorScheme)
         }
         .frame(width: size, height: size)
@@ -76,7 +89,11 @@ public struct AssistantMascot: View {
             isVisible = false
         }
         .onChange(of: state) { _, newState in
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+            withAnimation(
+                reduceMotion
+                ? .easeOut(duration: 0.15)
+                : .spring(response: 0.4, dampingFraction: 0.7)
+            ) {
                 stateStartedAt = Date()
                 timelineActive = newState.hasRepeatingMotion || newState == .done || newState == .error
             }
@@ -109,7 +126,7 @@ public struct AssistantMascot: View {
     @ViewBuilder
     private func mascotDrawing(motion: MascotMotion) -> some View {
         ZStack {
-            if motion.ringScale > 0 {
+            if state == .waiting, motion.ringScale > 0 {
                 MascotRingShape()
                     .stroke(palette.accent.opacity(motion.ringOpacity), lineWidth: 1.5)
                     .frame(width: 140, height: 140)
@@ -167,7 +184,6 @@ public struct AssistantMascot: View {
                     RoundedRectangle(cornerRadius: 36, style: .continuous)
                         .stroke(palette.accent, lineWidth: 3)
                 }
-                .rotationEffect(.degrees(motion.headTilt), anchor: UnitPoint(x: 0.5, y: 1.21))
                 .position(x: 100, y: 99)
 
             if state == .listening && !reduceMotion {
@@ -366,7 +382,6 @@ private struct MascotMotion {
         self.time = time
         self.reduceMotion = reduceMotion
         let t = max(0, time)
-        let wave = sin(t * .pi * 2)
         let blinkPhase = t.truncatingRemainder(dividingBy: 4.0)
         let blink = !reduceMotion && blinkPhase < 0.12
         let talk = Self.talkScale(at: t)
@@ -384,19 +399,17 @@ private struct MascotMotion {
         var tilt = 0.0
         var bulbScale: CGFloat = 1
         var bulbAlpha = 1.0
-        var soundAlpha = 0.2 + 0.8 * (0.5 + 0.5 * sin(t * .pi * 2))
+        let soundAlpha = 0.2 + 0.8 * (0.5 + 0.5 * sin(t * .pi * 2))
         var mouthX: CGFloat = 1
         var mouthY: CGFloat = 1
         var ringS: CGFloat = 0
         var ringA = 0.0
         var chew = false
 
-        if reduceMotion {
-            soundAlpha = 0.55
-        } else {
+        if !reduceMotion {
             switch state {
             case .idle:
-                bodyY = 3 * sin(t * .pi * 2 / 3)
+                y = 3 * sin(t * .pi * 2 / 3)
             case .listening:
                 earY = 1.3
                 eyeX = 1.2
@@ -419,7 +432,7 @@ private struct MascotMotion {
                 bulbAlpha = t.truncatingRemainder(dividingBy: 0.9) < 0.45 ? 1 : 0.25
             case .notifying:
                 let intro = min(1, t / 0.8)
-                y = t < 0.8 ? -14 * (1 - intro) * sin(intro * .pi / 2) : 0
+                y = t < 0.8 ? -14 * (1 - intro) * sin(intro * .pi / 2) : -4
                 earY = t < 0.8 ? 1.45 - 0.35 * intro : 1.1
                 eyeX = t < 0.8 ? 1.2 : 1
                 eyeY = t < 0.8 ? 1.2 : (blink ? 0.1 : 1)
@@ -427,7 +440,9 @@ private struct MascotMotion {
                 mouthX = talk.width
                 mouthY = audioLevel.map { CGFloat(0.25 + 0.75 * $0) } ?? talk.height
                 bodyY = 2 * sin(t * .pi * 2 / 1.2)
-                bulbAlpha = t.truncatingRemainder(dividingBy: 0.45) < 0.16 ? 1 : 0.2
+                bulbAlpha = t < 0.8
+                    ? (t.truncatingRemainder(dividingBy: 0.32) < 0.16 ? 1 : 0.2)
+                    : (t.truncatingRemainder(dividingBy: 0.9) < 0.45 ? 1 : 0.25)
                 bulbScale = t < 0.8 ? 1 + 0.2 * sin(t * .pi * 2 / 0.16) : 1
                 ringS = 0.8 + 0.6 * (t.truncatingRemainder(dividingBy: 1.0))
                 ringA = 0.6 * (1 - t.truncatingRemainder(dividingBy: 1.0))
@@ -442,15 +457,15 @@ private struct MascotMotion {
             case .done:
                 eye = .happy
                 mouth = .grin
-                y = t < 0.5 ? -16 * sin(t / 0.5 * .pi) : -6 * max(0, 1 - (t - 0.5) / 0.7)
+                y = t < 0.45
+                    ? -16 * sin(t / 0.45 * .pi / 2)
+                    : -6 - 10 * exp(-(t - 0.45) * 8)
             case .error:
                 eye = .cross
                 mouth = .sad
                 x = 8 * sin(t * .pi * 4) * max(0, 1 - t / 0.5)
             }
-        }
-
-        if reduceMotion {
+        } else {
             switch state {
             case .listening: eyeX = 1.2; eyeY = 1.2; earY = 1.3; mouth = .openO
             case .thinking: mouth = .wavy; eyeShift = CGSize(width: 0, height: -6)
@@ -461,8 +476,6 @@ private struct MascotMotion {
             case .error: eye = .cross; mouth = .sad
             case .idle: mouth = .smile
             }
-            y = 0; x = 0; bodyY = 0; earAngle = 0
-            ringS = 0; ringA = 0
         }
 
         eyeStyle = eye
@@ -478,7 +491,7 @@ private struct MascotMotion {
         headTilt = tilt
         antennaScale = bulbScale
         antennaOpacity = bulbAlpha
-        waveOpacity = soundAlpha
+        waveOpacity = reduceMotion ? 0.55 : soundAlpha
         mouthScaleX = mouthX
         mouthScaleY = mouthY
         ringScale = ringS
