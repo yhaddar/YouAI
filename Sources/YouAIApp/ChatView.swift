@@ -424,7 +424,10 @@ final class ChatViewModel: ObservableObject {
     func approvePendingAction() {
         guard let action = pendingAction else { return }
         pendingAction = nil
-        guard transition(to: .executing) else { return }
+        guard transition(to: .executing) else {
+            executor.discard(action)
+            return
+        }
         audit.record(tool: action.call.function.name, outcome: "approved")
         handledSideEffectFingerprints.insert(actionFingerprint(action.call))
         mood = .working
