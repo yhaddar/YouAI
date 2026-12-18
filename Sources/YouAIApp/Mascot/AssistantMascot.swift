@@ -355,7 +355,7 @@ public struct AssistantMascot: View {
     }
 
     private func sparkle(at point: CGPoint, delay: Double, motion: MascotMotion) -> some View {
-        let progress = max(0, min(1, (motion.time - delay) / 0.25))
+        let progress = motion.reduceMotion ? 1 : max(0, min(1, (motion.time - delay) / 0.25))
         return MascotSparkleShape()
             .stroke(palette.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
             .frame(width: 14, height: 14)
@@ -487,9 +487,23 @@ private struct MascotMotion {
             case .listening: eyeX = 1.2; eyeY = 1.2; earY = 1.3; mouth = .openO
             case .thinking: mouth = .wavy; eyeShift = CGSize(width: 0, height: -6)
             case .working: mouth = .teeth; eyeY = 0.55
-            case .speaking, .notifying: mouth = .talk
-            case .waiting: mouth = .frown; eyeX = 1.15; eyeY = 1.15; tilt = -9
-            case .done: eye = .happy; mouth = .grin
+            case .speaking:
+                mouth = .talk
+            case .notifying:
+                mouth = .talk
+                earY = 1.1
+                eyeX = 1.2
+                eyeY = 1.2
+            case .waiting:
+                mouth = .frown
+                eyeX = 1.15
+                eyeY = 1.15
+                tilt = -9
+                ringS = 1
+                ringA = 0.35
+            case .done:
+                eye = .happy
+                mouth = .grin
             case .error: eye = .cross; mouth = .sad
             case .idle: mouth = .smile
             }
