@@ -25,28 +25,33 @@ enum ContactsDirectoryError: LocalizedError {
     }
 }
 
+private struct ContactPhoneOption: Encodable, Sendable {
+    let index: Int
+    let label: String
+    let last_four_digits: String
+}
+
+private struct ContactSearchResult: Encodable, Sendable {
+    let contact_id: String
+    let name: String
+    let phone_options: [ContactPhoneOption]
+}
+
+private struct FetchedContactResult: Sendable {
+    let identifier: String
+    let result: ContactSearchResult
+}
+
+struct ContactsCallTarget: Sendable {
+    let contactName: String
+    let phoneLabel: String
+    let phoneNumber: String
+}
+
 @MainActor
 final class ContactsDirectory {
-    struct CallTarget {
-        let contactName: String
-        let phoneLabel: String
-        let phoneNumber: String
-    }
-
-    private struct PhoneOption: Encodable {
-        let index: Int
-        let label: String
-        let last_four_digits: String
-    }
-
-    private struct ContactResult: Encodable {
-        let contact_id: String
-        let name: String
-        let phone_options: [PhoneOption]
-    }
-
     private let store = CNContactStore()
-    private var contactsByToken: [String: CNContact] = [:]
+    private var contactIdentifiersByToken: [String: String] = [:]
 
     func search(query rawQuery: String) async throws -> String {
         let query = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -55,81 +60,106 @@ final class ContactsDirectory {
         }
         try await ensureContactsAccess()
 
-        let keys: [CNKeyDescriptor] = [
-            CNContactGivenNameKey as CNKeyDescriptor,
-            CNContactFamilyNameKey as CNKeyDescriptor,
-            CNContactPhoneNumbersKey as CNKeyDescriptor
-        ]
-        let request = CNContactFetchRequest(keysToFetch: keys)
-        let digits = query.filter(\.isNumber)
-        let phoneQuery = digits.count >= 3 && query.allSatisfy {
-            $0.isNumber || ["+", "-", "(", ")", " ", "."].contains($0)
-        }
-        request.predicate = phoneQuery
-            ? CNContact.predicateForContacts(matchingPhoneNumber: query)
-            : CNContact.predicateForContacts(matchingName: query)
-
-        var matches: [CNContact] = []
-        try store.enumerateContacts(with: request) { contact, stop in
-            if !contact.phoneNumbers.isEmpty {
-                matches.append(contact)
+        // Contacts fetch APIs perform synchronous I/O; keep that work off the UI thread.
+        let fetched = try await Task.detached(priority: .userInitiated) { () throws -> [FetchedContactResult] in
+            let backgroundStore = CNContactStore()
+            let keys: [CNKeyDescriptor] = [
+                CNContactGivenNameKey as CNKeyDescriptor,
+                CNContactFamilyNameKey as CNKeyDescriptor,
+                CNContactPhoneNumbersKey as CNKeyDescriptor
+            ]
+            let request = CNContactFetchRequest(keysToFetch: keys)
+            let digits = query.filter(\.isNumber)
+            let phoneQuery = digits.count >= 3 && query.allSatisfy {
+                $0.isNumber || ["+", "-", "(", ")", " ", "."].contains($0)
             }
-            if matches.count >= 10 { stop.pointee = true }
-        }
+            request.predicate = phoneQuery
+                ? CNContact.predicateForContacts(matchingPhoneNumber: query)
+                : CNContact.predicateForContacts(matchingName: query)
 
-        contactsByToken.removeAll()
-        let results = matches.map { contact -> ContactResult in
-            let token = UUID().uuidString
-            contactsByToken[token] = contact
-            let name = [contact.givenName, contact.familyName]
-                .filter { !$0.isEmpty }
-                .joined(separator: " ")
-            let options = contact.phoneNumbers.enumerated().map { index, item in
-                let digits = item.value.stringValue.filter(\.isNumber)
-                return PhoneOption(
-                    index: index,
-                    label: item.label.map { CNLabeledValue<NSString>.localizedString(forLabel: $0) } ?? "Phone",
-                    last_four_digits: String(digits.suffix(4))
+            var matches: [CNContact] = []
+            try backgroundStore.enumerateContacts(with: request) { contact, stop in
+                if !contact.phoneNumbers.isEmpty {
+                    matches.append(contact)
+                }
+                if matches.count >= 10 { stop.pointee = true }
+            }
+
+            return matches.map { contact in
+                let token = UUID().uuidString
+                let name = [contact.givenName, contact.familyName]
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " ")
+                let options = contact.phoneNumbers.enumerated().map { index, item in
+                    let digits = item.value.stringValue.filter(\.isNumber)
+                    let label = item.label.map {
+                        CNLabeledValue<NSString>.localizedString(forLabel: $0)
+                    } ?? "Phone"
+                    return ContactPhoneOption(
+                        index: index,
+                        label: label,
+                        last_four_digits: String(digits.suffix(4))
+                    )
+                }
+                return FetchedContactResult(
+                    identifier: contact.identifier,
+                    result: ContactSearchResult(
+                        contact_id: token,
+                        name: name.isEmpty ? "Unnamed contact" : name,
+                        phone_options: options
+                    )
                 )
             }
-            return ContactResult(
-                contact_id: token,
-                name: name.isEmpty ? "Unnamed contact" : name,
-                phone_options: options
-            )
-        }
-        let data = try JSONEncoder().encode(results)
+        }.value
+
+        contactIdentifiersByToken = Dictionary(
+            uniqueKeysWithValues: fetched.map { ($0.result.contact_id, $0.identifier) }
+        )
+        let data = try JSONEncoder().encode(fetched.map(\.result))
         return "Matching contacts (maximum 10). Phone numbers are kept on this Mac; only the last four digits and labels are returned: \(String(data: data, encoding: .utf8) ?? "[]")"
     }
 
-    func callTarget(contactID: String, phoneIndex: Int) throws -> CallTarget {
-        guard let contact = contactsByToken[contactID] else {
+    func callTarget(contactID: String, phoneIndex: Int) async throws -> ContactsCallTarget {
+        guard let identifier = contactIdentifiersByToken[contactID] else {
             throw ContactsDirectoryError.contactNotFound
         }
-        guard contact.phoneNumbers.indices.contains(phoneIndex) else {
-            throw ContactsDirectoryError.phoneNumberNotFound
-        }
-        let selected = contact.phoneNumbers[phoneIndex]
-        let rawNumber = selected.value.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        let normalized = String(rawNumber.enumerated().compactMap { index, character in
-            character.isNumber || (index == 0 && character == "+") ? character : nil
-        })
-        let digitCount = normalized.filter(\.isNumber).count
-        guard (7...15).contains(digitCount) else {
-            throw ContactsDirectoryError.invalidPhoneNumber
-        }
-        let name = [contact.givenName, contact.familyName]
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
-        return CallTarget(
-            contactName: name.isEmpty ? "Unnamed contact" : name,
-            phoneLabel: selected.label ?? "Phone",
-            phoneNumber: normalized
-        )
+
+        return try await Task.detached(priority: .userInitiated) { () throws -> ContactsCallTarget in
+            let backgroundStore = CNContactStore()
+            let keys: [CNKeyDescriptor] = [
+                CNContactGivenNameKey as CNKeyDescriptor,
+                CNContactFamilyNameKey as CNKeyDescriptor,
+                CNContactPhoneNumbersKey as CNKeyDescriptor
+            ]
+            let contact = try backgroundStore.unifiedContact(withIdentifier: identifier, keysToFetch: keys)
+            guard contact.phoneNumbers.indices.contains(phoneIndex) else {
+                throw ContactsDirectoryError.phoneNumberNotFound
+            }
+            let selected = contact.phoneNumbers[phoneIndex]
+            let rawNumber = selected.value.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            let normalized = String(rawNumber.enumerated().compactMap { index, character in
+                character.isNumber || (index == 0 && character == "+") ? character : nil
+            })
+            let digitCount = normalized.filter(\.isNumber).count
+            guard (7...15).contains(digitCount) else {
+                throw ContactsDirectoryError.invalidPhoneNumber
+            }
+            let name = [contact.givenName, contact.familyName]
+                .filter { !$0.isEmpty }
+                .joined(separator: " ")
+            let phoneLabel = selected.label.map {
+                CNLabeledValue<NSString>.localizedString(forLabel: $0)
+            } ?? "Phone"
+            return ContactsCallTarget(
+                contactName: name.isEmpty ? "Unnamed contact" : name,
+                phoneLabel: phoneLabel,
+                phoneNumber: normalized
+            )
+        }.value
     }
 
-    func requestCall(contactID: String, phoneIndex: Int) throws -> String {
-        let target = try callTarget(contactID: contactID, phoneIndex: phoneIndex)
+    func requestCall(contactID: String, phoneIndex: Int) async throws -> String {
+        let target = try await callTarget(contactID: contactID, phoneIndex: phoneIndex)
         var components = URLComponents()
         components.scheme = "tel"
         components.path = target.phoneNumber
@@ -144,15 +174,7 @@ final class ContactsDirectory {
         case .authorized:
             return
         case .notDetermined:
-            let granted: Bool = try await withCheckedThrowingContinuation { continuation in
-                store.requestAccess(for: .contacts) { granted, error in
-                    if let error {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume(returning: granted)
-                    }
-                }
-            }
+            let granted = try await store.requestAccess(for: .contacts)
             guard granted else { throw ContactsDirectoryError.accessDenied }
         case .denied, .restricted:
             throw ContactsDirectoryError.accessDenied
