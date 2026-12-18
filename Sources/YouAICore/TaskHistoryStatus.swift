@@ -35,13 +35,16 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
     public var resumeSafety: Bool?
     /// Optional for backwards compatibility with encrypted history written by older releases.
     public var checkpoints: [TaskStepCheckpoint]?
+    /// Set when the bounded journal could not record another step. Never resume such a task.
+    public var checkpointOverflowed: Bool?
 
     public var requiresManualReconciliation: Bool {
-        status == .interrupted && (checkpoints ?? []).contains { $0.phase == .executing || $0.phase == .awaitingApproval || $0.phase == .uncertain || $0.phase == .failed }
+        status == .interrupted && (checkpointOverflowed == true || (checkpoints ?? []).contains { $0.phase != .prepared && $0.phase != .cancelled })
     }
 
     public var canResumeFromStart: Bool {
-        resumeSafety == true && status == .interrupted && (checkpoints ?? []).allSatisfy { $0.phase == .prepared }
+        resumeSafety == true && checkpointOverflowed != true && status == .interrupted
+            && (checkpoints ?? []).allSatisfy { $0.phase == .prepared }
     }
 
     public init(
@@ -51,7 +54,8 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
         createdAt: Date = .now,
         updatedAt: Date = .now,
         resumeSafety: Bool? = true,
-        checkpoints: [TaskStepCheckpoint]? = []
+        checkpoints: [TaskStepCheckpoint]? = [],
+        checkpointOverflowed: Bool? = false
     ) {
         self.id = id
         self.title = String(title.prefix(120))
@@ -60,6 +64,7 @@ public struct TaskHistoryRecord: Codable, Sendable, Equatable, Identifiable {
         self.updatedAt = updatedAt
         self.resumeSafety = resumeSafety
         self.checkpoints = checkpoints
+        self.checkpointOverflowed = checkpointOverflowed
     }
 }
 

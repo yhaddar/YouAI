@@ -59,16 +59,28 @@ final class TaskHistoryStore: ObservableObject {
     }
 
     func recordCheckpoint(taskID: UUID, toolCallID: String, action: String, phase: TaskStepPhase) {
-        guard let recordIndex = records.firstIndex(where: { $0.id == taskID }),
-              action.range(of: #"^[a-z_]{1,64}$"#, options: .regularExpression) != nil,
-              !toolCallID.isEmpty, toolCallID.count <= 160 else { return }
+        guard let recordIndex = records.firstIndex(where: { $0.id == taskID }) else { return }
+        guard action.range(of: #"^[a-z_]{1,64}$"#, options: .regularExpression) != nil,
+              !toolCallID.isEmpty, toolCallID.count <= 160 else {
+            records[recordIndex].checkpointOverflowed = true
+            records[recordIndex].resumeSafety = false
+            records[recordIndex].updatedAt = .now
+            save()
+            return
+        }
 
         var checkpoints = records[recordIndex].checkpoints ?? []
         if let stepIndex = checkpoints.firstIndex(where: { $0.toolCallID == toolCallID }) {
             checkpoints[stepIndex].phase = phase
             checkpoints[stepIndex].updatedAt = .now
         } else {
-            guard checkpoints.count < 100 else { return }
+            guard checkpoints.count < 100 else {
+                records[recordIndex].checkpointOverflowed = true
+                records[recordIndex].resumeSafety = false
+                records[recordIndex].updatedAt = .now
+                save()
+                return
+            }
             checkpoints.append(TaskStepCheckpoint(
                 sequence: checkpoints.count,
                 toolCallID: toolCallID,

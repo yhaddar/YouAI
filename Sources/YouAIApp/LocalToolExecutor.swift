@@ -53,7 +53,7 @@ enum LocalToolError: LocalizedError {
         case .invalidBundleIdentifier: return "The application bundle identifier is invalid."
         case let .applicationNotFound(id): return "No installed application was found for \(id)."
         case let .applicationCouldNotQuit(name): return "Could not request a graceful quit from \(name)."
-        case .sendActionRequiresDedicatedFlow: return "This control may trigger an external side effect. YouAI blocks generic clicks on send, share, publish, forward, attach, upload, call, pay, purchase, book, reserve, confirm, subscribe and submit controls. Paste controls in WhatsApp are also blocked until a dedicated attachment workflow can show the exact recipient, message and file for final approval."
+        case .sendActionRequiresDedicatedFlow: return "This control may trigger an external side effect. YouAI blocks generic clicks on send, share, publish, forward, attach, upload, call, pay, purchase, book, reserve, confirm, subscribe and submit controls. Generic Paste controls in WhatsApp remain blocked. Use only the dedicated attachment workflow after it binds the exact recipient, selected file and caption to a final approval."
         case .invalidURL: return "Only valid HTTP and HTTPS URLs can be opened."
         case .folderNotSelected: return "The Downloads folder is unavailable. Grant this app access to Downloads in macOS Privacy & Security, or choose another folder."
         case let .folderAccessDenied(name): return "macOS denied access to “\(name)”. Grant this app access to the folder in System Settings → Privacy & Security → Files and Folders, then try again."
@@ -672,6 +672,7 @@ final class LocalToolExecutor {
             return "Folder access granted for this YouAI session. YouAI can search filenames inside this folder only."
 
         case "search_files":
+            completionResultAction = nil
             let args = try decode(SearchFilesArguments.self, from: action.call.function.arguments)
             guard let root = authorizedFolderURL else { throw LocalToolError.folderNotSelected }
             let query = args.query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -711,6 +712,14 @@ final class LocalToolExecutor {
                 let id = UUID().uuidString
                 selectedFiles[id] = match.url
                 return SearchResult(id: id, name: match.url.lastPathComponent, isDirectory: match.isDirectory)
+            }
+            if matches.count == 1, let match = searchResult.0.first, !match.isDirectory,
+               let root = authorizedFolderURL {
+                let resultURL = match.url.resolvingSymlinksInPath().standardizedFileURL
+                if FileScopePolicy.isWithinAuthorizedRoot(candidate: resultURL, root: root),
+                   FileManager.default.fileExists(atPath: resultURL.path) {
+                    completionResultAction = .revealFile(resultURL, authorizedRoot: root)
+                }
             }
             let data = try JSONEncoder().encode(matches)
             let json = String(data: data, encoding: .utf8) ?? "[]"

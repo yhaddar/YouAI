@@ -376,7 +376,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "copy_file_to_clipboard",
-            description: "After explicit approval, copy a file reference from the user-selected folder to the macOS clipboard only when the user explicitly requests this local clipboard action. Do not use it as a preparation step for a WhatsApp send; WhatsApp attachment upload requires a separate dedicated workflow that is not implemented.",
+            description: "After explicit approval, copy a file reference from the user-selected folder to the macOS clipboard only when the user explicitly requests this separate local clipboard action. Do not use this tool for WhatsApp attachment sending; use prepare_whatsapp_attachment, which binds the exact file and requires final approval.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
@@ -391,7 +391,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "press_keyboard_shortcut",
-            description: "Send one allowlisted keyboard shortcut to the app selected in the latest Accessibility inspection as a routine step. Allowed values: tab, escape, command+a, command+v. Command+V, context-menu Paste, and generic Open/Choose/Select file-picker controls are blocked in WhatsApp Desktop and WhatsApp Web until a dedicated recipient/message/attachment approval workflow exists. Return and Space are unavailable because they can activate external-action controls.",
+            description: "Send one allowlisted keyboard shortcut to the app selected in the latest Accessibility inspection as a routine step. Allowed values: tab, escape, command+a, command+v. Generic Command+V, context-menu Paste, and generic Open/Choose/Select file-picker controls remain blocked in WhatsApp Desktop and WhatsApp Web. Use prepare_whatsapp_attachment for the dedicated exact-file approval flow; never use this generic keyboard tool to stage or send an attachment. Return and Space are unavailable because they can activate external-action controls.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([

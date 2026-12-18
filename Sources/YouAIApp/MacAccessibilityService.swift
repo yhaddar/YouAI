@@ -34,7 +34,7 @@ enum AccessibilityServiceError: LocalizedError {
         case .unsupportedElement:
             return "That UI element does not support the requested action."
         case .whatsappAttachmentRequiresDedicatedFlow:
-            return "Pasting or uploading in WhatsApp is blocked unless a dedicated workflow verifies the exact recipient, file preview and final approval."
+            return "Generic Paste, Attach and Upload controls in WhatsApp remain blocked. Use only the dedicated prepare_whatsapp_attachment workflow, which binds the exact recipient and file to a final approval before its private staging/send action."
         case .whatsappConversationNotVerified:
             return "YouAI could not verify that the currently selected WhatsApp conversation belongs to the exact recipient. Select the correct conversation and try again."
         case .whatsappComposerNotFound:
@@ -393,6 +393,9 @@ final class MacAccessibilityService {
         }
         guard application.activate() else { throw AccessibilityServiceError.staleElement }
         try await Task.sleep(nanoseconds: 250_000_000)
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == application.processIdentifier else {
+            throw AccessibilityServiceError.staleElement
+        }
         let (_, windows) = try whatsAppWindows()
         guard selectedConversationMatches(windows, recipient: recipient) else {
             throw AccessibilityServiceError.whatsappConversationNotVerified
@@ -401,6 +404,11 @@ final class MacAccessibilityService {
         let existingDraft = stringAttribute(initialComposer, kAXValueAttribute as CFString) ?? ""
         guard existingDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw AccessibilityServiceError.whatsappComposerNotEmpty
+        }
+        let focusStatus = AXUIElementSetAttributeValue(initialComposer, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        guard focusStatus == .success,
+              boolAttribute(initialComposer, kAXFocusedAttribute as CFString) == true else {
+            throw AccessibilityServiceError.whatsappComposerNotFound
         }
 
         try await pasteFileReferencePreservingClipboard(fileURL, into: application)
@@ -427,6 +435,9 @@ final class MacAccessibilityService {
             guard previewCaption.isEmpty else {
                 throw AccessibilityServiceError.whatsappAttachmentPreviewNotVerified
             }
+        }
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == application.processIdentifier else {
+            throw AccessibilityServiceError.staleElement
         }
         let sendButton = try whatsAppSendButton(in: previewWindows)
         let sendStatus = AXUIElementPerformAction(sendButton, kAXPressAction as CFString)

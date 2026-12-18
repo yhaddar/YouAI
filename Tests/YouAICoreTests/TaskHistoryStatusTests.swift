@@ -67,7 +67,20 @@ final class TaskHistoryStatusTests: XCTestCase {
         let checkpoint = TaskStepCheckpoint(sequence: 0, toolCallID: "call-1", action: "open_file", phase: .completed)
         let record = TaskHistoryRecord(id: UUID(), title: "Open a file", status: .interrupted, resumeSafety: false, checkpoints: [checkpoint])
         XCTAssertFalse(record.canResumeFromStart)
-        XCTAssertFalse(record.requiresManualReconciliation)
+        XCTAssertTrue(record.requiresManualReconciliation)
+    }
+
+    func testCheckpointOverflowNeverAllowsResumeAndRequiresManualCheck() {
+        let record = TaskHistoryRecord(
+            id: UUID(),
+            title: "Long workflow",
+            status: .interrupted,
+            resumeSafety: true,
+            checkpoints: [],
+            checkpointOverflowed: true
+        )
+        XCTAssertFalse(record.canResumeFromStart)
+        XCTAssertTrue(record.requiresManualReconciliation)
     }
 
     func testLegacyRecordWithoutCheckpointsRemainsDecodable() throws {

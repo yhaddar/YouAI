@@ -105,7 +105,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Relaunch after an in-flight checkpoint and confirm the task is marked interrupted/uncertain, shows “Check target app”, and is never automatically replayed.
 
 - [ ] In System Settings, allow YouAI notifications; complete a harmless task and verify one notification appears while the session is unlocked.
-- [ ] Click “Open Result” on a task notification; verify the assistant activates and scrolls to the matching task's final response, even if a later task has been added to chat. For an open URL result, verify the exact URL opens; for an authorized local file result, verify Finder reveals that exact file.
+- [ ] Click “Open Result” on a task notification; verify the assistant activates and scrolls to the matching task's final response, even if a later task has been added to chat. For an open URL result, verify the exact URL opens; for an authorized local file opened during the task or a unique file-search match, verify Finder reveals that exact file.
 - [ ] Verify clicking a notification does not replay the completed task or execute a new action.
 - [ ] Disable task notifications in YouAI Settings; verify no new task notification is delivered.
 - [ ] Keep notifications enabled but disable spoken completion announcements; verify the notification remains and speech does not play.
