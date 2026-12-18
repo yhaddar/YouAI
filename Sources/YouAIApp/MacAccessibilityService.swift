@@ -51,6 +51,8 @@ final class MacAccessibilityService {
     private var inspectedProcessID: pid_t?
     private var inspectedWhatsAppContext = false
 
+    var isWhatsAppContext: Bool { inspectedWhatsAppContext }
+
     func isTrusted() -> Bool {
         AXIsProcessTrusted()
     }
