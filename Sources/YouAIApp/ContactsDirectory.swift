@@ -74,19 +74,24 @@ final class ContactsDirectory {
                 CNContactPhoneNumbersKey as CNKeyDescriptor
             ]
             let request = CNContactFetchRequest(keysToFetch: keys)
-            let digits = query.filter(\.isNumber)
-            let phoneQuery = digits.count >= 3 && query.allSatisfy {
+            let queryDigits = query.filter(\.isNumber)
+            let phoneQuery = queryDigits.count >= 3 && query.allSatisfy {
                 $0.isNumber || ["+", "-", "(", ")", " ", "."].contains($0)
             }
-            request.predicate = phoneQuery
-                ? CNContact.predicateForContacts(matchingPhoneNumber: query)
-                : CNContact.predicateForContacts(matchingName: query)
+            if !phoneQuery {
+                request.predicate = CNContact.predicateForContacts(matchingName: query)
+            }
 
             var matches: [CNContact] = []
             try backgroundStore.enumerateContacts(with: request) { contact, stop in
-                if !contact.phoneNumbers.isEmpty {
-                    matches.append(contact)
+                guard !contact.phoneNumbers.isEmpty else { return }
+                if phoneQuery {
+                    let hasMatchingNumber = contact.phoneNumbers.contains { phone in
+                        phone.value.stringValue.filter(\.isNumber).contains(queryDigits)
+                    }
+                    guard hasMatchingNumber else { return }
                 }
+                matches.append(contact)
                 if matches.count >= 10 { stop.pointee = true }
             }
 
@@ -120,7 +125,7 @@ final class ContactsDirectory {
         contactIdentifiersByToken = Dictionary(
             uniqueKeysWithValues: fetched.map { ($0.result.contact_id, $0.identifier) }
         )
-        let data = try JSONEncoder().encode(fetched.map(\.result))
+        let data = try JSONEncoder().encode(fetched.map { $0.result })
         return "Matching contacts (maximum 10). Phone numbers are kept on this Mac; only the last four digits and labels are returned: \(String(data: data, encoding: .utf8) ?? "[]")"
     }
 
@@ -181,9 +186,6 @@ final class ContactsDirectory {
     private func ensureContactsAccess() async throws {
         let status = CNContactStore.authorizationStatus(for: .contacts)
         if status == .authorized {
-            return
-        }
-        if #available(macOS 15.0, *), status == .limited {
             return
         }
         switch status {
