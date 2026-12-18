@@ -115,7 +115,7 @@ final class LocalToolExecutor {
     private let accessibility = MacAccessibilityService()
     private let contacts = ContactsDirectory()
 
-    func prepare(_ call: ProviderToolCall) throws -> PendingLocalAction {
+    func prepare(_ call: ProviderToolCall) async throws -> PendingLocalAction {
         switch call.function.name {
         case "list_running_applications":
             let proposal = ActionProposal(
@@ -143,7 +143,7 @@ final class LocalToolExecutor {
 
         case "place_call":
             let args = try decode(PlaceCallArguments.self, from: call.function.arguments)
-            let target = try contacts.callTarget(contactID: args.contact_id, phoneIndex: args.phone_index)
+            let target = try await contacts.callTarget(contactID: args.contact_id, phoneIndex: args.phone_index)
             let proposal = ActionProposal(
                 toolID: call.function.name,
                 summary: "Place an outgoing call to \(target.contactName)",
@@ -387,7 +387,7 @@ final class LocalToolExecutor {
 
         case "place_call":
             let args = try decode(PlaceCallArguments.self, from: action.call.function.arguments)
-            return try contacts.requestCall(contactID: args.contact_id, phoneIndex: args.phone_index)
+            return try await contacts.requestCall(contactID: args.contact_id, phoneIndex: args.phone_index)
 
         case "list_running_applications":
             let applications = NSWorkspace.shared.runningApplications
