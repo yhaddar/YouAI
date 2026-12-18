@@ -230,7 +230,7 @@ struct TaskHistorySection: View {
                 Text(storageIssue)
                     .font(.caption).foregroundStyle(.orange)
             }
-            Text("History is stored locally with encryption. Tasks interrupted by quitting or a crash are marked Interrupted and are never automatically replayed.")
+            Text("History is encrypted locally. Interrupted tasks are never replayed automatically; only tasks stopped before tool execution or approval can be reviewed and restarted from the beginning.")
                 .font(.caption).foregroundStyle(.secondary)
             Button("Clear task history", role: .destructive) {
                 showingClearConfirmation = true
@@ -242,7 +242,7 @@ struct TaskHistorySection: View {
             } message: {
                 Text("This permanently removes the locally saved task list. It does not undo actions already completed in other apps.")
             }
-            .alert("Resume this task from the beginning?", item: $resumeCandidate) { record in
+            .confirmationDialog("Resume this task from the beginning?", item: $resumeCandidate, titleVisibility: .visible) { record in
                 Button("Resume from Start") { store.requestResumeFromStart(record) }
                 Button("Cancel", role: .cancel) { }
             } message: { record in
