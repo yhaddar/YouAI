@@ -79,7 +79,7 @@ final class TaskCompletionAnnouncer {
 
             let content = UNMutableNotificationContent()
             content.title = outcome == .succeeded ? "YouAI task completed" : "YouAI needs your attention"
-            content.body = summary
+            content.body = TaskAnnouncementPolicy.notificationBody(for: outcome)
             content.sound = .default
             let request = UNNotificationRequest(
                 identifier: UUID().uuidString,

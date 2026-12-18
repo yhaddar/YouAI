@@ -7,7 +7,7 @@
 - Spoken task summaries through the existing speech synthesizer and selected Auto/Darija/French/English voice preference.
 - Separate settings for completion notifications and spoken completion announcements.
 - Best-effort lock-screen suppression using macOS distributed screen lock/unlock notifications.
-- Summary text is normalized and capped before it is spoken or placed in a notification.
+- Spoken summaries are normalized and capped. Notification Center receives only a generic success/failure message; task details stay inside YouAI to reduce lock-screen and notification-preview exposure.
 - Pure policy tests cover success, failure, disabled channels and locked-session suppression.
 
 ## Runtime behavior and boundaries
@@ -45,7 +45,7 @@
 
 ## Product safety
 
-- Never speak or show task details on the lock screen.
+- Never speak task details while the session is locked. Notification Center receives generic task-completion text only; full summaries stay in the unlocked app session.
 - Never announce a success unless the task reaches a verified terminal success state.
 - Do not automatically retry an uncertain external side effect.
 - Keep file contents, recipients, API keys and absolute paths out of notification text and audit logs unless explicitly approved.

@@ -29,4 +29,14 @@ final class TaskAnnouncementPolicyTests: XCTestCase {
             notificationsEnabled: false, speechEnabled: false
         ))
     }
+
+    func testNotificationBodyDoesNotContainTaskSummary() {
+        let success = TaskAnnouncementPolicy.notificationBody(for: .succeeded)
+        let failure = TaskAnnouncementPolicy.notificationBody(for: .failed)
+
+        XCTAssertEqual(success, "Your task is complete. Open YouAI to view the result.")
+        XCTAssertEqual(failure, "YouAI couldn't complete the task. Open YouAI to review it.")
+        XCTAssertFalse(success.localizedCaseInsensitiveContains("report.pdf"))
+        XCTAssertFalse(failure.localizedCaseInsensitiveContains("secret"))
+    }
 }

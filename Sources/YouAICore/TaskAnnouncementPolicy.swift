@@ -15,4 +15,15 @@ public enum TaskAnnouncementPolicy {
         guard !isSessionLocked else { return false }
         return notificationsEnabled || speechEnabled
     }
+
+    /// Notification Center may display previews outside the app. Keep task details
+    /// out of the notification body; the full summary is spoken only in-session.
+    public static func notificationBody(for outcome: TaskAnnouncementOutcome) -> String {
+        switch outcome {
+        case .succeeded:
+            return "Your task is complete. Open YouAI to view the result."
+        case .failed:
+            return "YouAI couldn't complete the task. Open YouAI to review it."
+        }
+    }
 }
