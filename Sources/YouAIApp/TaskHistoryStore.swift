@@ -242,11 +242,25 @@ struct TaskHistorySection: View {
             } message: {
                 Text("This permanently removes the locally saved task list. It does not undo actions already completed in other apps.")
             }
-            .confirmationDialog("Resume this task from the beginning?", item: $resumeCandidate, titleVisibility: .visible) { record in
-                Button("Resume from Start") { store.requestResumeFromStart(record) }
-                Button("Cancel", role: .cancel) { }
-            } message: { record in
-                Text("The task will be submitted again using this saved prompt:\n\n\(record.title)\n\nOnly tasks that were interrupted before any tool execution or approval can be resumed this way. Review the request before continuing.")
+            .confirmationDialog(
+                "Resume this task from the beginning?",
+                isPresented: Binding(
+                    get: { resumeCandidate != nil },
+                    set: { if !$0 { resumeCandidate = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                if let record = resumeCandidate {
+                    Button("Resume from Start") {
+                        store.requestResumeFromStart(record)
+                        resumeCandidate = nil
+                    }
+                }
+                Button("Cancel", role: .cancel) { resumeCandidate = nil }
+            } message: {
+                if let record = resumeCandidate {
+                    Text("The task will be submitted again using this saved prompt:\n\n\(record.title)\n\nOnly tasks that were interrupted before any tool execution or approval can be resumed this way. Review the request before continuing.")
+                }
             }
         }
     }
