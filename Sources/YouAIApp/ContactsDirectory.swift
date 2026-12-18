@@ -8,6 +8,7 @@ enum ContactsDirectoryError: LocalizedError {
     case phoneNumberNotFound
     case invalidPhoneNumber
     case callHandlerUnavailable
+    case preparedCallExpired
 
     var errorDescription: String? {
         switch self {
@@ -21,6 +22,8 @@ enum ContactsDirectoryError: LocalizedError {
             return "The selected contact does not have a valid callable phone number."
         case .callHandlerUnavailable:
             return "macOS could not open the configured calling app for this phone number."
+        case .preparedCallExpired:
+            return "The approved call details are no longer available. Search the contact again before placing a call."
         }
     }
 }
@@ -52,6 +55,7 @@ struct ContactsCallTarget: Sendable {
 final class ContactsDirectory {
     private let store = CNContactStore()
     private var contactIdentifiersByToken: [String: String] = [:]
+    private var preparedCallTargets: [String: ContactsCallTarget] = [:]
 
     func search(query rawQuery: String) async throws -> String {
         let query = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -119,12 +123,12 @@ final class ContactsDirectory {
         return "Matching contacts (maximum 10). Phone numbers are kept on this Mac; only the last four digits and labels are returned: \(String(data: data, encoding: .utf8) ?? "[]")"
     }
 
-    func callTarget(contactID: String, phoneIndex: Int) async throws -> ContactsCallTarget {
+    func callTarget(contactID: String, phoneIndex: Int, approvalID: String) async throws -> ContactsCallTarget {
         guard let identifier = contactIdentifiersByToken[contactID] else {
             throw ContactsDirectoryError.contactNotFound
         }
 
-        return try await Task.detached(priority: .userInitiated) { () throws -> ContactsCallTarget in
+        let target = try await Task.detached(priority: .userInitiated) { () throws -> ContactsCallTarget in
             let backgroundStore = CNContactStore()
             let keys: [CNKeyDescriptor] = [
                 CNContactGivenNameKey as CNKeyDescriptor,
@@ -156,10 +160,14 @@ final class ContactsDirectory {
                 phoneNumber: normalized
             )
         }.value
+        preparedCallTargets[approvalID] = target
+        return target
     }
 
-    func requestCall(contactID: String, phoneIndex: Int) async throws -> String {
-        let target = try await callTarget(contactID: contactID, phoneIndex: phoneIndex)
+    func requestCall(contactID: String, phoneIndex: Int, approvalID: String) async throws -> String {
+        guard let target = preparedCallTargets.removeValue(forKey: approvalID) else {
+            throw ContactsDirectoryError.preparedCallExpired
+        }
         var components = URLComponents()
         components.scheme = "tel"
         components.path = target.phoneNumber
