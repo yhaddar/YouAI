@@ -20,7 +20,10 @@ final class TaskCompletionAnnouncer {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in self?.isScreenLocked = true }
+            Task { @MainActor in
+                self?.isScreenLocked = true
+                SpeechOutputManager.shared.stop()
+            }
         }
         let unlocked = distributedCenter.addObserver(
             forName: Notification.Name("com.apple.screenIsUnlocked"),
