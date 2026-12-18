@@ -85,6 +85,13 @@ final class TaskHistoryStore: ObservableObject {
         trimAndSave()
     }
 
+    func markNotResumable(id: UUID) {
+        guard let index = records.firstIndex(where: { $0.id == id }) else { return }
+        records[index].resumeSafety = false
+        records[index].updatedAt = .now
+        save()
+    }
+
     func update(id: UUID, state: AgentState) {
         guard let index = records.firstIndex(where: { $0.id == id }) else { return }
         records[index].status = TaskHistoryStatus(agentState: state)
@@ -97,21 +104,39 @@ final class TaskHistoryStore: ObservableObject {
         save()
     }
 
-    func recordCheckpoint(taskID: UUID, toolCallID: String, action: String, phase: TaskStepPhase) {
+    func recordCheckpoint(
+        taskID: UUID,
+        toolCallID: String,
+        action: String,
+        phase: TaskStepPhase,
+        idempotencyDigest: String? = nil
+    ) {
         guard let recordIndex = records.firstIndex(where: { $0.id == taskID }),
               action.range(of: #"^[a-z_]{1,64}$"#, options: .regularExpression) != nil,
-              !toolCallID.isEmpty, toolCallID.count <= 160 else { return }
+              !toolCallID.isEmpty, toolCallID.count <= 160,
+              idempotencyDigest == nil || idempotencyDigest?.range(of: #"^[a-f0-9]{64}$"#, options: .regularExpression) != nil else { return }
 
         var checkpoints = records[recordIndex].checkpoints ?? []
-        if let stepIndex = checkpoints.firstIndex(where: { $0.toolCallID == toolCallID }) {
-            checkpoints[stepIndex].phase = phase
-            checkpoints[stepIndex].updatedAt = .now
+        let stepIndex = checkpoints.firstIndex(where: {
+            $0.toolCallID == toolCallID || (idempotencyDigest != nil && $0.idempotencyDigest == idempotencyDigest)
+        })
+        if let stepIndex {
+            let existingPhase = checkpoints[stepIndex].phase
+            let isTerminalOrInFlight = [.executing, .completed, .failed, .uncertain, .cancelled].contains(existingPhase)
+            if !(isTerminalOrInFlight && [.prepared, .awaitingApproval].contains(phase)) {
+                checkpoints[stepIndex].phase = phase
+                checkpoints[stepIndex].updatedAt = .now
+            }
+            if checkpoints[stepIndex].idempotencyDigest == nil {
+                checkpoints[stepIndex].idempotencyDigest = idempotencyDigest
+            }
         } else {
             guard checkpoints.count < 100 else { return }
             checkpoints.append(TaskStepCheckpoint(
                 sequence: checkpoints.count,
                 toolCallID: toolCallID,
                 action: action,
+                idempotencyDigest: idempotencyDigest,
                 phase: phase
             ))
         }
@@ -123,13 +148,91 @@ final class TaskHistoryStore: ObservableObject {
         save()
     }
 
+    func hasSideEffectIntent(taskID: UUID, idempotencyDigest: String) -> Bool {
+        guard let record = records.first(where: { $0.id == taskID }) else { return false }
+        return (record.checkpoints ?? []).contains { $0.idempotencyDigest == idempotencyDigest }
+    }
+
+    /// Durably records intent before prepare() can stage a draft or mutate another app.
+    /// Fails closed if the encrypted journal cannot be saved.
+    func recordPreparedSideEffect(
+        taskID: UUID,
+        toolCallID: String,
+        action: String,
+        idempotencyDigest: String
+    ) -> Bool {
+        guard let recordIndex = records.firstIndex(where: { $0.id == taskID }),
+              action.range(of: #"^[a-z_]{1,64}$"#, options: .regularExpression) != nil,
+              !toolCallID.isEmpty, toolCallID.count <= 160,
+              idempotencyDigest.range(of: #"^[a-f0-9]{64}$"#, options: .regularExpression) != nil else {
+            return false
+        }
+        var checkpoints = records[recordIndex].checkpoints ?? []
+        guard !checkpoints.contains(where: { $0.idempotencyDigest == idempotencyDigest }),
+              checkpoints.count < 100 else { return false }
+        checkpoints.append(TaskStepCheckpoint(
+            sequence: checkpoints.count,
+            toolCallID: toolCallID,
+            action: action,
+            idempotencyDigest: idempotencyDigest,
+            phase: .prepared
+        ))
+        records[recordIndex].checkpoints = checkpoints
+        records[recordIndex].updatedAt = .now
+        save()
+        return storageIsWritable && storageIssue == nil
+    }
+
+    /// Atomically reserves a side-effect intent before its external action begins.
+    /// An executing/completed/failed/uncertain/cancelled intent is never replayed.
+    func reserveSideEffect(
+        taskID: UUID,
+        toolCallID: String,
+        action: String,
+        idempotencyDigest: String
+    ) -> Bool {
+        guard let recordIndex = records.firstIndex(where: { $0.id == taskID }),
+              action.range(of: #"^[a-z_]{1,64}$"#, options: .regularExpression) != nil,
+              !toolCallID.isEmpty, toolCallID.count <= 160,
+              idempotencyDigest.range(of: #"^[a-f0-9]{64}$"#, options: .regularExpression) != nil else {
+            return false
+        }
+
+        var checkpoints = records[recordIndex].checkpoints ?? []
+        if let index = checkpoints.firstIndex(where: { $0.idempotencyDigest == idempotencyDigest }) {
+            guard TaskIdempotencyPolicy.mayBegin(existingPhase: checkpoints[index].phase) else {
+                return false
+            }
+            checkpoints[index].phase = .executing
+            checkpoints[index].updatedAt = .now
+        } else {
+            guard checkpoints.count < 100 else { return false }
+            checkpoints.append(TaskStepCheckpoint(
+                sequence: checkpoints.count,
+                toolCallID: toolCallID,
+                action: action,
+                idempotencyDigest: idempotencyDigest,
+                phase: .executing
+            ))
+        }
+        records[recordIndex].checkpoints = checkpoints
+        records[recordIndex].resumeSafety = false
+        records[recordIndex].updatedAt = .now
+        save()
+        return storageIsWritable && storageIssue == nil
+    }
+
     func markUncertainInFlightSteps() {
         var anyChanged = false
         for recordIndex in records.indices {
             guard records[recordIndex].status == .interrupted,
                   var checkpoints = records[recordIndex].checkpoints else { continue }
             var changed = false
-            for stepIndex in checkpoints.indices where checkpoints[stepIndex].phase == .executing || checkpoints[stepIndex].phase == .awaitingApproval {
+            for stepIndex in checkpoints.indices where (
+                checkpoints[stepIndex].phase == .executing
+                    || checkpoints[stepIndex].phase == .awaitingApproval
+                    || (checkpoints[stepIndex].phase == .prepared && checkpoints[stepIndex].idempotencyDigest != nil)
+            ) {
                 checkpoints[stepIndex].phase = .uncertain
                 checkpoints[stepIndex].updatedAt = .now
                 changed = true

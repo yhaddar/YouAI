@@ -12,10 +12,10 @@
 - [x] Add a bounded FIFO task queue (up to five prompts) with independent pause/resume/cancel controls and sequential execution; prompts and pause state are encrypted and restored after relaunch, waiting for explicit user start.
 - [x] Persist typed per-step checkpoints, encrypted original prompts (up to 20,000 characters) and conservative safe-restart metadata; uncertain in-flight actions are never replayed.
 - [x] Add active-task pause/resume/cancel controls, per-queued-task pause/resume/cancel controls and a quit warning when work is pending; quitting still stops the active task.
-- [x] Add exact WhatsApp message/attachment approvals, duplicate-name phone-suffix checks, stronger post-send evidence checks and local task correlation IDs.
+- [x] Add exact WhatsApp message/attachment approvals, explicit contact_id + phone_index selection for duplicate names/shared numbers, selected-phone suffix binding, stronger post-send evidence checks and local task correlation IDs.
 - [x] Safely snapshot and restore all clipboard items/types during attachment staging; abort before Send if snapshot or restoration fails, and preserve user clipboard changes made during staging.
 - [ ] Downstream exactly-once idempotency for UI-driven WhatsApp actions is not available; uncertain outcomes require manual reconciliation.
-- [ ] Independent concurrent task execution is intentionally not implemented; the runner remains sequential to avoid shared UI/approval races.
+- [x] Add up to two isolated concurrent read-only workers with independent conversations/task histories and a strict read-only tool allowlist. Side-effect and approval-bearing tasks remain serialized in the interactive session.
 
 ## Phase 1 — Native macOS shell
 - [x] SwiftUI/AppKit floating mascot panel.
@@ -78,8 +78,8 @@
 ## Phase 6 — Real workflows and hardening
 - [x] Dedicated WhatsApp text-message and attachment workflows with exact recipient/payload approval, one-use expiry, verified composer/preview, dedicated Send and post-send visible-evidence checks.
 - [x] Duplicate WhatsApp display-name disambiguation using a Contacts-derived phone suffix when exposed by the selected row; otherwise fail closed.
-- [x] Background-first text-message attempt without activating WhatsApp; target-M1 proof pending. Attachment staging still uses foreground clipboard/keystroke interaction.
-- [x] Duplicate side-effect blocking within a task and typed encrypted step checkpoints.
+- [x] Background-first text-message attempt without activating WhatsApp, with frontmost-app preservation checks; target-M1 proof pending. Attachment staging still uses foreground clipboard/keystroke interaction.
+- [x] Duplicate side-effect blocking within a task and typed encrypted step checkpoints with deterministic SHA-256 task/action digests, durable intent recording before preparation and at-most-once reservation before execution. External exactly-once delivery is not guaranteed.
 - [x] Manual recovery details for interrupted/uncertain actions; no automatic replay or retry.
 - [ ] Target-M1 verification, broader timeout recovery and full macOS integration testing.
 - [ ] Security, privacy, accessibility and performance review.

@@ -5,13 +5,15 @@ import Foundation
 public struct WhatsAppMessageApproval: Sendable, Equatable {
     public let approvalID: String
     public let recipient: String
+    public let recipientPhoneSuffix: String?
     public let message: String
     public let expiresAt: Date
     public private(set) var consumed: Bool
 
-    public init(approvalID: String, recipient: String, message: String, now: Date = .now, lifetime: TimeInterval = 300) {
+    public init(approvalID: String, recipient: String, recipientPhoneSuffix: String? = nil, message: String, now: Date = .now, lifetime: TimeInterval = 300) {
         self.approvalID = approvalID
         self.recipient = recipient
+        self.recipientPhoneSuffix = recipientPhoneSuffix
         self.message = message
         self.expiresAt = now.addingTimeInterval(max(1, min(lifetime, 600)))
         self.consumed = false
@@ -22,6 +24,7 @@ public struct WhatsAppMessageApproval: Sendable, Equatable {
     public mutating func consume(
         approvalID: String,
         recipient: String,
+        recipientPhoneSuffix: String? = nil,
         message: String,
         now: Date = .now
     ) -> Bool {
@@ -29,6 +32,7 @@ public struct WhatsAppMessageApproval: Sendable, Equatable {
               now < expiresAt,
               self.approvalID == approvalID,
               self.recipient == recipient,
+              self.recipientPhoneSuffix == recipientPhoneSuffix,
               self.message == message else { return false }
         consumed = true
         return true
@@ -40,14 +44,16 @@ public struct WhatsAppMessageApproval: Sendable, Equatable {
 public struct WhatsAppAttachmentApproval: Sendable, Equatable {
     public let approvalID: String
     public let recipient: String
+    public let recipientPhoneSuffix: String?
     public let fileID: String
     public let caption: String
     public let expiresAt: Date
     public private(set) var consumed: Bool
 
-    public init(approvalID: String, recipient: String, fileID: String, caption: String, now: Date = .now, lifetime: TimeInterval = 300) {
+    public init(approvalID: String, recipient: String, recipientPhoneSuffix: String? = nil, fileID: String, caption: String, now: Date = .now, lifetime: TimeInterval = 300) {
         self.approvalID = approvalID
         self.recipient = recipient
+        self.recipientPhoneSuffix = recipientPhoneSuffix
         self.fileID = fileID
         self.caption = caption
         self.expiresAt = now.addingTimeInterval(max(1, min(lifetime, 600)))
@@ -57,6 +63,7 @@ public struct WhatsAppAttachmentApproval: Sendable, Equatable {
     public mutating func consume(
         approvalID: String,
         recipient: String,
+        recipientPhoneSuffix: String? = nil,
         fileID: String,
         caption: String,
         now: Date = .now
@@ -65,6 +72,7 @@ public struct WhatsAppAttachmentApproval: Sendable, Equatable {
               now < expiresAt,
               self.approvalID == approvalID,
               self.recipient == recipient,
+              self.recipientPhoneSuffix == recipientPhoneSuffix,
               self.fileID == fileID,
               self.caption == caption else { return false }
         consumed = true
@@ -87,5 +95,9 @@ public enum WhatsAppConversationPolicy {
 
     public static func hasNewVisibleOccurrence(beforeCount: Int, afterCount: Int) -> Bool {
         beforeCount >= 0 && afterCount > beforeCount
+    }
+
+    public static func preservesFrontmostApplication(before: Int32?, after: Int32?) -> Bool {
+        before == after
     }
 }

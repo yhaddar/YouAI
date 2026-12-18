@@ -5,7 +5,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 ## 1. Build and launch
 
 - [ ] Install Xcode 16+ and XcodeGen (brew install xcodegen).
-- [ ] From the repository root run: bash scripts/build-macos.sh.
+- [ ] From the repository root run: bash scripts/verify-m1.sh. It verifies arm64, runs the Swift package tests, generates the Xcode project, builds/signs the Release app and checks the resulting app binary architecture.
 - [ ] Confirm dist/YouAI.app exists and opens.
 - [ ] If Gatekeeper blocks the unsigned local build, use Finder → right-click YouAI.app → Open, then confirm.
 - [ ] Confirm the YouAI menu-bar item appears.
@@ -80,9 +80,30 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Stage a test attachment with a caption. Verify the local thumbnail/filename/type/size/recipient/caption are shown before clipboard mutation and final approval.
 - [ ] Approve the test attachment. Verify YouAI rechecks WhatsApp is still the frontmost app immediately before pasting; if focus changes, it restores the clipboard and does not paste/send. Verify WhatsApp shows the exact filename preview before Send, the clipboard is restored if unchanged; if any clipboard item/type cannot be fully snapshotted or the clipboard changes during snapshot, verify the operation aborts before clearing it; if restoration fails, verify Send does not run; the dedicated Send action runs once; and the filename/caption appear in the intended conversation.
 - [ ] Simulate an unrecognized preview or uncertain send; verify YouAI does not press Send when preview is not verified and never retries after an uncertain send. Inspect the target app manually before any new attempt.
-- [ ] Create two test Contacts with the same display name and distinct phone suffixes; verify YouAI asks which contact is intended, then verifies the chosen suffix against the same visible WhatsApp row before staging. If WhatsApp does not expose the suffix, verify the send fails closed and asks for manual unique selection. Do not test with a real recipient or sensitive attachment.
+- [ ] Create two test Contacts with the same display name but different numbers; verify YouAI shows both candidates and requires the exact contact_id + phone_index selection. Then create two different Contacts with the same phone number; verify both remain separate choices and are not merged. Verify the selected phone suffix is bound to approval and the visible WhatsApp row; if it cannot be matched, verify the send fails closed. Do not test with a real recipient or sensitive attachment.
 - [ ] With WhatsApp behind another app, stage and approve a harmless self-chat message; verify the background-first Accessibility path sends and verifies it without changing the frontmost app. If draft staging fails, verify no Send action is attempted and the draft is inspected; if Send is rejected, verify an uncertain outcome and manual inspection before any retry. It must not auto-activate or retry.
 - [ ] Verify attachment sending may activate WhatsApp because its dedicated file-reference paste path requires foreground interaction; ensure this is clearly disclosed before approval.
+
+## 6A. Durable at-most-once journal
+
+- [ ] Start a side-effect action and force-quit YouAI while it is being staged or executed. On relaunch, verify a prepared side-effect intent is marked uncertain/manual-reconciliation and cannot be safely restarted.
+- [ ] Ask YouAI to repeat the exact same side-effect within the same task. Verify the encrypted SHA-256 intent digest blocks it before any second staging or execution.
+- [ ] Verify the encrypted task journal is writable before the action begins. Simulate a storage-write failure and confirm YouAI refuses to stage or execute the action.
+- [ ] Verify the journal stores only the digest and safe action metadata, never the recipient, message body, full phone number, file path or file contents.
+
+## 6B. Background focus preservation
+
+- [ ] Keep a different app frontmost while YouAI stages and sends a harmless WhatsApp self-chat message. Confirm the frontmost process remains unchanged throughout.
+- [ ] Switch focus during staging and again during the send attempt. Confirm YouAI stops before Send if the change is detected before the action; if it changes after the action, report an uncertain outcome and never retry automatically.
+- [ ] If background Accessibility is rejected by WhatsApp, confirm YouAI asks for manual inspection and does not automatically activate WhatsApp or switch to foreground automation.
+
+## 6C. Concurrent read-only tasks
+
+- [ ] Start one interactive task, then submit two independent read-only tasks. Verify both appear as separate background task cards and run concurrently with isolated conversation histories.
+- [ ] Submit a third read-only task while both worker slots are occupied. Verify it is queued instead of exceeding the two-worker limit.
+- [ ] Pause, resume and cancel each worker independently. Verify cancelling one worker does not cancel or alter the other worker or the interactive task.
+- [ ] Ask a worker to send a WhatsApp message, place a call, open an app/file/URL, read file contents, or change data. Verify the worker refuses before preparing or executing the action and directs the user to the interactive session.
+- [ ] Verify completed worker summaries return to the main chat and worker conversations are not persisted as the main conversation.
 
 ## 7. Privacy and recovery
 
@@ -112,6 +133,8 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 
 - [ ] Verify active task Pause, Resume and Cancel controls. Pause during a provider request and confirm it pauses before the next action; cancel while paused and confirm it terminates safely.
 - [ ] Relaunch after an in-flight checkpoint and confirm the task is marked interrupted/uncertain, shows “Check target app”, and is never automatically replayed.
+- [ ] Ask YouAI to repeat the same approved side effect in the same task. Verify the encrypted idempotency digest blocks it before staging/execution. Verify a storage-write failure also blocks the action.
+- [ ] With another app frontmost, verify WhatsApp text staging/sending never activates WhatsApp or changes the frontmost app. Simulate/follow a focus change and verify YouAI aborts or reports uncertainty without retrying.
 
 - [ ] In System Settings, allow YouAI notifications; complete a harmless task and verify one notification appears while the session is unlocked.
 - [ ] Click “Open Result” on a task notification; verify the assistant activates and scrolls to the matching task's final response, even if a later task has been added to chat. For an open URL result, verify the exact URL opens; for an authorized local file result, verify Finder reveals that exact file.

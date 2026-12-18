@@ -1,4 +1,5 @@
 import SwiftUI
+import CryptoKit
 import YouAICore
 
 enum MascotMood: Equatable {
@@ -61,6 +62,12 @@ final class ChatViewModel: ObservableObject {
     @Published private(set) var queuedTasks: [QueuedTask] = []
     @Published private(set) var focusedTaskID: UUID?
     @Published private(set) var isTaskPaused = false
+    @Published private(set) var concurrentWorkers: [ChatViewModel] = []
+
+    let sessionID = UUID()
+    private let isConcurrentReadOnlyWorker: Bool
+    var onTaskFinished: ((UUID, String, AgentState) -> Void)?
+    private var hasNotifiedTaskCompletion = false
 
     private let client = FreeLLMAPIClient()
     private let executor = LocalToolExecutor()
@@ -81,10 +88,10 @@ final class ChatViewModel: ObservableObject {
             - Inspect a running app only when needed for the requested task. Pass its exact bundle identifier to inspect_running_app; never open a manual app picker or ask the user to select an app when the target is known. Prefer a quiet/background-capable API or app integration when one exists; do not activate or foreground an app unnecessarily. If macOS Accessibility is required, use the native permission flow and explain that the user must grant the OS permission.
             - Use only IDs from the latest Accessibility inspection. After each click, text entry or keyboard shortcut, inspect the app again before using another UI element; the assistant invalidates previous element IDs after each mutation. Never infer element IDs or recipient identity.
             - Generic clicks on controls that send, share, publish, forward, attach, upload, call, pay, purchase, book, reserve, confirm, subscribe, or submit remain blocked. Never bypass this restriction with Return, Space, scripts, or another control.
-            - For WhatsApp text messages, first inspect WhatsApp and use its visible search UI to select the exact conversation. If names are duplicated, use search_contacts. If multiple Contacts entries match, show the candidate names, phone labels and masked last-four-digit suffixes and ask the user to choose; never infer which person is intended. Pass the chosen suffix as recipient_phone_suffix. The selected WhatsApp row must expose the same suffix; otherwise ask the user to select a unique conversation manually. Then call prepare_whatsapp_message with the exact visible recipient name and exact message body. This dedicated tool only stages the draft and creates a native approval showing the full recipient and message; it never sends during staging. The approved operation re-checks the selected conversation and exact composer text, presses one dedicated Send control, and verifies the message appears. If verification is uncertain, never retry; ask the user to inspect the conversation. Text-message sending attempts a background-first Accessibility path without activating WhatsApp; if the background action is rejected or its result is uncertain, ask the user to inspect the conversation and staged draft before any retry. Never prepare or send it again until the user confirms the first attempt did not send. Attachment sending may activate WhatsApp because its file-reference staging uses a foreground keystroke.
+            - For WhatsApp text messages, use search_contacts before preparing any send. If multiple Contacts entries match for any reason—including duplicate names, duplicate/shared phone numbers, or multiple phone numbers on one contact—show every candidate with its exact contact_id, name, organization/email domain when available, phone label, last four digits and phone_index; ask the user to select one exact contact and phone option. Never guess, auto-select, merge candidates, or choose by name alone. After the user's explicit choice, inspect WhatsApp and select the intended conversation, then call prepare_whatsapp_message with the selected contact_id + phone_index and the exact visible WhatsApp conversation name. YouAI resolves the selected contact's current number locally and binds its last four digits into the one-use approval; do not supply or invent a phone suffix. The selected WhatsApp row must expose the same suffix; otherwise stop and ask the user to select a unique conversation manually. This dedicated tool requires the exact contact_id + phone_index selected by the user from search_contacts. It stages the draft and creates a native approval showing the selected Contacts entry, visible WhatsApp conversation and full message; it never sends during staging. The approved operation re-checks the selected conversation and exact composer text, presses one dedicated Send control, and verifies the message appears. If verification is uncertain, never retry; ask the user to inspect the conversation. Text-message sending attempts a background-first Accessibility path without activating WhatsApp; if the background action is rejected or its result is uncertain, ask the user to inspect the conversation and staged draft before any retry. Never prepare or send it again until the user confirms the first attempt did not send. Use the same exact user-selected contact_id + phone_index for attachments; the attachment tool rejects calls without that selection. Attachment sending may activate WhatsApp because its file-reference staging uses a foreground keystroke.
             - For phone calls, search Contacts using search_contacts. If there are multiple matching people or multiple phone numbers, ask the user which exact contact/number they mean. Use place_call only with a contact ID and phone index returned by the Contacts search. The native approval must show the exact contact and full number before macOS is asked to open the configured calling app. Never claim that a call connected; report only that the calling app handoff was requested.
             - Before any external side effect (sending a message, placing a call, publishing, submitting a form, or sharing a file), show one concise confirmation containing the exact person/number or destination and the exact content/action. After the user confirms, perform only the dedicated action bound to that exact payload. If no dedicated safe execution workflow exists for that action, say it is not implemented yet; never simulate success.
-            - For WhatsApp attachments, search only the user's selected folder and identify the exact file. After the exact conversation is selected, call prepare_whatsapp_attachment with its exact recipient, file_id and optional caption. YouAI shows the exact file name/type/size/recipient/caption and a local image/PDF thumbnail when available, then requests one final approval before changing the clipboard or WhatsApp. After approval, the dedicated operation temporarily stages the file reference, restores the user's clipboard if it has not changed, verifies WhatsApp's attachment preview, presses one dedicated Send control and verifies the filename/caption in the conversation. If preview or send verification is uncertain, never retry; ask the user to inspect WhatsApp. Generic Paste, Attach, Upload and file-picker controls remain blocked.
+            - For WhatsApp attachments, search only the user's selected folder and identify the exact file. After the exact conversation is selected, call prepare_whatsapp_attachment with the same user-selected contact_id + phone_index, the exact visible WhatsApp recipient, file_id and optional caption. Never substitute a contact or phone option. YouAI shows the exact file name/type/size/recipient/caption and a local image/PDF thumbnail when available, then requests one final approval before changing the clipboard or WhatsApp. After approval, the dedicated operation temporarily stages the file reference, restores the user's clipboard if it has not changed, verifies WhatsApp's attachment preview, presses one dedicated Send control and verifies the filename/caption in the conversation. If preview or send verification is uncertain, never retry; ask the user to inspect WhatsApp. Generic Paste, Attach, Upload and file-picker controls remain blocked.
             - Use only the explicit keyboard shortcut allowlist (Tab, Escape, Command+A, Command+V). Generic Command+V, context-menu Paste, and generic Open/Choose/Select file-picker controls remain blocked in WhatsApp Desktop and WhatsApp Web. The dedicated attachment workflow may stage only its exact approved file reference through its private action after final approval; never use the generic keyboard shortcut tool as a workaround.
             - Never claim a click, message, upload or other action succeeded unless the tool confirms it.
             - Do not attempt to bypass, weaken or work around the app's approval policy or macOS permissions.
@@ -108,8 +115,9 @@ final class ChatViewModel: ObservableObject {
     private var taskQueue = TaskQueue(capacity: 5)
     private var taskHistoryClearObserver: NSObjectProtocol?
 
-    init() {
-        let restoredQueue = TaskHistoryStore.shared.queuedTasks
+    init(concurrentReadOnlyWorker: Bool = false) {
+        isConcurrentReadOnlyWorker = concurrentReadOnlyWorker
+        let restoredQueue = concurrentReadOnlyWorker ? [] : TaskHistoryStore.shared.queuedTasks
         taskQueue = TaskQueue(capacity: 5, items: restoredQueue)
         queuedTasks = taskQueue.items
         taskHistoryClearObserver = NotificationCenter.default.addObserver(
@@ -128,20 +136,28 @@ final class ChatViewModel: ObservableObject {
             || UserDefaults.standard.string(forKey: "voice.language") == "en" {
             UserDefaults.standard.set("auto", forKey: "voice.language")
         }
-        guard UserDefaults.standard.bool(forKey: "privacy.saveConversationHistory"),
-              let snapshot = ConversationStore.shared.load() else { return }
-        messages = snapshot.messages
-        conversation = snapshot.conversation
-        if conversation.last?.role == "user" {
-            let interruption = "The previous task was interrupted before the assistant received a final response. No pending action was resumed. Check the target app before asking the assistant to repeat anything."
-            messages.append(ChatMessage(role: .assistant, text: interruption))
-            conversation.append(ProviderMessage(role: "assistant", content: interruption))
-            persistConversation()
+        if isConcurrentReadOnlyWorker {
+            let systemPrompt = conversation.first?.content ?? ""
+            conversation[0] = ProviderMessage(
+                role: "system",
+                content: systemPrompt + "\n\nCONCURRENT WORKER MODE: This is an isolated read-only task. Use only the read-only tools provided. Never send messages, call people, open apps/files/URLs, change settings, write data, paste, upload, or perform any external side effect. If the task requires file contents, approval, or a side effect, explain that it must be run in the main assistant session."
+            )
+        } else if UserDefaults.standard.bool(forKey: "privacy.saveConversationHistory"),
+                  let snapshot = ConversationStore.shared.load() {
+            messages = snapshot.messages
+            conversation = snapshot.conversation
+            if conversation.last?.role == "user" {
+                let interruption = "The previous task was interrupted before the assistant received a final response. No pending action was resumed. Check the target app before asking the assistant to repeat anything."
+                messages.append(ChatMessage(role: .assistant, text: interruption))
+                conversation.append(ProviderMessage(role: "assistant", content: interruption))
+                persistConversation()
+            }
         }
     }
 
     private func persistConversation() {
-        guard UserDefaults.standard.bool(forKey: "privacy.saveConversationHistory") else { return }
+        guard !isConcurrentReadOnlyWorker,
+              UserDefaults.standard.bool(forKey: "privacy.saveConversationHistory") else { return }
         try? ConversationStore.shared.save(messages: messages, conversation: conversation)
     }
 
@@ -150,9 +166,16 @@ final class ChatViewModel: ObservableObject {
     }
 
     func clearConversation() {
+        if !isConcurrentReadOnlyWorker {
+            for worker in concurrentWorkers {
+                worker.onTaskFinished = nil
+                worker.cancelTask()
+            }
+            concurrentWorkers.removeAll()
+            ConversationStore.shared.clear()
+        }
         executor.clearCompletionResultAction()
         if let pendingAction { executor.discard(pendingAction) }
-        ConversationStore.shared.clear()
         messages = [ChatMessage(role: .assistant, text: "Hello! I’m your assistant. What would you like me to do?")]
         conversation = Array(conversation.prefix(1))
         pendingAction = nil
@@ -161,7 +184,9 @@ final class ChatViewModel: ObservableObject {
         toolCallsExecutedThisTurn = 0
         taskQueue.clear()
         queuedTasks = []
-        TaskHistoryStore.shared.setQueuedTasks([])
+        if !isConcurrentReadOnlyWorker {
+            TaskHistoryStore.shared.setQueuedTasks([])
+        }
         handledSideEffectFingerprints.removeAll()
         cancellationRequested = false
         activeTask = nil
@@ -185,7 +210,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "search_contacts",
-            description: "Search the user's macOS Contacts for a person. The system permission prompt may appear the first time. Return matching names, phone labels and only the last four digits; never return full phone numbers in tool output.",
+            description: "Search the user's macOS Contacts. Return every matching contact and each phone option with contact_id, phone_index, name, organization/email domain when available, phone label and only the last four digits. The user must explicitly choose when more than one option is returned; never guess.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
@@ -427,40 +452,48 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "prepare_whatsapp_message",
-            description: "Stage an exact WhatsApp text message in the currently selected, verified conversation. This tool does not send by itself: it prepares the draft and then requires one final native approval showing the exact recipient and complete message. Use only after inspecting WhatsApp and selecting the exact conversation. If the selected conversation cannot be verified, stop and ask the user to select it. After approval, YouAI uses a dedicated Send action and verifies the message; uncertain sends are never retried.",
+            description: "Stage an exact WhatsApp text message in the currently selected, verified conversation. Requires the exact contact_id + phone_index explicitly selected by the user from search_contacts. This tool does not send by itself: it prepares the draft and then requires one final native approval showing the selected Contacts entry, exact recipient and complete message. Use only after inspecting WhatsApp and selecting the exact conversation. If the selected conversation cannot be verified, stop and ask the user to select it. After approval, YouAI uses a dedicated Send action and verifies the message; uncertain sends are never retried.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
+                    "contact_id": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact contact_id selected by the user from search_contacts.")
+                    ]),
+                    "phone_index": .object([
+                        "type": .string("integer"),
+                        "description": .string("The exact phone_index selected by the user from that contact's phone_options.")
+                    ]),
                     "recipient": .object([
                         "type": .string("string"),
-                        "description": .string("The exact visible recipient/conversation name selected in WhatsApp.")
-                    ]),
-                    "recipient_phone_suffix": .object([
-                        "type": .string("string"),
-                        "description": .string("Optional last four digits from the intended macOS Contacts match. Required when visible WhatsApp conversation names are duplicated; must be verified against the selected row.")
+                        "description": .string("The exact visible WhatsApp conversation name selected after inspecting WhatsApp.")
                     ]),
                     "message": .object([
                         "type": .string("string"),
                         "description": .string("The complete exact message body to stage and send after final approval.")
                     ])
                 ]),
-                "required": .array([.string("recipient"), .string("message")]),
+                "required": .array([.string("contact_id"), .string("phone_index"), .string("recipient"), .string("message")]),
                 "additionalProperties": .bool(false)
             ]
         )),
         ProviderToolDefinition(function: .init(
             name: "prepare_whatsapp_attachment",
-            description: "Prepare a WhatsApp attachment send for one exact selected file and currently selected verified conversation. This tool does not upload or send. It shows the recipient, exact filename, file type, size and optional caption, plus a local image/PDF thumbnail when available, then requires one final native approval. After approval, a dedicated operation stages the file reference, verifies WhatsApp's attachment preview, sends once and verifies the result. Never use generic Paste, Attach, Upload or file-picker controls.",
+            description: "Prepare a WhatsApp attachment send for one exact selected file and currently selected verified conversation. This tool requires the exact contact_id + phone_index selected by the user from search_contacts. It does not upload or send. It shows the selected Contacts entry, WhatsApp conversation, exact filename, file type, size and optional caption, plus a local image/PDF thumbnail when available, then requires one final native approval. After approval, a dedicated operation stages the file reference, verifies WhatsApp's attachment preview, sends once and verifies the result. Never use generic Paste, Attach, Upload or file-picker controls.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
+                    "contact_id": .object([
+                        "type": .string("string"),
+                        "description": .string("The exact contact_id selected by the user from search_contacts.")
+                    ]),
+                    "phone_index": .object([
+                        "type": .string("integer"),
+                        "description": .string("The exact phone_index selected by the user from that contact's phone_options.")
+                    ]),
                     "recipient": .object([
                         "type": .string("string"),
-                        "description": .string("The exact visible recipient/conversation name selected in WhatsApp.")
-                    ]),
-                    "recipient_phone_suffix": .object([
-                        "type": .string("string"),
-                        "description": .string("Optional last four digits from the intended macOS Contacts match. Required when visible conversation names are duplicated; must be verified against the selected row.")
+                        "description": .string("The exact visible WhatsApp conversation name selected after inspecting WhatsApp.")
                     ]),
                     "file_id": .object([
                         "type": .string("string"),
@@ -471,7 +504,7 @@ final class ChatViewModel: ObservableObject {
                         "description": .string("Optional exact attachment caption.")
                     ])
                 ]),
-                "required": .array([.string("recipient"), .string("file_id")]),
+                "required": .array([.string("contact_id"), .string("phone_index"), .string("recipient"), .string("file_id")]),
                 "additionalProperties": .bool(false)
             ]
         ))
@@ -483,6 +516,15 @@ final class ChatViewModel: ObservableObject {
         let text = suppliedText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         if isThinking || pendingAction != nil {
+            if !isConcurrentReadOnlyWorker, startConcurrentReadOnlyTask(text) {
+                if suppliedText == draft { draft = "" }
+                messages.append(ChatMessage(
+                    role: .assistant,
+                    text: "Started a separate read-only background task. It can search and inspect, but it cannot send messages, modify apps, open files, or perform external actions."
+                ))
+                persistConversation()
+                return
+            }
             guard taskQueue.enqueue(text) != nil else {
                 messages.append(ChatMessage(role: .error, text: "The task could not be queued. The queue holds at most five prompts, and each prompt is limited to 20,000 characters."))
                 return
@@ -500,6 +542,9 @@ final class ChatViewModel: ObservableObject {
         if suppliedTaskID == nil {
             TaskHistoryStore.shared.begin(id: taskID, title: text)
         }
+        if isConcurrentReadOnlyWorker {
+            TaskHistoryStore.shared.markNotResumable(id: taskID)
+        }
         guard transition(to: .planning) else {
             messages.append(ChatMessage(role: .error, text: errorMessage ?? "The assistant could not start this task."))
             return
@@ -514,6 +559,34 @@ final class ChatViewModel: ObservableObject {
         persistConversation()
         mood = .thinking
         activeTask = Task { await requestAssistantTurn() }
+    }
+
+    private func startConcurrentReadOnlyTask(_ prompt: String) -> Bool {
+        guard TaskConcurrencyPolicy.canStartReadOnlyTask(activeCount: concurrentWorkers.count) else {
+            return false
+        }
+        let worker = ChatViewModel(concurrentReadOnlyWorker: true)
+        worker.onTaskFinished = { [weak self, weak worker] taskID, summary, outcome in
+            guard let self else { return }
+            let status: String
+            switch outcome {
+            case .succeeded: status = "completed"
+            case .cancelled: status = "stopped"
+            default: status = "failed"
+            }
+            self.messages.append(ChatMessage(
+                role: outcome == .failed ? .error : .assistant,
+                text: "Concurrent read-only task \(status) for “\(prompt)”: \(summary)",
+                taskID: taskID
+            ))
+            if let worker {
+                self.concurrentWorkers.removeAll { $0.sessionID == worker.sessionID }
+            }
+            self.persistConversation()
+        }
+        concurrentWorkers.append(worker)
+        worker.send(text: prompt)
+        return true
     }
 
     func focusTask(_ taskID: UUID?) {
@@ -551,7 +624,7 @@ final class ChatViewModel: ObservableObject {
     }
 
     private func startNextQueuedTask() {
-        guard !isThinking, pendingAction == nil else { return }
+        guard !isConcurrentReadOnlyWorker, !isThinking, pendingAction == nil else { return }
         guard let next = taskQueue.dequeueNextRunnable() else {
             queuedTasks = taskQueue.items
             TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
@@ -565,12 +638,30 @@ final class ChatViewModel: ObservableObject {
     func approvePendingAction() {
         guard let action = pendingAction else { return }
         pendingAction = nil
+        let idempotencyDigest = sideEffectDigest(for: action.call)
+        guard let currentTaskID,
+              TaskHistoryStore.shared.reserveSideEffect(
+                taskID: currentTaskID,
+                toolCallID: action.call.id,
+                action: action.call.function.name,
+                idempotencyDigest: idempotencyDigest
+              ) else {
+            executor.discard(action)
+            audit.record(tool: action.call.function.name, outcome: "blocked")
+            conversation.append(ProviderMessage(
+                role: "tool",
+                content: "Duplicate side effect blocked by the encrypted task journal. This intent has already started or reached an uncertain/terminal state; inspect the target app before creating a new task.",
+                toolCallID: action.call.id
+            ))
+            pendingToolIndex += 1
+            guard transition(to: .planning) else { return }
+            isThinking = true
+            activeTask = Task { await continueToolSequence() }
+            return
+        }
         guard transition(to: .executing) else {
             executor.discard(action)
             return
-        }
-        if let currentTaskID {
-            TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: action.call.id, action: action.call.function.name, phase: .executing)
         }
         audit.record(tool: action.call.function.name, outcome: "approved")
         handledSideEffectFingerprints.insert(actionFingerprint(action.call))
@@ -700,7 +791,10 @@ final class ChatViewModel: ObservableObject {
                 model: UserDefaults.standard.string(forKey: "provider.model") ?? "auto",
                 apiKey: SecureCredentialStore.read()
             )
-            let response = try await client.send(messages: conversation, settings: settings, tools: Self.tools)
+            let availableTools = isConcurrentReadOnlyWorker
+                ? Self.tools.filter { TaskConcurrencyPolicy.allowsReadOnlyTool($0.function.name) }
+                : Self.tools
+            let response = try await client.send(messages: conversation, settings: settings, tools: availableTools)
             await waitIfPaused()
             if cancellationRequested || Task.isCancelled {
                 finishCancellation()
@@ -785,14 +879,37 @@ final class ChatViewModel: ObservableObject {
         }
 
         let call = pendingToolCalls[pendingToolIndex]
+        if isConcurrentReadOnlyWorker && !TaskConcurrencyPolicy.allowsReadOnlyTool(call.function.name) {
+            conversation.append(ProviderMessage(
+                role: "tool",
+                content: "This concurrent worker is read-only. The requested action was not executed; run it in the main assistant session after reviewing the exact details.",
+                toolCallID: call.id
+            ))
+            pendingToolIndex += 1
+            await continueToolSequence()
+            return
+        }
         let sideEffectTools: Set<String> = [
             "launch_application", "open_url", "select_folder", "open_file", "read_file_text",
             "click_accessibility_element", "set_accessibility_text", "copy_file_to_clipboard",
             "press_keyboard_shortcut", "quit_application", "place_call", "prepare_whatsapp_message", "prepare_whatsapp_attachment"
         ]
         let fingerprint = actionFingerprint(call)
+        let idempotencyDigest = sideEffectTools.contains(call.function.name)
+            ? sideEffectDigest(for: call)
+            : nil
         toolCallsExecutedThisTurn += 1
-        if sideEffectTools.contains(call.function.name), handledSideEffectFingerprints.contains(fingerprint) {
+        let hasPersistedIntent: Bool
+        if let currentTaskID, let idempotencyDigest {
+            hasPersistedIntent = TaskHistoryStore.shared.hasSideEffectIntent(
+                taskID: currentTaskID,
+                idempotencyDigest: idempotencyDigest
+            )
+        } else {
+            hasPersistedIntent = false
+        }
+        if sideEffectTools.contains(call.function.name),
+           (handledSideEffectFingerprints.contains(fingerprint) || hasPersistedIntent) {
             audit.record(tool: call.function.name, outcome: "blocked")
             conversation.append(ProviderMessage(
                 role: "tool",
@@ -803,6 +920,25 @@ final class ChatViewModel: ObservableObject {
             await continueToolSequence()
             return
         }
+        if let idempotencyDigest {
+            guard let currentTaskID,
+                  TaskHistoryStore.shared.recordPreparedSideEffect(
+                    taskID: currentTaskID,
+                    toolCallID: call.id,
+                    action: call.function.name,
+                    idempotencyDigest: idempotencyDigest
+                  ) else {
+                audit.record(tool: call.function.name, outcome: "blocked")
+                conversation.append(ProviderMessage(
+                    role: "tool",
+                    content: "This side effect could not be durably reserved in encrypted task history. It was not prepared or executed; check task-history storage before retrying.",
+                    toolCallID: call.id
+                ))
+                pendingToolIndex += 1
+                await continueToolSequence()
+                return
+            }
+        }
         do {
             let action = try await executor.prepare(call)
             await waitIfPaused()
@@ -812,7 +948,13 @@ final class ChatViewModel: ObservableObject {
                 return
             }
             if let currentTaskID {
-                TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: call.id, action: call.function.name, phase: .prepared)
+                TaskHistoryStore.shared.recordCheckpoint(
+                    taskID: currentTaskID,
+                    toolCallID: call.id,
+                    action: call.function.name,
+                    phase: .prepared,
+                    idempotencyDigest: idempotencyDigest
+                )
             }
             if cancellationRequested || Task.isCancelled {
                 executor.discard(action)
@@ -821,7 +963,25 @@ final class ChatViewModel: ObservableObject {
             }
             switch ActionPolicy.decision(for: action.proposal) {
             case .allowed:
-                if let currentTaskID {
+                if let idempotencyDigest {
+                    guard let currentTaskID,
+                          TaskHistoryStore.shared.reserveSideEffect(
+                            taskID: currentTaskID,
+                            toolCallID: call.id,
+                            action: call.function.name,
+                            idempotencyDigest: idempotencyDigest
+                          ) else {
+                        audit.record(tool: call.function.name, outcome: "blocked")
+                        conversation.append(ProviderMessage(
+                            role: "tool",
+                            content: "Duplicate side effect blocked by the encrypted task journal. This intent has already started or reached an uncertain/terminal state; inspect the target app before creating a new task.",
+                            toolCallID: call.id
+                        ))
+                        pendingToolIndex += 1
+                        await continueToolSequence()
+                        return
+                    }
+                } else if let currentTaskID {
                     TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: call.id, action: call.function.name, phase: .executing)
                 }
                 guard transition(to: .executing) else { return }
@@ -853,6 +1013,18 @@ final class ChatViewModel: ObservableObject {
                 await continueToolSequence()
 
             case .approvalRequired:
+                if isConcurrentReadOnlyWorker {
+                    executor.discard(action)
+                    conversation.append(ProviderMessage(
+                        role: "tool",
+                        content: "This read-only background task cannot pause for an external-action approval. The action was not executed; run it in the main assistant session.",
+                        toolCallID: call.id
+                    ))
+                    pendingToolIndex += 1
+                    guard transition(to: .planning) else { return }
+                    await continueToolSequence()
+                    return
+                }
                 if let currentTaskID {
                     TaskHistoryStore.shared.recordCheckpoint(taskID: currentTaskID, toolCallID: call.id, action: call.function.name, phase: .awaitingApproval)
                 }
@@ -865,6 +1037,15 @@ final class ChatViewModel: ObservableObject {
                 isThinking = false
             }
         } catch {
+            if let currentTaskID, let idempotencyDigest {
+                TaskHistoryStore.shared.recordCheckpoint(
+                    taskID: currentTaskID,
+                    toolCallID: call.id,
+                    action: call.function.name,
+                    phase: .failed,
+                    idempotencyDigest: idempotencyDigest
+                )
+            }
             conversation.append(ProviderMessage(role: "tool", content: "Tool could not be prepared: \(error.localizedDescription)", toolCallID: call.id))
             pendingToolIndex += 1
             if cancellationRequested || Task.isCancelled {
@@ -883,6 +1064,9 @@ final class ChatViewModel: ObservableObject {
         func field(_ name: String) -> String {
             object[name] as? String ?? ""
         }
+        func integerField(_ name: String) -> String {
+            (object[name] as? NSNumber)?.stringValue ?? ""
+        }
 
         let semanticArguments: String
         switch call.function.name {
@@ -900,10 +1084,22 @@ final class ChatViewModel: ObservableObject {
             semanticArguments = field("url")
         case "open_file", "read_file_text":
             semanticArguments = field("file_id")
+        case "prepare_whatsapp_message":
+            semanticArguments = "contact:\(field("contact_id"))|phone:\(integerField("phone_index"))|recipient:\(field("recipient"))|message:\(field("message"))"
+        case "prepare_whatsapp_attachment":
+            semanticArguments = "contact:\(field("contact_id"))|phone:\(integerField("phone_index"))|recipient:\(field("recipient"))|file:\(field("file_id"))|caption:\(field("caption"))"
         default:
-            semanticArguments = call.function.arguments
+            let canonical = (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]))
+                .flatMap { String(data: $0, encoding: .utf8) } ?? call.function.arguments
+            semanticArguments = canonical
         }
         return "\(call.function.name)|\(semanticArguments)"
+    }
+
+    private func sideEffectDigest(for call: ProviderToolCall) -> String {
+        let taskID = currentTaskID?.uuidString ?? "missing-task"
+        let input = Data("\(taskID)|\(actionFingerprint(call))".utf8)
+        return SHA256.hash(data: input).map { String(format: "%02x", $0) }.joined()
     }
 
     @discardableResult
@@ -914,6 +1110,9 @@ final class ChatViewModel: ObservableObject {
             if let currentTaskID {
                 TaskHistoryStore.shared.update(id: currentTaskID, state: next)
             }
+            if isConcurrentReadOnlyWorker && [.succeeded, .failed, .cancelled].contains(next) {
+                notifyConcurrentWorkerFinished(outcome: next)
+            }
             return true
         } catch {
             errorMessage = "Internal task-state error: \(error.localizedDescription)"
@@ -923,7 +1122,21 @@ final class ChatViewModel: ObservableObject {
             pendingToolIndex = 0
             isThinking = false
             mood = .error
+            if isConcurrentReadOnlyWorker {
+                notifyConcurrentWorkerFinished(outcome: .failed)
+            }
             return false
+        }
+    }
+
+    private func notifyConcurrentWorkerFinished(outcome: AgentState) {
+        guard !hasNotifiedTaskCompletion, let taskID = currentTaskID else { return }
+        hasNotifiedTaskCompletion = true
+        Task { @MainActor [weak self] in
+            await Task.yield()
+            guard let self else { return }
+            let summary = self.messages.last?.text ?? "The task finished without a final summary."
+            self.onTaskFinished?(taskID, summary, outcome)
         }
     }
 }
@@ -948,6 +1161,16 @@ struct ChatView: View {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         ForEach(model.messages) { message in
                             messageBubble(message).id(message.id)
+                        }
+                        if !model.concurrentWorkers.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Concurrent read-only tasks · \(model.concurrentWorkers.count)")
+                                    .font(.caption.weight(.semibold))
+                                ForEach(model.concurrentWorkers, id: \.sessionID) { worker in
+                                    ConcurrentTaskStatusCard(worker: worker)
+                                }
+                            }
+                            .padding(.horizontal, 14)
                         }
                         if model.isThinking {
                             HStack(spacing: 8) {
@@ -1187,7 +1410,7 @@ struct ChatView: View {
             .buttonStyle(.plain)
             .disabled(model.pendingAction != nil || model.isThinking || speech.isStarting || speech.isProcessing)
             .help(speech.isRecording ? "Stop recording" : "Push to Talk")
-            TextField(model.isThinking || model.pendingAction != nil ? "Type a task to queue…" : "Type a message to the assistant…", text: $model.draft, axis: .vertical)
+            TextField(model.isThinking || model.pendingAction != nil ? "Start a read-only task in parallel or queue…" : "Type a message to the assistant…", text: $model.draft, axis: .vertical)
                 .textFieldStyle(.plain).lineLimit(1...4)
                 .disabled(speech.isStarting || speech.isProcessing)
                 .onSubmit { model.send() }
@@ -1196,10 +1419,53 @@ struct ChatView: View {
             }
             .buttonStyle(.plain)
             .disabled(model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || speech.isStarting || speech.isProcessing)
-            .help(model.isThinking || model.pendingAction != nil ? "Add this task to the queue" : "Send task")
+            .help(model.isThinking || model.pendingAction != nil ? "Start a read-only task in parallel, or queue if worker slots are full" : "Send task")
         }
         .padding(12)
         .background(YouAITheme.composerMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(YouAITheme.maroon.opacity(0.25), lineWidth: 1))
+    }
+}
+
+
+private struct ConcurrentTaskStatusCard: View {
+    @ObservedObject var worker: ChatViewModel
+
+    private var prompt: String {
+        worker.messages.first(where: { $0.role == .user })?.text ?? "Background task"
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if worker.isThinking {
+                ProgressView().controlSize(.small)
+            } else {
+                Image(systemName: "checkmark.circle").foregroundStyle(.secondary)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(prompt).font(.caption).lineLimit(2)
+                Text(worker.isTaskPaused ? "Paused" : (worker.isThinking ? "Working · read-only" : worker.agentState.rawValue.capitalized))
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            if worker.isThinking {
+                Button {
+                    worker.isTaskPaused ? worker.resumeTask() : worker.pauseTask()
+                } label: {
+                    Image(systemName: worker.isTaskPaused ? "play.circle" : "pause.circle")
+                }
+                .buttonStyle(.plain)
+                .help(worker.isTaskPaused ? "Resume this task" : "Pause this task")
+                Button {
+                    worker.cancelTask()
+                } label: {
+                    Image(systemName: "stop.circle")
+                }
+                .buttonStyle(.plain)
+                .help("Cancel this task")
+            }
+        }
+        .padding(10)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
     }
 }

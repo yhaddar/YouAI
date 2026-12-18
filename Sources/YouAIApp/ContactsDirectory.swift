@@ -1,5 +1,6 @@
 import AppKit
 import Contacts
+import CryptoKit
 import Foundation
 import YouAICore
 
@@ -38,12 +39,15 @@ private struct ContactPhoneOption: Encodable, Sendable {
 private struct ContactSearchResult: Encodable, Sendable {
     let contact_id: String
     let name: String
+    let organization: String?
+    let email_domains: [String]
     let phone_options: [ContactPhoneOption]
 }
 
 private struct FetchedContactResult: Sendable {
     let identifier: String
     let result: ContactSearchResult
+    let selectionCandidates: [ContactSelectionCandidate]
 }
 
 struct ContactsCallTarget: Sendable {
@@ -55,6 +59,7 @@ struct ContactsCallTarget: Sendable {
 @MainActor
 final class ContactsDirectory {
     private var contactIdentifiersByToken: [String: String] = [:]
+    private var selectionCandidates: [ContactSelectionCandidate] = []
     private var preparedCallTargets: [String: ContactsCallTarget] = [:]
 
     func search(query rawQuery: String) async throws -> String {
@@ -70,6 +75,8 @@ final class ContactsDirectory {
             let keys: [CNKeyDescriptor] = [
                 CNContactGivenNameKey as CNKeyDescriptor,
                 CNContactFamilyNameKey as CNKeyDescriptor,
+                CNContactOrganizationNameKey as CNKeyDescriptor,
+                CNContactEmailAddressesKey as CNKeyDescriptor,
                 CNContactPhoneNumbersKey as CNKeyDescriptor
             ]
             let request = CNContactFetchRequest(keysToFetch: keys)
@@ -99,6 +106,14 @@ final class ContactsDirectory {
                 let name = [contact.givenName, contact.familyName]
                     .filter { !$0.isEmpty }
                     .joined(separator: " ")
+                let displayName = name.isEmpty ? "Unnamed contact" : name
+                let organization = contact.organizationName.trimmingCharacters(in: .whitespacesAndNewlines)
+                let emailDomains = Array(Set(contact.emailAddresses.compactMap { item -> String? in
+                    let address = String(item.value)
+                    guard let separator = address.lastIndex(of: "@") else { return nil }
+                    let domain = String(address[address.index(after: separator)...]).lowercased()
+                    return domain.isEmpty ? nil : domain
+                })).sorted()
                 let options = contact.phoneNumbers.enumerated().map { index, item in
                     let digits = item.value.stringValue.filter(\.isNumber)
                     let label = item.label.map {
@@ -110,13 +125,32 @@ final class ContactsDirectory {
                         last_four_digits: String(digits.suffix(4))
                     )
                 }
+                let candidates = contact.phoneNumbers.enumerated().map { index, item in
+                    let label = item.label.map {
+                        CNLabeledValue<NSString>.localizedString(forLabel: $0)
+                    } ?? "Phone"
+                    let digits = item.value.stringValue.filter(\.isNumber)
+                    return ContactSelectionCandidate(
+                        contactID: token,
+                        name: displayName,
+                        organization: organization.isEmpty ? nil : organization,
+                        emailDomain: emailDomains.first,
+                        phoneIndex: index,
+                        phoneFingerprint: Self.phoneFingerprint(item.value.stringValue),
+                        phoneLabel: label,
+                        lastFourDigits: String(digits.suffix(4))
+                    )
+                }
                 return FetchedContactResult(
                     identifier: contact.identifier,
                     result: ContactSearchResult(
                         contact_id: token,
-                        name: name.isEmpty ? "Unnamed contact" : name,
+                        name: displayName,
+                        organization: organization.isEmpty ? nil : organization,
+                        email_domains: emailDomains,
                         phone_options: options
-                    )
+                    ),
+                    selectionCandidates: candidates
                 )
             }
         }.value
@@ -124,12 +158,37 @@ final class ContactsDirectory {
         contactIdentifiersByToken = Dictionary(
             uniqueKeysWithValues: fetched.map { ($0.result.contact_id, $0.identifier) }
         )
+        selectionCandidates = fetched.flatMap(\.selectionCandidates)
+        let requiresChoice = ContactSelectionPolicy.requiresExplicitSelection(selectionCandidates)
         let data = try JSONEncoder().encode(fetched.map { $0.result })
-        return "Matching contacts (maximum 10). Phone numbers are kept on this Mac; only the last four digits and labels are returned: \(String(data: data, encoding: .utf8) ?? "[]")"
+        return "Matching Contacts (maximum 10). Phone numbers and full email addresses stay on this Mac; results expose phone labels, last four digits, optional organization and email domains. Every phone option is a separate exact selection using contact_id + phone_index. Explicit user choice required: \(requiresChoice). Never guess between multiple options. Results: \(String(data: data, encoding: .utf8) ?? "[]")"
+    }
+
+    func whatsAppTarget(contactID: String, phoneIndex: Int) async throws -> ContactsCallTarget {
+        guard ContactSelectionPolicy.selected(
+            contactID: contactID,
+            phoneIndex: phoneIndex,
+            from: selectionCandidates
+        ) != nil else {
+            throw ContactsDirectoryError.phoneNumberNotFound
+        }
+        let temporaryApprovalID = "whatsapp-contact-\(UUID().uuidString)"
+        let target = try await callTarget(
+            contactID: contactID,
+            phoneIndex: phoneIndex,
+            approvalID: temporaryApprovalID
+        )
+        discardPreparedCall(approvalID: temporaryApprovalID)
+        return target
     }
 
     func callTarget(contactID: String, phoneIndex: Int, approvalID: String) async throws -> ContactsCallTarget {
-        guard let identifier = contactIdentifiersByToken[contactID] else {
+        guard let candidate = ContactSelectionPolicy.selected(
+            contactID: contactID,
+            phoneIndex: phoneIndex,
+            from: selectionCandidates
+        ),
+              let identifier = contactIdentifiersByToken[contactID] else {
             throw ContactsDirectoryError.contactNotFound
         }
 
@@ -161,8 +220,21 @@ final class ContactsDirectory {
                 phoneNumber: normalized
             )
         }.value
+        guard ContactSelectionPolicy.matchesCurrentNumber(
+            candidate: candidate,
+            currentFingerprint: Self.phoneFingerprint(target.phoneNumber)
+        ) else {
+            throw ContactsDirectoryError.phoneNumberNotFound
+        }
         preparedCallTargets[approvalID] = target
         return target
+    }
+
+    private static func phoneFingerprint(_ rawValue: String) -> String? {
+        guard let normalized = TelephoneNumberPolicy.normalize(rawValue) else { return nil }
+        return SHA256.hash(data: Data(normalized.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
     }
 
     func discardPreparedCall(approvalID: String) {
