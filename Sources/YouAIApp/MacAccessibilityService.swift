@@ -342,9 +342,9 @@ final class MacAccessibilityService {
         guard stringAttribute(composer, kAXValueAttribute as CFString) == prepared.message else {
             throw AccessibilityServiceError.whatsappApprovalExpired
         }
-        let baselineMessageCount = allVisibleStrings(in: windows).filter {
+        let baselineMessageCount = max(0, allVisibleStrings(in: windows).filter {
             Self.normalizedVisibleText($0) == Self.normalizedVisibleText(prepared.message)
-        }.count - 1 // Exclude the exact staged composer value.
+        }.count - 1) // Exclude the exact staged composer value when exposed by AX.
         let sendButton = try whatsAppSendButton(in: windows)
         let status = AXUIElementPerformAction(sendButton, kAXPressAction as CFString)
         guard status == .success else { throw AccessibilityServiceError.whatsappBackgroundActionUnavailable }
