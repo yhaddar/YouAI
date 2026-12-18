@@ -98,7 +98,7 @@ final class TaskCompletionAnnouncer {
             guard !isScreenLocked, isSessionActive else { return }
 
             let content = UNMutableNotificationContent()
-            content.title = outcome == .succeeded ? "YouAI task completed" : "YouAI needs your attention"
+            content.title = outcome == .succeeded ? "Task completed" : "Assistant needs your attention"
             content.body = TaskAnnouncementPolicy.notificationBody(for: outcome)
             content.sound = .default
             let request = UNNotificationRequest(
