@@ -84,3 +84,43 @@ public enum SendControlPolicy {
         return indicators.contains { tokens.contains($0) }
     }
 }
+
+
+/// Restricts generic Accessibility clicks inside WhatsApp. Only selecting a
+/// conversation row/cell or a small set of known navigation buttons is allowed.
+/// Unknown/icon-only buttons are denied because their effect cannot be verified.
+public enum WhatsAppInteractionPolicy {
+    private static let safeNavigationButtons: Set<String> = [
+        "chats", "calls", "status", "communities", "search",
+        "new chat", "new conversation", "back", "close",
+        "discussions", "appels", "statut", "communautes", "rechercher",
+        "nouvelle discussion", "retour", "fermer",
+        "المحادثات", "المكالمات", "الحالة", "المجتمعات", "بحث",
+        "دردشة جديدة", "رجوع", "إغلاق"
+    ]
+
+    public static func shouldBlockClick(isWhatsAppContext: Bool, role: String, label: String) -> Bool {
+        guard isWhatsAppContext else {
+            return SendControlPolicy.isSendControlLabel(label)
+        }
+
+        if SendControlPolicy.isSendControlLabel(label)
+            || SendControlPolicy.isPasteControlLabel(label) {
+            return true
+        }
+
+        let normalizedLabel = label
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+
+        let normalizedRole = role.trimmingCharacters(in: .whitespacesAndNewlines)
+        if ["AXRow", "AXCell"].contains(normalizedRole) {
+            return false
+        }
+        if normalizedRole == "AXButton" || normalizedRole == "AXPopUpButton" {
+            return !safeNavigationButtons.contains(normalizedLabel)
+        }
+        return true
+    }
+}
