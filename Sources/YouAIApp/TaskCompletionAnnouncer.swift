@@ -55,14 +55,23 @@ final class TaskCompletionAnnouncer {
         Task { await deliverNotification(outcome: outcome, summary: message) }
     }
 
+    func authorizationStatus() async -> UNAuthorizationStatus {
+        await center.notificationSettings().authorizationStatus
+    }
+
+    func requestNotificationAuthorization() async -> Bool {
+        do {
+            return try await center.requestAuthorization(options: [.alert, .sound])
+        } catch {
+            NSLog("YouAI notification authorization failed: %@", error.localizedDescription)
+            return false
+        }
+    }
+
     private func deliverNotification(outcome: TaskAnnouncementOutcome, summary: String) async {
         guard !isScreenLocked else { return }
         do {
-            var settings = await center.notificationSettings()
-            if settings.authorizationStatus == .notDetermined {
-                _ = try await center.requestAuthorization(options: [.alert, .sound])
-                settings = await center.notificationSettings()
-            }
+            let settings = await center.notificationSettings()
             guard settings.authorizationStatus == .authorized
                     || settings.authorizationStatus == .provisional
                     else { return }

@@ -6,6 +6,7 @@ import AppKit
 import AVFoundation
 import Speech
 import Security
+import UserNotifications
 
 struct SettingsView: View {
     var onClose: () -> Void = {}
@@ -24,6 +25,7 @@ struct SettingsView: View {
     @State private var microphoneStatus = AVCaptureDevice.authorizationStatus(for: .audio)
     @State private var speechStatus = SFSpeechRecognizer.authorizationStatus()
     @State private var contactsStatus = CNContactStore.authorizationStatus(for: .contacts)
+    @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
     @State private var statusMessage: String?
 
     var body: some View {
@@ -93,7 +95,15 @@ struct SettingsView: View {
             Section("Task notifications") {
                 Toggle("Show a macOS notification when a task finishes", isOn: $taskNotifications)
                 Toggle("Announce task results aloud", isOn: $speakTaskCompletions)
-                Text("YouAI announces completed or failed tasks while your macOS user session is unlocked, including when you are working in another app. macOS may ask for notification permission the first time. Announcements are suppressed while the screen is locked. These settings are separate from spoken chat replies.")
+                permissionRow("macOS notification permission", status: notificationStatusText)
+                Button("Request notification permission") {
+                    Task {
+                        _ = await TaskCompletionAnnouncer.shared.requestNotificationAuthorization()
+                        notificationStatus = await TaskCompletionAnnouncer.shared.authorizationStatus()
+                    }
+                }
+                .disabled(notificationStatus == .authorized || notificationStatus == .provisional)
+                Text("YouAI announces completed or failed tasks while your macOS user session is unlocked, including when you are working in another app. Grant notification permission here before relying on alerts; task completion will not trigger a permission popup. Announcements are suppressed while the screen is locked. These settings are separate from spoken chat replies.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Permissions") {
@@ -167,7 +177,10 @@ struct SettingsView: View {
         }
             .formStyle(.grouped)
         }
-        .onAppear { refreshPermissionStatus() }
+        .onAppear {
+            refreshPermissionStatus()
+            Task { notificationStatus = await TaskCompletionAnnouncer.shared.authorizationStatus() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshPermissionStatus()
         }
