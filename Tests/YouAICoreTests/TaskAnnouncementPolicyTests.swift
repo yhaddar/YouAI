@@ -41,8 +41,8 @@ final class TaskAnnouncementPolicyTests: XCTestCase {
         let success = TaskAnnouncementPolicy.notificationBody(for: .succeeded)
         let failure = TaskAnnouncementPolicy.notificationBody(for: .failed)
 
-        XCTAssertEqual(success, "Your task is complete. Open YouAI to view the result.")
-        XCTAssertEqual(failure, "YouAI couldn't complete the task. Open YouAI to review it.")
+        XCTAssertEqual(success, "Your task is complete. Open the assistant to view the result.")
+        XCTAssertEqual(failure, "The assistant couldn't complete the task. Open it to review the result.")
         XCTAssertFalse(success.localizedCaseInsensitiveContains("report.pdf"))
         XCTAssertFalse(failure.localizedCaseInsensitiveContains("secret"))
     }
