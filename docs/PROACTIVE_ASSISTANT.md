@@ -15,22 +15,22 @@
 - The existing MascotPanelController retains its ChatViewModel. A task can continue while the floating panel is collapsed and while another app is active, provided YouAI remains running in the logged-in user session.
 - macOS notification authorization is requested when the first completion notification is delivered. If notification permission is denied, speech can still announce the result when enabled.
 - Announcements are suppressed when the app has observed the macOS screen-locked event. This is a best-effort signal, not a security boundary; verify lock/unlock behavior on the target macOS release.
-- The current task is still in-memory. Quitting YouAI or terminating the process stops it. This slice does not add durable task storage, relaunch recovery, or a task inbox.
+- The current task execution is still in-memory. Quitting YouAI or terminating the process stops it; persisted history does not persist provider/tool execution checkpoints.
 - This slice announces final assistant success/failure responses. It does not yet provide rich result buttons that open a file or external destination.
 - Notification delivery, speech output, and screen-lock behavior require macOS runtime verification; a Linux Swift package test cannot verify those APIs.
 
-## Task history delivered in the next slice
+## Task history delivered
 
 - A bounded local task history stores task ID, a short task title, lifecycle state and timestamps in Application Support, encrypted with AES-GCM and a separate Keychain-held key; the file and directory also use restrictive permissions.
-- In-progress records are marked interrupted at next launch; no external action is automatically replayed.
-- Settings includes a recent-task inbox for visibility.
+- In-progress records are marked interrupted at next launch; no external action is automatically replayed. The encryption key is restricted to `WhenUnlockedThisDeviceOnly` in Keychain.
+- Settings includes a recent-task inbox for visibility (latest 12 records from a bounded 100-record store).
 - This is history/recovery visibility, not durable execution: provider requests and tool workflows are not resumed after process termination.
 
 ## Next implementation steps
 
-1. Introduce a durable task repository with task IDs, state, timestamps, redacted summaries and checkpoints.
+1. Persist executable task checkpoints only after defining a typed, versioned checkpoint format that excludes secrets, file contents and stale Accessibility element IDs.
 2. Move execution ownership fully into an app-lifetime task coordinator, with cancellation tokens and bounded concurrency.
-3. Add task inbox UI: running, awaiting approval, completed, failed, paused; allow inspect/cancel/resume.
+3. Add explicit user-reviewed retry/resume for interrupted tasks; never replay a previous tool call or external side effect automatically.
 4. Add typed result actions (open file, reveal in Finder, open URL) with exact target binding and validation.
 5. Add idempotency keys and post-action verification to prevent duplicate external side effects.
 6. Add integration tests for app deactivation, panel collapse, notification authorization denied/granted, lock/unlock and relaunch recovery.
