@@ -216,6 +216,16 @@ struct SettingsView: View {
         }
     }
 
+    private var notificationStatusText: String {
+        switch notificationStatus {
+        case .authorized: return "Allowed"
+        case .denied: return "Denied — enable in System Settings"
+        case .provisional: return "Allowed (provisional)"
+        case .notDetermined: return "Not requested"
+        @unknown default: return "Unknown"
+        }
+    }
+
     private func permissionRow(_ title: String, status: String) -> some View {
         HStack {
             Text(title)
