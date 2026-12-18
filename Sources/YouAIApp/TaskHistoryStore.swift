@@ -55,6 +55,7 @@ final class TaskHistoryStore: ObservableObject {
     @discardableResult
     func beginQueuedTask(_ task: QueuedTask) -> Bool {
         let previousQueuedTasks = queuedTasks
+        let previousRecords = records
         queuedTasks.removeAll { $0.id == task.id }
         records.removeAll { $0.id == task.id }
         let canSafelyRecreatePrompt = !task.prompt.isEmpty && task.prompt.count <= TaskQueue.maximumPromptLength
@@ -69,7 +70,7 @@ final class TaskHistoryStore: ObservableObject {
         )
         trimAndSave()
         guard storageIssue == nil else {
-            records.removeAll { $0.id == task.id }
+            records = previousRecords
             queuedTasks = previousQueuedTasks
             return false
         }
