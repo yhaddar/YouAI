@@ -141,11 +141,7 @@ final class ContactsDirectory {
             }
             let selected = contact.phoneNumbers[phoneIndex]
             let rawNumber = selected.value.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            let normalized = String(rawNumber.enumerated().compactMap { index, character in
-                (character.isASCII && character.isNumber) || (index == 0 && character == "+") ? character : nil
-            })
-            let digitCount = normalized.filter(\.isNumber).count
-            guard (7...15).contains(digitCount) else {
+            guard let normalized = TelephoneNumberPolicy.normalize(rawNumber) else {
                 throw ContactsDirectoryError.invalidPhoneNumber
             }
             let name = [contact.givenName, contact.familyName]
