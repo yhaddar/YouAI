@@ -319,7 +319,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "click_accessibility_element",
-            description: "Click a non-Send control from the most recent inspect_running_app result. Routine navigation and reversible clicks run automatically. Destructive controls still require approval. Generic controls that send, share, publish, forward, call, pay, purchase, book, or submit remain blocked unless a dedicated action workflow provides a final confirmation.",
+            description: "Click a non-Send control from the most recent inspect_running_app result. Routine navigation and reversible clicks run automatically. Destructive controls still require approval. Generic controls that send, share, publish, forward, call, pay, purchase, book, reserve, confirm, subscribe, or submit remain blocked unless a dedicated action workflow provides a final confirmation.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
