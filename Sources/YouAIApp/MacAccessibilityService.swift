@@ -15,6 +15,7 @@ enum AccessibilityServiceError: LocalizedError {
     case whatsappComposerNotFound
     case whatsappComposerNotEmpty
     case whatsappSendButtonNotFound
+    case whatsappBackgroundActionUnavailable
     case whatsappApprovalExpired
     case whatsappSendUncertain
     case whatsappAttachmentPreviewNotVerified
@@ -43,6 +44,8 @@ enum AccessibilityServiceError: LocalizedError {
             return "The WhatsApp message field already contains an unsent draft. YouAI will not overwrite it. Clear or save that draft, then try again."
         case .whatsappSendButtonNotFound:
             return "YouAI could not identify one unambiguous WhatsApp Send control. No message was sent."
+        case .whatsappBackgroundActionUnavailable:
+            return "WhatsApp did not accept the background Accessibility action. No message was sent. Bring WhatsApp to the foreground and ask YouAI to prepare the message again."
         case .whatsappApprovalExpired:
             return "The WhatsApp approval expired or no longer matches the exact staged recipient and message. Prepare it again."
         case .whatsappSendUncertain:
@@ -344,7 +347,7 @@ final class MacAccessibilityService {
         }.count - 1 // Exclude the exact staged composer value.
         let sendButton = try whatsAppSendButton(in: windows)
         let status = AXUIElementPerformAction(sendButton, kAXPressAction as CFString)
-        guard status == .success else { throw AccessibilityServiceError.actionFailed(status) }
+        guard status == .success else { throw AccessibilityServiceError.whatsappBackgroundActionUnavailable }
 
         try await Task.sleep(nanoseconds: 1_000_000_000)
         let (_, afterWindows) = try whatsAppWindows()
