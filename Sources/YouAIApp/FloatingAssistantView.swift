@@ -18,7 +18,7 @@ struct FloatingAssistantView: View {
             if expanded {
                 VStack(spacing: 0) {
                     HStack(spacing: 10) {
-                        AssistantMascot(state: model.mascotState, size: 34, onFinished: model.mascotDidFinish).frame(width: 34, height: 34)
+                        AssistantMascot(state: model.mascotState, size: 34, bubbleText: model.mascotBubbleText, onFinished: model.mascotDidFinish).frame(width: 34, height: 34)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("AI Assistant").font(.system(size: 14, weight: .semibold))
                             Text(model.isThinking ? "Working…" : model.mood.title)
@@ -46,7 +46,7 @@ struct FloatingAssistantView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             } else {
                 ZStack {
-                    AssistantMascot(state: model.mascotState, size: 76, onFinished: model.mascotDidFinish)
+                    AssistantMascot(state: model.mascotState, size: 76, bubbleText: model.mascotBubbleText, onFinished: model.mascotDidFinish)
                         .frame(width: 76, height: 76)
                     NativeWindowDragSurface {
                         withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) { expanded = true }
@@ -68,6 +68,12 @@ struct FloatingAssistantView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .youAISpeechEnded)) { _ in
             model.setMascotSpeaking(false)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .youAINotificationStarted)) { notification in
+            model.setMascotNotifying(notification.object as? String)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .youAINotificationEnded)) { _ in
+            model.finishMascotNotification()
         }
         .task(id: model.mascotState) {
             guard model.mascotState == .error else { return }
