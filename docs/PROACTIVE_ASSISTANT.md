@@ -21,7 +21,7 @@
 
 ## Task history delivered in the next slice
 
-- A bounded local task history stores task ID, a short task title, lifecycle state and timestamps in Application Support with restrictive file permissions.
+- A bounded local task history stores task ID, a short task title, lifecycle state and timestamps in Application Support, encrypted with AES-GCM and a separate Keychain-held key; the file and directory also use restrictive permissions.
 - In-progress records are marked interrupted at next launch; no external action is automatically replayed.
 - Settings includes a recent-task inbox for visibility.
 - This is history/recovery visibility, not durable execution: provider requests and tool workflows are not resumed after process termination.

@@ -1,5 +1,7 @@
+import CryptoKit
 import Foundation
 import SwiftUI
+import Security
 import YouAICore
 
 @MainActor
@@ -8,6 +10,8 @@ final class TaskHistoryStore: ObservableObject {
     @Published private(set) var records: [TaskHistoryRecord] = []
     private let fileManager = FileManager.default
     private let maximumRecords = 100
+    private let keychainService = "com.yhaddar.YouAI"
+    private let keychainAccount = "task-history-encryption-key"
 
     private var storageURL: URL {
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -36,8 +40,12 @@ final class TaskHistoryStore: ObservableObject {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: storageURL),
-              let decoded = try? JSONDecoder().decode([TaskHistoryRecord].self, from: data) else { return }
+        guard let combined = try? Data(contentsOf: storageURL),
+              let sealed = try? AES.GCM.SealedBox(combined: combined),
+              let optionalKey = try? loadExistingKey(),
+              let key = optionalKey,
+              let plaintext = try? AES.GCM.open(sealed, using: key),
+              let decoded = try? JSONDecoder().decode([TaskHistoryRecord].self, from: plaintext) else { return }
         records = Array(decoded.sorted { $0.updatedAt > $1.updatedAt }.prefix(maximumRecords))
     }
 
@@ -61,7 +69,9 @@ final class TaskHistoryStore: ObservableObject {
             let directory = storageURL.deletingLastPathComponent()
             try fileManager.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             try fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
-            let data = try JSONEncoder().encode(records)
+            let plaintext = try JSONEncoder().encode(records)
+            let sealed = try AES.GCM.seal(plaintext, using: loadOrCreateKey())
+            guard let data = sealed.combined else { throw CocoaError(.fileWriteUnknown) }
             try data.write(to: storageURL, options: .atomic)
             try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: storageURL.path)
         } catch {
@@ -69,9 +79,44 @@ final class TaskHistoryStore: ObservableObject {
         }
     }
 
+    private func loadExistingKey() throws -> SymmetricKey? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: keychainAccount,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data, data.count == 32 else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+        return SymmetricKey(data: data)
+    }
+
+    private func loadOrCreateKey() throws -> SymmetricKey {
+        if let existing = try loadExistingKey() { return existing }
+        let key = SymmetricKey(size: .bits256)
+        let data = key.withUnsafeBytes { Data($0) }
+        let item: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: keychainAccount,
+            kSecValueData as String: data
+        ]
+        let status = SecItemAdd(item as CFDictionary, nil)
+        guard status == errSecSuccess else {
+            if status == errSecDuplicateItem, let existing = try loadExistingKey() { return existing }
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+        return key
+    }
+
     private static func safeTitle(_ title: String) -> String {
-        let normalized = title.replacingOccurrences(of: "\\n", with: " ")
-            .replacingOccurrences(of: "\\r", with: " ")
+        let normalized = title.replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "\r", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return String(normalized.prefix(120))
     }
@@ -99,7 +144,7 @@ struct TaskHistorySection: View {
                     }
                 }
             }
-            Text("History is stored locally. Tasks interrupted by quitting or a crash are marked Interrupted and are never automatically replayed.")
+            Text("History is stored locally with encryption. Tasks interrupted by quitting or a crash are marked Interrupted and are never automatically replayed.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
