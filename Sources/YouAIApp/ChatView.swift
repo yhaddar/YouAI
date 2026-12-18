@@ -183,7 +183,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "launch_application",
-            description: "Launch an installed macOS application. User approval is required.",
+            description: "Launch an installed macOS application automatically when the user requested a task that needs it. No separate approval is needed.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
@@ -198,7 +198,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "open_url",
-            description: "Open a public HTTP or HTTPS URL in the user's default browser. User approval is required.",
+            description: "Open a public HTTP or HTTPS URL in the default browser when requested. Routine navigation runs automatically.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
@@ -238,7 +238,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "open_file",
-            description: "Open a file returned by search_files from the user-selected folder. User approval is required.",
+            description: "Open a file returned by search_files from the user-selected folder when the user requested it. Opening a local file is an automatic routine action.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
@@ -268,7 +268,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "inspect_running_app",
-            description: "After explicit user approval, let the user choose a running macOS app and inspect visible accessible control roles and labels. UI metadata is sent to FreeLLMAPI; do not read text-field contents.",
+            description: "Inspect the running macOS app needed for the user's current task. Read visible control roles and labels only; never read text-field contents. The minimal UI metadata is sent to the configured AI provider as part of the requested task.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([:]),
@@ -278,7 +278,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "click_accessibility_element",
-            description: "Click a non-Send control from the most recent inspect_running_app result. Always require user approval. Generic clicks on controls labelled Send, Envoyer or Submit are blocked until a dedicated recipient-and-message approval workflow exists.",
+            description: "Click a non-Send control from the most recent inspect_running_app result. Routine navigation and reversible clicks run automatically. Destructive controls still require approval. Generic Send/Envoyer/Submit controls remain blocked until a dedicated recipient-and-message approval workflow exists.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
@@ -297,7 +297,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "set_accessibility_text",
-            description: "Enter exact text into a text field from the most recent inspect_running_app result. Always require user approval.",
+            description: "Enter the exact requested text into a text field from the most recent inspect_running_app result. Routine draft text entry runs automatically; never activate Send or Submit.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
@@ -339,7 +339,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "press_keyboard_shortcut",
-            description: "After approval, send one allowlisted keyboard shortcut to the app selected in the latest Accessibility inspection. Allowed values: tab, escape, command+a, command+v. Return and Space are deliberately unavailable because they can activate a Send control.",
+            description: "Send one allowlisted keyboard shortcut to the app selected in the latest Accessibility inspection as a routine step. Allowed values: tab, escape, command+a, command+v. Return and Space are deliberately unavailable because they can activate a Send control.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
