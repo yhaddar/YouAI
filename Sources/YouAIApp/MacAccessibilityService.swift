@@ -49,6 +49,7 @@ final class MacAccessibilityService {
 
     private var elements: [String: AXUIElement] = [:]
     private var inspectedProcessID: pid_t?
+    private var inspectedWhatsAppContext = false
 
     func isTrusted() -> Bool {
         AXIsProcessTrusted()
@@ -82,6 +83,11 @@ final class MacAccessibilityService {
         let error = AXUIElementCopyAttributeValue(appElement, kAXWindowsAttribute as CFString, &windowsValue)
         guard error == .success else { throw AccessibilityServiceError.actionFailed(error) }
         let windows = windowsValue as? [AXUIElement] ?? []
+        let hasWhatsAppWindow = windows.contains { window in
+            (stringAttribute(window, kAXTitleAttribute as CFString) ?? "")
+                .localizedCaseInsensitiveContains("whatsapp")
+        }
+        inspectedWhatsAppContext = bundleIdentifier.localizedCaseInsensitiveContains("whatsapp") || hasWhatsAppWindow
 
         var snapshots: [ElementSnapshot] = []
         for window in windows.prefix(5) {
@@ -154,7 +160,7 @@ final class MacAccessibilityService {
             keyCode = 0
             flags = .maskCommand
         case "command+v":
-            guard application.bundleIdentifier?.localizedCaseInsensitiveContains("whatsapp") != true else {
+            guard !inspectedWhatsAppContext else {
                 throw AccessibilityServiceError.whatsappAttachmentRequiresDedicatedFlow
             }
             keyCode = 9
