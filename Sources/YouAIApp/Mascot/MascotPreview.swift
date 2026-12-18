@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 /// Interactive showcase for all mascot states and the menu-bar rendering.
 public struct MascotPreview: View {
@@ -110,11 +111,7 @@ public struct MascotPreview: View {
             while !Task.isCancelled {
                 for state in autoPlayStates {
                     selectedState = state
-                    if state == .notifying {
-                        bubbleText = "A new notification arrived."
-                    } else {
-                        bubbleText = nil
-                    }
+                    bubbleText = state == .notifying ? "A new notification arrived." : nil
                     try? await Task.sleep(nanoseconds: 1_250_000_000)
                     if Task.isCancelled { return }
                 }
