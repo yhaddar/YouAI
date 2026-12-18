@@ -4,6 +4,10 @@ import SwiftUI
 import Security
 import YouAICore
 
+extension Notification.Name {
+    static let youAITaskHistoryCleared = Notification.Name("YouAI.TaskHistoryCleared")
+}
+
 @MainActor
 final class TaskHistoryStore: ObservableObject {
     static let shared = TaskHistoryStore()
@@ -165,6 +169,7 @@ final class TaskHistoryStore: ObservableObject {
         records.removeAll()
         queuedTasks.removeAll()
         save()
+        NotificationCenter.default.post(name: .youAITaskHistoryCleared, object: nil)
     }
 
     private func load() {

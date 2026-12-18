@@ -101,6 +101,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Leave one harmless task queued, quit YouAI, relaunch, and verify the encrypted queued prompt is restored in FIFO order but is not automatically replayed; select Start next task to run it.
 - [ ] Start a queued task and immediately force-quit during the queue-to-active transition; verify the task appears either in the waiting queue or as one interrupted history record, never both and never lost silently.
 - [ ] Remove one restored queued task and verify the removal persists after another relaunch; repeat with Clear queue.
+- [ ] Clear task history and queue from Settings while the chat panel is open; verify the in-memory queue UI also clears immediately and no cleared task starts.
 - [ ] Interrupt a task before it calls any tool, relaunch, open Settings → Recent tasks, choose Review & Resume, inspect the exact saved prompt, and confirm it starts as a new task only after selecting Resume from Start.
 - [ ] Interrupt a task after it enters tool execution or approval, relaunch, and verify no Resume button is offered.
 

@@ -106,11 +106,22 @@ final class ChatViewModel: ObservableObject {
     private var cancellationRequested = false
     private var currentTaskID: UUID?
     private var taskQueue = TaskQueue(capacity: 5)
+    private var taskHistoryClearObserver: NSObjectProtocol?
 
     init() {
         let restoredQueue = TaskHistoryStore.shared.queuedTasks
         taskQueue = TaskQueue(capacity: 5, items: restoredQueue)
         queuedTasks = taskQueue.items
+        taskHistoryClearObserver = NotificationCenter.default.addObserver(
+            forName: .youAITaskHistoryCleared,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.taskQueue.clear()
+                self?.queuedTasks = []
+            }
+        }
         // Earlier builds forced English on every launch and exposed no language
         // selector. Migrate that legacy default to automatic language handling.
         if UserDefaults.standard.string(forKey: "voice.language") == nil
