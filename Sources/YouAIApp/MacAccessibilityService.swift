@@ -495,6 +495,7 @@ final class MacAccessibilityService {
             throw AccessibilityServiceError.whatsappClipboardUnavailable
         }
         let pasteboard = NSPasteboard.general
+        let initialChangeCount = pasteboard.changeCount
         let existingItems = pasteboard.pasteboardItems ?? []
         if existingItems.isEmpty && !(pasteboard.types ?? []).isEmpty {
             throw AccessibilityServiceError.whatsappClipboardUnavailable
@@ -512,6 +513,9 @@ final class MacAccessibilityService {
                 values.append(PasteboardValue(type: type.rawValue, data: data))
             }
             previousItems.append(values)
+        }
+        guard pasteboard.changeCount == initialChangeCount else {
+            throw AccessibilityServiceError.whatsappClipboardUnavailable
         }
         pasteboard.clearContents()
         guard pasteboard.writeObjects([fileURL as NSURL]) else {
