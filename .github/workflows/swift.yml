@@ -5,13 +5,13 @@ on:
     branches: [main, "fix/**"]
   workflow_dispatch:
   push:
-    branches: [main, "fix/**"]
+    branches: [main, "feat/**", "fix/**"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: swift-ci-${{ github.event.pull_request.number || github.ref }}
+  group: swift-ci-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
