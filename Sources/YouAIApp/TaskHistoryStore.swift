@@ -316,8 +316,14 @@ struct TaskHistorySection: View {
                         Spacer()
                         VStack(alignment: .trailing, spacing: 5) {
                             if record.requiresManualReconciliation {
-                                Text("Check target app")
+                                Text("Check target app before retrying")
                                     .font(.caption.weight(.medium)).foregroundStyle(.orange)
+                                ForEach((record.checkpoints ?? []).filter {
+                                    [.executing, .awaitingApproval, .uncertain, .failed].contains($0.phase)
+                                }) { checkpoint in
+                                    Text("\(checkpoint.action.replacingOccurrences(of: "_", with: " ")) · \(checkpoint.phase.rawValue)")
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                }
                             }
                             Text(label(for: record.status))
                                 .font(.caption.weight(.medium))
