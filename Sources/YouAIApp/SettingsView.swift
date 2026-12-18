@@ -103,6 +103,10 @@ struct SettingsView: View {
                     }
                 }
                 .disabled(notificationStatus == .authorized || notificationStatus == .provisional)
+                if notificationStatus == .denied {
+                    Text("Notifications are blocked by macOS. Open System Settings → Notifications → YouAI and allow notifications.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Text("YouAI announces completed or failed tasks while your macOS user session is unlocked, including when you are working in another app. Grant notification permission here before relying on alerts; task completion will not trigger a permission popup. Announcements are suppressed while the screen is locked. These settings are separate from spoken chat replies.")
                     .font(.caption).foregroundStyle(.secondary)
             }
