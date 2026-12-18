@@ -12,7 +12,7 @@
 - Settings includes a live provider connection-test action.
 - Basic function/tool-call request and response parsing.
 - Stop-current-task control cancels provider requests and halts subsequent tools; the UI warns that an action already in progress may have completed.
-- Local actions: list running applications, discover installed applications by name, launch an installed application, request graceful app quit (never force-quit), and open an HTTP/HTTPS URL.
+- Local actions: list running applications, discover installed applications by name, launch an installed application without intentionally activating its window, request graceful app quit (never force-quit), and open an HTTP/HTTPS URL.
 - Accessibility inspection of a specifically identified running app by bundle identifier, returning control roles/labels without a manual app picker or reading text-field contents.
 - Routine non-Send control clicks, exact-text entry and allowlisted keyboard shortcuts (`Tab`, `Escape`, `Command+A`, `Command+V`) run automatically during a user-requested task. Destructive controls require approval. Generic Send/Envoyer/Submit clicks and Return/Space shortcuts remain blocked until a recipient- and message-specific send approval flow exists.
 - Approved copying of a selected local file reference to the macOS clipboard, with the exact filename and WhatsApp recipient shown in the approval. This does not send the file.
