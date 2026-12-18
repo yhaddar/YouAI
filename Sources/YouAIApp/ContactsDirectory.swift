@@ -28,7 +28,6 @@ enum ContactsDirectoryError: LocalizedError {
 @MainActor
 final class ContactsDirectory {
     struct CallTarget {
-        let contactID: String
         let contactName: String
         let phoneLabel: String
         let phoneNumber: String
@@ -123,7 +122,6 @@ final class ContactsDirectory {
             .filter { !$0.isEmpty }
             .joined(separator: " ")
         return CallTarget(
-            contactID: contactID,
             contactName: name.isEmpty ? "Unnamed contact" : name,
             phoneLabel: selected.label ?? "Phone",
             phoneNumber: normalized
