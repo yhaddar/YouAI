@@ -50,27 +50,25 @@ public struct AssistantMascot: View {
                 reduceMotion: reduceMotion
             )
 
-            ZStack(alignment: .topTrailing) {
-                mascotDrawing(motion: motion)
-                    .frame(width: 200, height: 200)
-                    .scaleEffect(size / 200, anchor: .topLeading)
-                    .frame(width: size, height: size, alignment: .topLeading)
-
-                if state == .notifying, let bubbleText, !bubbleText.isEmpty {
-                    MascotBubble(text: bubbleText, size: size, palette: palette)
-                        .transition(
-                            .asymmetric(
-                                insertion: reduceMotion
-                                    ? .opacity
-                                    : .scale(scale: 0.6, anchor: .bottomLeading).combined(with: .opacity),
-                                removal: .opacity.animation(.easeOut(duration: 0.2))
+            mascotDrawing(motion: motion)
+                .frame(width: 200, height: 200)
+                .scaleEffect(size / 200, anchor: .topLeading)
+                .frame(width: size, height: size, alignment: .topLeading)
+                .overlay(alignment: .topTrailing) {
+                    if state == .notifying, let bubbleText, !bubbleText.isEmpty {
+                        MascotBubble(text: bubbleText, size: size, palette: palette)
+                            .transition(
+                                .asymmetric(
+                                    insertion: reduceMotion
+                                        ? .opacity
+                                        : .scale(scale: 0.6, anchor: .bottomLeading).combined(with: .opacity),
+                                    removal: .opacity.animation(.easeOut(duration: 0.2))
+                                )
                             )
-                        )
-                        .offset(x: size * 0.07, y: -size * 0.10)
-                        .zIndex(5)
+                            .offset(x: size * 0.07, y: -size * 0.10)
+                            .zIndex(5)
+                    }
                 }
-            }
-            .frame(width: size, height: size, alignment: .topLeading)
             .animation(
                 reduceMotion
                 ? .easeOut(duration: 0.15)
