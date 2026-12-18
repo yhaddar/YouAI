@@ -1,0 +1,90 @@
+import AppKit
+import UserNotifications
+import YouAICore
+
+@MainActor
+final class TaskCompletionAnnouncer {
+    static let shared = TaskCompletionAnnouncer()
+
+    private let center = UNUserNotificationCenter.current()
+    private var isScreenLocked = false
+    private var observers: [NSObjectProtocol] = []
+
+    private init() {}
+
+    func start() {
+        guard observers.isEmpty else { return }
+        let distributedCenter = DistributedNotificationCenter.default()
+        let locked = distributedCenter.addObserver(
+            forName: Notification.Name("com.apple.screenIsLocked"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.isScreenLocked = true }
+        }
+        let unlocked = distributedCenter.addObserver(
+            forName: Notification.Name("com.apple.screenIsUnlocked"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.isScreenLocked = false }
+        }
+        observers = [locked, unlocked]
+    }
+
+    func announce(outcome: TaskAnnouncementOutcome, summary: String) {
+        let notificationsEnabled = UserDefaults.standard.object(forKey: "notifications.taskCompletions") as? Bool ?? true
+        let speechEnabled = UserDefaults.standard.object(forKey: "voice.speakTaskCompletions") as? Bool ?? true
+        guard TaskAnnouncementPolicy.shouldAnnounce(
+            outcome: outcome,
+            isSessionLocked: isScreenLocked,
+            notificationsEnabled: notificationsEnabled,
+            speechEnabled: speechEnabled
+        ) else { return }
+
+        let message = Self.notificationSafeSummary(summary)
+        if speechEnabled {
+            let language = UserDefaults.standard.string(forKey: "voice.language") ?? "auto"
+            SpeechOutputManager.shared.speak(message, language: language)
+        }
+
+        guard notificationsEnabled else { return }
+        Task { await deliverNotification(outcome: outcome, summary: message) }
+    }
+
+    private func deliverNotification(outcome: TaskAnnouncementOutcome, summary: String) async {
+        guard !isScreenLocked else { return }
+        do {
+            var settings = await center.notificationSettings()
+            if settings.authorizationStatus == .notDetermined {
+                _ = try await center.requestAuthorization(options: [.alert, .sound])
+                settings = await center.notificationSettings()
+            }
+            guard settings.authorizationStatus == .authorized
+                    || settings.authorizationStatus == .provisional
+                    || settings.authorizationStatus == .ephemeral else { return }
+            guard !isScreenLocked else { return }
+
+            let content = UNMutableNotificationContent()
+            content.title = outcome == .succeeded ? "YouAI task completed" : "YouAI needs your attention"
+            content.body = summary
+            content.sound = .default
+            let request = UNNotificationRequest(
+                identifier: UUID().uuidString,
+                content: content,
+                trigger: nil
+            )
+            try await center.add(request)
+        } catch {
+            NSLog("YouAI notification delivery failed: %@", error.localizedDescription)
+        }
+    }
+
+    private static func notificationSafeSummary(_ summary: String) -> String {
+        let normalized = summary
+            .replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "\r", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(normalized.prefix(240))
+    }
+}

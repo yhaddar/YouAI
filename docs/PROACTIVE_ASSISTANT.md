@@ -1,0 +1,37 @@
+# YouAI Proactive Assistant — Delivery Notes
+
+## Implemented in this slice
+
+- Process-level task completion announcer, independent of the chat view lifecycle.
+- macOS UserNotifications delivery for completed and failed assistant turns.
+- Spoken task summaries through the existing speech synthesizer and selected Auto/Darija/French/English voice preference.
+- Separate settings for completion notifications and spoken completion announcements.
+- Best-effort lock-screen suppression using macOS distributed screen lock/unlock notifications.
+- Summary text is normalized and capped before it is spoken or placed in a notification.
+- Pure policy tests cover success, failure, disabled channels and locked-session suppression.
+
+## Runtime behavior and boundaries
+
+- The existing MascotPanelController retains its ChatViewModel. A task can continue while the floating panel is collapsed and while another app is active, provided YouAI remains running in the logged-in user session.
+- macOS notification authorization is requested when the first completion notification is delivered. If notification permission is denied, speech can still announce the result when enabled.
+- Announcements are suppressed when the app has observed the macOS screen-locked event. This is a best-effort signal, not a security boundary; verify lock/unlock behavior on the target macOS release.
+- The current task is still in-memory. Quitting YouAI or terminating the process stops it. This slice does not add durable task storage, relaunch recovery, or a task inbox.
+- This slice announces final assistant success/failure responses. It does not yet provide rich result buttons that open a file or external destination.
+- Notification delivery, speech output, and screen-lock behavior require macOS runtime verification; a Linux Swift package test cannot verify those APIs.
+
+## Next implementation steps
+
+1. Introduce a durable task repository with task IDs, state, timestamps, redacted summaries and checkpoints.
+2. Move execution ownership fully into an app-lifetime task coordinator, with cancellation tokens and bounded concurrency.
+3. Add task inbox UI: running, awaiting approval, completed, failed, paused; allow inspect/cancel/resume.
+4. Add typed result actions (open file, reveal in Finder, open URL) with exact target binding and validation.
+5. Add idempotency keys and post-action verification to prevent duplicate external side effects.
+6. Add integration tests for app deactivation, panel collapse, notification authorization denied/granted, lock/unlock and relaunch recovery.
+7. Add resource budgets and back-pressure for concurrent tasks and model/tool calls.
+
+## Product safety
+
+- Never speak or show task details on the lock screen.
+- Never announce a success unless the task reaches a verified terminal success state.
+- Do not automatically retry an uncertain external side effect.
+- Keep file contents, recipients, API keys and absolute paths out of notification text and audit logs unless explicitly approved.

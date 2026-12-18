@@ -5,6 +5,10 @@
 - [x] Add Swift package, core models and unit tests.
 - [x] Add macOS XcodeGen project definition and CI workflow.
 - [ ] Obtain a successful macOS CI run and review the generated Xcode project.
+- [x] Add task-completion notification and speech announcement slice with lock-screen suppression and policy tests.
+- [ ] Persist task queue/checkpoints and resume eligible tasks after app relaunch.
+- [ ] Add a task inbox with pause, resume, cancel and per-task history.
+- [ ] Add post-action verification, idempotency keys and structured recovery.
 
 ## Phase 1 — Native macOS shell
 - [x] SwiftUI/AppKit floating mascot panel.

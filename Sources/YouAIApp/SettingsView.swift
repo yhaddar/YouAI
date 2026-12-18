@@ -13,6 +13,8 @@ struct SettingsView: View {
     @AppStorage("provider.endpoint") private var endpoint = "http://127.0.0.1:31415/v1/chat/completions"
     @AppStorage("provider.model") private var model = "auto"
     @AppStorage("voice.speakResponses") private var speakResponses = false
+    @AppStorage("voice.speakTaskCompletions") private var speakTaskCompletions = true
+    @AppStorage("notifications.taskCompletions") private var taskNotifications = true
     @AppStorage("voice.language") private var voiceLanguage = "auto"
     @AppStorage("privacy.saveConversationHistory") private var saveConversationHistory = false
     @State private var apiKey = SecureCredentialStore.read()
@@ -86,6 +88,12 @@ struct SettingsView: View {
                     Text("English").tag("en")
                 }
                 Text("Automatic mode detects the language of each response for speech output and uses your Mac’s current locale for on-device speech recognition. Choose a fixed language if you prefer.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Task notifications") {
+                Toggle("Show a macOS notification when a task finishes", isOn: $taskNotifications)
+                Toggle("Announce task results aloud", isOn: $speakTaskCompletions)
+                Text("YouAI announces completed or failed tasks while your macOS user session is unlocked, including when you are working in another app. macOS may ask for notification permission the first time. Announcements are suppressed while the screen is locked. These settings are separate from spoken chat replies.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Permissions") {

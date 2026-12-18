@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        TaskCompletionAnnouncer.shared.start()
         let controller = MascotPanelController()
         panelController = controller
         controller.show()

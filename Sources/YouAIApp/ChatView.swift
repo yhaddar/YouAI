@@ -546,6 +546,7 @@ final class ChatViewModel: ObservableObject {
                 throw AgentStateTransitionError.invalidTransition(from: agentState, to: .succeeded)
             }
             mood = .success
+            TaskCompletionAnnouncer.shared.announce(outcome: .succeeded, summary: answer)
         } catch {
             if cancellationRequested || Task.isCancelled || (error as? URLError)?.code == .cancelled {
                 finishCancellation()
@@ -562,6 +563,7 @@ final class ChatViewModel: ObservableObject {
             persistConversation()
             _ = transition(to: .failed)
             mood = .error
+            TaskCompletionAnnouncer.shared.announce(outcome: .failed, summary: userFacingError)
         }
         isThinking = false
         activeTask = nil
