@@ -393,7 +393,8 @@ private struct MascotMotion {
         self.reduceMotion = reduceMotion
         let t = max(0, time)
         let blinkPhase = t.truncatingRemainder(dividingBy: 4.0)
-        let blink = !reduceMotion && blinkPhase < 0.12
+        let supportsBlink = state == .idle || state == .speaking || state == .notifying
+        let blink = supportsBlink && !reduceMotion && blinkPhase < 0.12
         let talk = Self.talkScale(at: t)
 
         var eye: EyeStyle = .normal
