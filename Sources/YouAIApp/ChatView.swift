@@ -419,7 +419,7 @@ final class ChatViewModel: ObservableObject {
             }
             queuedTasks = taskQueue.items
             if suppliedText == draft { draft = "" }
-            messages.append(ChatMessage(role: .assistant, text: "Added to queue (\(queuedTasks.count)/\(taskQueue.capacity)). It will start after the current task finishes."))
+            messages.append(ChatMessage(role: .assistant, text: "Added to temporary queue (\(queuedTasks.count)/\(taskQueue.capacity)). It will start after the current task finishes. Pending tasks are cleared when YouAI quits."))
             persistConversation()
             return
         }
@@ -900,7 +900,7 @@ struct ChatView: View {
                         .foregroundStyle(YouAITheme.maroon)
                 }
                 .buttonStyle(.plain)
-                .help("Stop current task")
+                .help("Stop current task; queued tasks will continue in order.")
             }
             Button { showingClearConfirmation = true } label: {
                 Image(systemName: "trash")
