@@ -271,7 +271,7 @@ public struct AssistantMascot: View {
             MascotMouthShape(style: .smile)
                 .stroke(palette.text, style: StrokeStyle(lineWidth: 5, lineCap: .round))
         case .openO:
-            Ellipse().fill(palette.text).frame(width: 16, height: 20)
+            Ellipse().fill(palette.text).frame(width: 16, height: 20).offset(y: -1)
         case .wavy:
             MascotMouthShape(style: .wavy)
                 .stroke(palette.text, style: StrokeStyle(lineWidth: 5, lineCap: .round))
@@ -297,13 +297,15 @@ public struct AssistantMascot: View {
                         Rectangle().fill(palette.text).frame(height: 1.5).padding(.horizontal, 2)
                     }
                 }
+                .offset(y: -1.5)
         case .talk:
             Ellipse()
                 .fill(palette.text)
                 .frame(width: 28, height: 22)
                 .overlay(alignment: .bottom) {
-                    Ellipse().fill(palette.tongue).frame(width: 14, height: 7).offset(y: 3)
+                    Ellipse().fill(palette.tongue).frame(width: 14, height: 7).offset(y: -1)
                 }
+                .offset(y: -1)
         case .frown:
             MascotMouthShape(style: .frown)
                 .stroke(palette.text, style: StrokeStyle(lineWidth: 5, lineCap: .round))
