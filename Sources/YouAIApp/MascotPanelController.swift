@@ -16,7 +16,10 @@ final class MascotPanelController: NSObject {
     private let model = ChatViewModel()
     private var assistantPanel: NSPanel?
 
-    func showChat() {
+    func showChat(focusTaskID: UUID? = nil) {
+        if let focusTaskID {
+            model.focusTask(focusTaskID)
+        }
         show()
         assistantPanel?.makeKeyAndOrderFront(nil)
         NotificationCenter.default.post(name: .youAIExpandAssistant, object: nil)
