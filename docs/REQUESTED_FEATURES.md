@@ -18,6 +18,7 @@ This document consolidates the user's explicit follow-up requirements for the de
 - [x] Task-completion notification and spoken summary preferences, with suppression while the screen is locked or the macOS user session is inactive.
 - [x] Bounded FIFO queue (five waiting prompts) and encrypted task-history inbox.
 - [x] Contact lookup and an exact-contact/exact-number approval before the macOS calling-app handoff.
+- [x] Downloads is the default filename-search scope; matching normalizes spaces, punctuation and underscores, and access failures are reported instead of silently returning zero results.
 
 ## Still required
 
@@ -43,6 +44,11 @@ This document consolidates the user's explicit follow-up requirements for the de
 - [ ] Add pause, resume and cancel controls for independent tasks.
 - [ ] On relaunch, show interrupted tasks and offer a user-reviewed resume from a safe checkpoint; never automatically replay external side effects.
 - [ ] Add idempotency keys, post-action verification, timeout handling and structured recovery.
+
+### File search
+- [x] Search Downloads by default without opening a folder picker for ordinary Downloads requests.
+- [x] Normalize filename matching so “data analyst” can match names such as `Data_Analyst_Resume.pdf`.
+- [ ] Verify macOS Files and Folders permission behavior on the target M1; a denied permission must produce a clear error rather than an empty result.
 
 ### Target-Mac acceptance
 - [ ] Build and test the complete macOS app with Xcode on the user's Apple Silicon M1.
