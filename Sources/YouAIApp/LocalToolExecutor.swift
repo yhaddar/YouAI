@@ -193,14 +193,14 @@ final class LocalToolExecutor {
             let appName = application.localizedName ?? args.bundle_identifier
             let proposal = ActionProposal(
                 toolID: call.function.name,
-                summary: "Inspect (appName) for the current task",
+                summary: "Inspect \(appName) for the current task",
                 risk: .readOnly
             )
             return PendingLocalAction(
                 id: call.id,
                 call: call,
                 proposal: proposal,
-                summary: "Inspect (appName) directly without opening an app picker. Only visible control labels and roles are read; this minimal UI metadata is sent to the configured AI provider."
+                summary: "Inspect \(appName) directly without opening an app picker. Only visible control labels and roles are read; this minimal UI metadata is sent to the configured AI provider."
             )
 
         case "click_accessibility_element":
