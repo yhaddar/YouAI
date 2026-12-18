@@ -82,7 +82,7 @@ final class TaskCompletionAnnouncer {
         let message = Self.notificationSafeSummary(summary)
         if speechEnabled {
             let language = UserDefaults.standard.string(forKey: "voice.language") ?? "auto"
-            SpeechOutputManager.shared.speak(message, language: language)
+            SpeechOutputManager.shared.speak(message, language: language, isNotification: true)
         }
 
         guard notificationsEnabled else { return }
