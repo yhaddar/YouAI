@@ -552,13 +552,22 @@ final class ChatViewModel: ObservableObject {
 
     private func startNextQueuedTask() {
         guard !isThinking, pendingAction == nil else { return }
-        guard let next = taskQueue.dequeueNextRunnable() else {
+        guard let next = taskQueue.items.first(where: { !$0.isPaused }) else {
             queuedTasks = taskQueue.items
             TaskHistoryStore.shared.setQueuedTasks(queuedTasks)
             return
         }
+        guard TaskHistoryStore.shared.storageIssue == nil,
+              TaskHistoryStore.shared.beginQueuedTask(next) else {
+            TaskHistoryStore.shared.setQueuedTasks(taskQueue.items)
+            messages.append(ChatMessage(
+                role: .error,
+                text: "The queued task was not started because encrypted task storage is unavailable. Fix task-history storage in Settings and try again."
+            ))
+            return
+        }
+        taskQueue.remove(id: next.id)
         queuedTasks = taskQueue.items
-        TaskHistoryStore.shared.beginQueuedTask(next)
         send(text: next.prompt, taskID: next.id)
     }
 

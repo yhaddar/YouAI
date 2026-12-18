@@ -52,7 +52,9 @@ final class TaskHistoryStore: ObservableObject {
     /// Atomically moves a queued prompt into task history before execution starts.
     /// Reusing the queue item's ID makes a crash between dequeue and execution
     /// recoverable without leaving a duplicate queued copy.
-    func beginQueuedTask(_ task: QueuedTask) {
+    @discardableResult
+    func beginQueuedTask(_ task: QueuedTask) -> Bool {
+        let previousQueuedTasks = queuedTasks
         queuedTasks.removeAll { $0.id == task.id }
         records.removeAll { $0.id == task.id }
         let canSafelyRecreatePrompt = !task.prompt.isEmpty && task.prompt.count <= TaskQueue.maximumPromptLength
@@ -66,6 +68,12 @@ final class TaskHistoryStore: ObservableObject {
             at: 0
         )
         trimAndSave()
+        guard storageIssue == nil else {
+            records.removeAll { $0.id == task.id }
+            queuedTasks = previousQueuedTasks
+            return false
+        }
+        return true
     }
 
     func begin(id: UUID, title: String) {
