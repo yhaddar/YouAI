@@ -45,7 +45,7 @@ enum AccessibilityServiceError: LocalizedError {
         case .whatsappSendButtonNotFound:
             return "YouAI could not identify one unambiguous WhatsApp Send control. No message was sent."
         case .whatsappBackgroundActionUnavailable:
-            return "WhatsApp did not accept the background Accessibility action. No message was sent. Bring WhatsApp to the foreground and ask YouAI to prepare the message again."
+            return "WhatsApp did not confirm the background Accessibility action. The send outcome is uncertain; inspect the conversation and staged draft before any retry."
         case .whatsappApprovalExpired:
             return "The WhatsApp approval expired or no longer matches the exact staged recipient and message. Prepare it again."
         case .whatsappSendUncertain:
