@@ -173,3 +173,34 @@ final class SendControlPolicyTests: XCTestCase {
         XCTAssertFalse(SendControlPolicy.isDestructiveControlLabel("Open settings"))
     }
 }
+
+
+final class WhatsAppInteractionPolicyTests: XCTestCase {
+    func testAllowsSelectingConversationRowsAndCells() {
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXRow", label: "Taha"))
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXCell", label: "Family"))
+    }
+
+    func testAllowsOnlyKnownNavigationButtons() {
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXButton", label: "Chats"))
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXButton", label: "New chat"))
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXButton", label: "Rechercher"))
+    }
+
+    func testBlocksUnknownAndIconOnlyWhatsAppButtons() {
+        XCTAssertTrue(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXButton", label: "More options"))
+        XCTAssertTrue(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXButton", label: ""))
+        XCTAssertTrue(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXMenuItem", label: "Open"))
+    }
+
+    func testBlocksSendPasteAndAttachmentControlsInWhatsApp() {
+        for label in ["Send", "Send message", "Paste", "Attach", "Upload", "Open", "Choose", "Select", "Envoyer", "إرسال"] {
+            XCTAssertTrue(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: true, role: "AXButton", label: label), label)
+        }
+    }
+
+    func testDoesNotApplyWhatsAppNavigationRestrictionToOtherApps() {
+        XCTAssertFalse(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: false, role: "AXButton", label: "Save"))
+        XCTAssertTrue(WhatsAppInteractionPolicy.shouldBlockClick(isWhatsAppContext: false, role: "AXButton", label: "Send"))
+    }
+}
