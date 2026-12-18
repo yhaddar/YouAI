@@ -101,6 +101,12 @@ final class ChatViewModel: ObservableObject {
     private var cancellationRequested = false
 
     init() {
+        // Earlier builds forced English on every launch and exposed no language
+        // selector. Migrate that legacy default to automatic language handling.
+        if UserDefaults.standard.string(forKey: "voice.language") == nil
+            || UserDefaults.standard.string(forKey: "voice.language") == "en" {
+            UserDefaults.standard.set("auto", forKey: "voice.language")
+        }
         guard UserDefaults.standard.bool(forKey: "privacy.saveConversationHistory"),
               let snapshot = ConversationStore.shared.load() else { return }
         messages = snapshot.messages
