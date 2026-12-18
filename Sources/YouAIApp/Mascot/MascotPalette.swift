@@ -10,7 +10,7 @@ public struct MascotPalette {
     public init(state: AssistantState, colorScheme: ColorScheme) {
         let dark = colorScheme == .dark
         switch state {
-        case .idle, .thinking, .speaking:
+        case .idle, .thinking, .searching, .speaking:
             accent = Color(hex: dark ? 0xAFA9EC : 0x7F77DD)
         case .listening:
             accent = Color(hex: dark ? 0x85B7EB : 0x378ADD)
