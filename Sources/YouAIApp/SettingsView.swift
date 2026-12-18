@@ -32,7 +32,7 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("YouAI Settings").font(.title2.weight(.semibold))
+                    Text("Assistant Settings").font(.title2.weight(.semibold))
                     Text("Configure your assistant").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -78,7 +78,7 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
                 Text("For security, HTTP is allowed only for the local 127.0.0.1 service. Remote provider endpoints must use HTTPS.")
                     .font(.caption).foregroundStyle(.secondary)
-                Text("You can open and use YouAI without an API key. A key is required only when you send a message. Add any API key compatible with your configured OpenAI-compatible endpoint. The key is stored securely in macOS Keychain, never in UserDefaults or source code.")
+                Text("You can open and use the assistant without an API key. A key is required only when you send a message. Add any API key compatible with your configured OpenAI-compatible endpoint. The key is stored securely in macOS Keychain, never in UserDefaults or source code.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Voice") {
@@ -108,7 +108,7 @@ struct SettingsView: View {
                 }
                 .disabled(notificationStatus == .authorized || notificationStatus == .provisional)
                 if notificationStatus == .denied {
-                    Text("macOS won't show the permission prompt again after denial. Open System Settings → Notifications → YouAI and enable notifications.")
+                    Text("macOS won't show the permission prompt again after denial. Open System Settings → Notifications → the assistant and enable notifications.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Text("YouAI announces completed or failed tasks while your macOS user session is unlocked, including when you are working in another app. Grant notification permission here before relying on alerts; task completion will not trigger a permission popup. Announcements are suppressed while the screen is locked or the macOS user session is inactive. These settings are separate from spoken chat replies.")
