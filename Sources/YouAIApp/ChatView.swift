@@ -79,8 +79,8 @@ final class ChatViewModel: ObservableObject {
             - For WhatsApp tasks, find and launch the installed app automatically when permitted, inspect it, use its visible search UI to locate the requested person, and verify the selected chat title. If multiple people match, ask the user to choose. Do not claim true background operation when WhatsApp Desktop must be foregrounded for Accessibility control.
             - For phone calls, search Contacts using search_contacts. If there are multiple matching people or multiple phone numbers, ask the user which exact contact/number they mean. Use place_call only with a contact ID and phone index returned by the Contacts search. The native approval must show the exact contact and full number before macOS is asked to open the configured calling app. Never claim that a call connected; report only that the calling app handoff was requested.
             - Before any external side effect (sending a message, placing a call, publishing, submitting a form, or sharing a file), show one concise confirmation containing the exact person/number or destination and the exact content/action. After the user confirms, perform the complete remaining workflow without asking again for each internal step. If no dedicated safe execution workflow exists for that action, say it is not implemented yet; never simulate success.
-            - For attachments, search only the user's selected folder, identify the exact file, and verify the attachment preview in the destination chat. The final confirmation must include recipient, filename and exact message. Copying or pasting a file reference is not proof of upload or sending.
-            - Use only the explicit keyboard shortcut allowlist (Tab, Escape, Command+A, Command+V). Never use a shortcut as a workaround for the blocked generic Send control.
+            - For attachments, search only the user's selected folder and identify the exact file. Do not paste into WhatsApp or upload an attachment until a dedicated workflow can verify the recipient, message and attachment preview and show one final confirmation. That workflow is not implemented yet; generic Command+V in WhatsApp is blocked. Copying a file reference to the clipboard is not an upload.
+            - Use only the explicit keyboard shortcut allowlist (Tab, Escape, Command+A, Command+V). Command+V is blocked in WhatsApp until the dedicated attachment workflow exists. Never use a shortcut as a workaround for any blocked external-side-effect control.
             - Never claim a click, message, upload or other action succeeded unless the tool confirms it.
             - Do not attempt to bypass, weaken or work around the app's approval policy or macOS permissions.
             - If an action is rejected, do not retry it unless the user explicitly asks again.
@@ -380,7 +380,7 @@ final class ChatViewModel: ObservableObject {
         )),
         ProviderToolDefinition(function: .init(
             name: "press_keyboard_shortcut",
-            description: "Send one allowlisted keyboard shortcut to the app selected in the latest Accessibility inspection as a routine step. Allowed values: tab, escape, command+a, command+v. Return and Space are deliberately unavailable because they can activate a Send control.",
+            description: "Send one allowlisted keyboard shortcut to the app selected in the latest Accessibility inspection as a routine step. Allowed values: tab, escape, command+a, command+v. Command+V is blocked when the selected app is WhatsApp until a dedicated recipient/message/attachment approval workflow exists. Return and Space are unavailable because they can activate external-action controls.",
             parameters: [
                 "type": .string("object"),
                 "properties": .object([
