@@ -96,15 +96,19 @@ struct SettingsView: View {
                 Toggle("Show a macOS notification when a task finishes", isOn: $taskNotifications)
                 Toggle("Announce task results aloud", isOn: $speakTaskCompletions)
                 permissionRow("macOS notification permission", status: notificationStatusText)
-                Button("Request notification permission") {
-                    Task {
-                        _ = await TaskCompletionAnnouncer.shared.requestNotificationAuthorization()
-                        notificationStatus = await TaskCompletionAnnouncer.shared.authorizationStatus()
+                Button(notificationStatus == .denied ? "Open Notification Settings" : "Request notification permission") {
+                    if notificationStatus == .denied {
+                        openNotificationSettings()
+                    } else {
+                        Task {
+                            _ = await TaskCompletionAnnouncer.shared.requestNotificationAuthorization()
+                            notificationStatus = await TaskCompletionAnnouncer.shared.authorizationStatus()
+                        }
                     }
                 }
                 .disabled(notificationStatus == .authorized || notificationStatus == .provisional)
                 if notificationStatus == .denied {
-                    Text("Notifications are blocked by macOS. Open System Settings → Notifications → YouAI and allow notifications.")
+                    Text("macOS won't show the permission prompt again after denial. Open System Settings → Notifications → YouAI and enable notifications.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Text("YouAI announces completed or failed tasks while your macOS user session is unlocked, including when you are working in another app. Grant notification permission here before relying on alerts; task completion will not trigger a permission popup. Announcements are suppressed while the screen is locked. These settings are separate from spoken chat replies.")
@@ -252,6 +256,11 @@ struct SettingsView: View {
         if !accessibilityTrusted {
             openPrivacySettings("Privacy_Accessibility")
         }
+    }
+
+    private func openNotificationSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.yhaddar.YouAI") else { return }
+        NSWorkspace.shared.open(url)
     }
 
     private func openPrivacySettings(_ pane: String) {

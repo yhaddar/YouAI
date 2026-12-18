@@ -8,6 +8,7 @@ final class TaskCompletionAnnouncer {
 
     private let center = UNUserNotificationCenter.current()
     private var isScreenLocked = false
+    private var isSessionActive = true
     private var observers: [NSObjectProtocol] = []
 
     private init() {}
@@ -32,7 +33,25 @@ final class TaskCompletionAnnouncer {
         ) { [weak self] _ in
             Task { @MainActor in self?.isScreenLocked = false }
         }
-        observers = [locked, unlocked]
+        let workspaceCenter = NSWorkspace.shared.notificationCenter
+        let sessionResigned = workspaceCenter.addObserver(
+            forName: NSWorkspace.sessionDidResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.isSessionActive = false
+                SpeechOutputManager.shared.stop()
+            }
+        }
+        let sessionActivated = workspaceCenter.addObserver(
+            forName: NSWorkspace.sessionDidBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.isSessionActive = true }
+        }
+        observers = [locked, unlocked, sessionResigned, sessionActivated]
     }
 
     func announce(outcome: TaskAnnouncementOutcome, summary: String) {
@@ -41,6 +60,7 @@ final class TaskCompletionAnnouncer {
         guard TaskAnnouncementPolicy.shouldAnnounce(
             outcome: outcome,
             isSessionLocked: isScreenLocked,
+            isSessionActive: isSessionActive,
             notificationsEnabled: notificationsEnabled,
             speechEnabled: speechEnabled
         ) else { return }
@@ -69,13 +89,13 @@ final class TaskCompletionAnnouncer {
     }
 
     private func deliverNotification(outcome: TaskAnnouncementOutcome, summary: String) async {
-        guard !isScreenLocked else { return }
+        guard !isScreenLocked, isSessionActive else { return }
         do {
             let settings = await center.notificationSettings()
             guard settings.authorizationStatus == .authorized
                     || settings.authorizationStatus == .provisional
                     else { return }
-            guard !isScreenLocked else { return }
+            guard !isScreenLocked, isSessionActive else { return }
 
             let content = UNMutableNotificationContent()
             content.title = outcome == .succeeded ? "YouAI task completed" : "YouAI needs your attention"

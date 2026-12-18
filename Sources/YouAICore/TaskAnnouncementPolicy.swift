@@ -9,10 +9,11 @@ public enum TaskAnnouncementPolicy {
     public static func shouldAnnounce(
         outcome: TaskAnnouncementOutcome,
         isSessionLocked: Bool,
+        isSessionActive: Bool = true,
         notificationsEnabled: Bool,
         speechEnabled: Bool
     ) -> Bool {
-        guard !isSessionLocked else { return false }
+        guard !isSessionLocked, isSessionActive else { return false }
         return notificationsEnabled || speechEnabled
     }
 

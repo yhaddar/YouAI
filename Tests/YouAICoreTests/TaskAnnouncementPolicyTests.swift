@@ -23,6 +23,13 @@ final class TaskAnnouncementPolicyTests: XCTestCase {
         ))
     }
 
+    func testSuppressesAnnouncementWhenTheUserSessionIsInactive() {
+        XCTAssertFalse(TaskAnnouncementPolicy.shouldAnnounce(
+            outcome: .succeeded, isSessionLocked: false, isSessionActive: false,
+            notificationsEnabled: true, speechEnabled: true
+        ))
+    }
+
     func testSuppressesAnnouncementWhenBothChannelsAreDisabled() {
         XCTAssertFalse(TaskAnnouncementPolicy.shouldAnnounce(
             outcome: .failed, isSessionLocked: false,

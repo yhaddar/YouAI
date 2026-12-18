@@ -35,7 +35,7 @@
 - Optional encrypted conversation persistence (off by default): AES-GCM encrypted snapshot, 256-bit key in macOS Keychain, restrictive local file permissions, restore on launch, and a confirmation-gated clear-history action.
 - Optional launch-at-login registration through `SMAppService`.
 - Bounded in-memory FIFO task queue (maximum five prompts): users can add tasks while one is running or awaiting approval, remove individual queued tasks or clear the queue, and YouAI starts queued tasks sequentially after the current task reaches a terminal state. Queue contents are intentionally not persisted and are discarded on quit.
-- Encrypted task history (AES-GCM with a Keychain key restricted to the unlocked device), bounded to 100 records with restrictive file permissions; unfinished tasks are marked Interrupted on next launch and never replayed automatically. Settings shows the latest 12 records and includes a confirmation-gated clear-history action.
+- Encrypted task history (AES-GCM with a Keychain key restricted to the unlocked device), bounded to 100 records with restrictive file permissions; unfinished tasks are marked Interrupted on next launch and never replayed automatically. Settings shows the latest 12 records and includes a confirmation-gated clear-history action. Read/decryption/keychain failures are surfaced in Settings, and unreadable encrypted files are not overwritten automatically.
 
 ## Automated verification
 
@@ -83,8 +83,8 @@ Do not mark macOS runtime behavior verified until it has been tested on the targ
 - Added a process-level announcer for final assistant success and failure responses.
 - Added macOS UserNotifications delivery and spoken summaries through the existing speech synthesis manager.
 - Added independent Settings toggles for task notifications and spoken task-completion announcements.
-- Added best-effort suppression while the macOS screen-lock state is observed.
-- Added four pure policy tests covering success, failure, disabled channels and locked-session suppression.
+- Added best-effort suppression while the macOS screen is locked or the logged-in session becomes inactive.
+- Added pure policy tests covering success, failure, disabled channels, locked/inactive-session suppression and generic notification text that avoids exposing task details.
 - The existing ChatViewModel remains retained by MascotPanelController, so current in-memory tasks can continue while the panel is collapsed or another app is active.
 - Task history/inbox and a bounded temporary queue are implemented separately. Notification clicks now activate YouAI and open the chat window; the completed task is not replayed. Guaranteed lock-screen suppression remains best-effort and depends on macOS lock events.
 - macOS notification authorization, notification-click handling, lock/unlock observation and speech behavior require successful CI plus target-M1 runtime verification. The click handler calls the completion handler and then activates the app on the main actor. See docs/PROACTIVE_ASSISTANT.md and docs/M1_ACCEPTANCE_TEST.md.
