@@ -9,20 +9,20 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Confirm dist/YouAI.app exists and opens.
 - [ ] If Gatekeeper blocks the unsigned local build, use Finder → right-click YouAI.app → Open, then confirm.
 - [ ] Confirm the YouAI menu-bar item appears.
-- [ ] Confirm the compact mascot appears on top of normal windows and in another Space.
+- [ ] Confirm the compact mascot with the supplied AssistantIcon appears on top of normal windows and in another Space.
 - [ ] Drag the mascot to a new position, quit and relaunch; confirm its position is restored.
 - [ ] Click the mascot to open chat; close chat and confirm the mascot remains visible.
 - [ ] Use the menu-bar items to reopen chat and show the mascot.
 
-## 2. FreeLLMAPI Desktop
+## 2. Provider API
 
-- [ ] Start FreeLLMAPI Desktop on the same Mac.
-- [ ] In YouAI Settings confirm endpoint http://127.0.0.1:31415/v1/chat/completions, model auto, and enter the unified key.
+- [ ] Start the configured OpenAI-compatible provider (FreeLLMAPI Desktop is the default local option).
+- [ ] In Assistant Settings confirm the endpoint/model and enter the provider API key.
 - [ ] Save the key to Keychain and test the connection.
 - [ ] Confirm an invalid key and a stopped provider show clear errors.
 - [ ] Confirm remote HTTP endpoints are rejected and remote HTTPS endpoints are accepted by transport policy.
 
-## 3. Permissions and voice
+- [ ] Confirm the greeting and all assistant text replies remain in English even when the user types in another language.\n\n## 3. Permissions and voice
 
 - [ ] Open the Permissions section and check Accessibility, Contacts, Microphone and Speech Recognition status.
 - [ ] Press Push to Talk and confirm macOS requests microphone and Speech Recognition permissions only at that point.
@@ -89,7 +89,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 ## 9. Task completion notifications
 
 - [ ] In System Settings, allow YouAI notifications; complete a harmless task and verify one notification appears while the session is unlocked.
-- [ ] Click the YouAI task notification; verify YouAI activates and opens the chat window.
+- [ ] Click the task notification; verify the assistant activates and opens the chat window. A task-specific open-result action remains pending implementation.
 - [ ] Verify clicking a notification does not replay the completed task or execute a new action.
 - [ ] Disable task notifications in YouAI Settings; verify no new task notification is delivered.
 - [ ] Keep notifications enabled but disable spoken completion announcements; verify the notification remains and speech does not play.
