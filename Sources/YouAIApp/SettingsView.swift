@@ -121,7 +121,7 @@ struct SettingsView: View {
                 Button("Open Contacts Settings") {
                     openPrivacySettings("Privacy_Contacts")
                 }
-                Text("Contacts are accessed only when you ask YouAI to find someone or place a call. With limited access, YouAI can search only contacts you shared with it. Matching names and masked phone suffixes are sent to the configured AI provider; full phone numbers stay on this Mac and appear only in YouAI's local call-approval screen.")
+                Text("Contacts are accessed only when you ask YouAI to find someone or place a call. Matching names and masked phone suffixes are sent to the configured AI provider; full phone numbers stay on this Mac and appear only in YouAI's local call-approval screen.")
                     .font(.caption).foregroundStyle(.secondary)
 
                 permissionRow("App control (Accessibility API)", status: accessibilityTrusted ? "Available" : "Needs approval")

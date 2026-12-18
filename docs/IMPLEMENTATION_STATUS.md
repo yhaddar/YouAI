@@ -74,3 +74,15 @@ xcodebuild -project YouAI.xcodeproj -scheme YouAI -configuration Debug -destinat
 ```
 
 Do not mark macOS runtime behavior verified until it has been tested on the target Apple Silicon Mac.
+
+
+## Proactive task completion announcements
+
+- Added a process-level announcer for final assistant success and failure responses.
+- Added macOS UserNotifications delivery and spoken summaries through the existing speech synthesis manager.
+- Added independent Settings toggles for task notifications and spoken task-completion announcements.
+- Added best-effort suppression while the macOS screen-lock state is observed.
+- Added four pure policy tests covering success, failure, disabled channels and locked-session suppression.
+- The existing ChatViewModel remains retained by MascotPanelController, so current in-memory tasks can continue while the panel is collapsed or another app is active.
+- Durable task persistence, task inbox controls, relaunch recovery, actionable notification buttons and guaranteed lock-screen suppression are not implemented.
+- macOS notification authorization, lock/unlock observation and speech behavior remain pending CI and target-M1 runtime verification. See docs/PROACTIVE_ASSISTANT.md.
