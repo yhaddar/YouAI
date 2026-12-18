@@ -6,7 +6,7 @@
 - Menu-bar item with Open YouAI Chat, Show Mascot and Quit controls.
 - Mascot states for greeting, thinking, working, approval, success, idle and error.
 - Animated expressive mascot avatar with state-dependent glow/pulse in a compact borderless floating launcher; a separate chat window opens on click and can close without hiding the mascot. Both windows are draggable and save their positions.
-- Text chat with in-memory conversation context and optional AES-GCM encrypted local persistence.
+- Text chat with in-memory conversation context and optional AES-GCM encrypted local persistence. Assistant replies follow the user's language, including Moroccan Darija (Arabic script or Latin transliteration), French and English; the forced-English system instruction and launch-time language override were removed.
 - FreeLLMAPI Desktop Chat Completions client using the local desktop endpoint, model `auto`, and Bearer unified-key authentication; bounded retries for transient network failures and HTTP 429/5xx responses.
 - API key storage in macOS Keychain; endpoint/model preferences in UserDefaults.
 - Settings includes a live provider connection-test action.
