@@ -150,7 +150,7 @@ final class SendControlPolicyTests: XCTestCase {
     }
 
     func testBlocksOtherExternalSideEffectControls() {
-        for label in ["Call", "Forward", "Share", "Publish", "Pay", "Book", "Appeler", "Partager", "اتصال"] {
+        for label in ["Call", "Forward", "Share", "Publish", "Pay", "Book", "Appeler", "Partager", "Transférer", "Téléphoner", "Réserver", "اتصال"] {
             XCTAssertTrue(SendControlPolicy.isSendControlLabel(label), label)
         }
     }
@@ -159,6 +159,8 @@ final class SendControlPolicyTests: XCTestCase {
         XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Delete"))
         XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Remove account"))
         XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Supprimer le compte"))
+        XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Désinstaller"))
+        XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("Réinitialiser"))
         XCTAssertTrue(SendControlPolicy.isDestructiveControlLabel("حذف"))
         XCTAssertFalse(SendControlPolicy.isDestructiveControlLabel("Search"))
         XCTAssertFalse(SendControlPolicy.isDestructiveControlLabel("Open settings"))
