@@ -72,7 +72,7 @@ struct SettingsView: View {
                     }
                     .disabled(isTestingConnection)
                 }
-                Text("Test connection sends a short prompt to the configured provider. Save your API key first. The key is never displayed.") 
+                Text("Test connection checks both a normal chat response and whether the provider returns an OpenAI-compatible tool call. Local app/file actions depend on tool-calling support. Save your API key first; the key is never displayed.") 
                     .font(.caption).foregroundStyle(.secondary)
                 Text("Default endpoint: http://127.0.0.1:31415/v1/chat/completions · Model: auto")
                     .font(.caption).foregroundStyle(.secondary)
@@ -285,7 +285,33 @@ struct SettingsView: View {
             guard let content = response.content, !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw ProviderError.emptyResponse
             }
-            statusMessage = "Connection successful. A model response was received."
+            let probeTool = ProviderToolDefinition(function: .init(
+                name: "assistant_tool_call_probe",
+                description: "A capability test. Call this function exactly once when asked to verify tool calling. Do not answer with text instead.",
+                parameters: [
+                    "type": .string("object"),
+                    "properties": .object([:]),
+                    "required": .array([]),
+                    "additionalProperties": .bool(false)
+                ]
+            ))
+            let probe = try await FreeLLMAPIClient().send(
+                messages: [
+                    ProviderMessage(role: "system", content: "You are testing OpenAI-compatible function calling. You must call the assistant_tool_call_probe function exactly once. Do not provide a text answer."),
+                    ProviderMessage(role: "user", content: "Run the tool-calling capability probe now.")
+                ],
+                settings: ProviderSettings(
+                    endpoint: endpoint,
+                    model: model,
+                    apiKey: apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+                ),
+                tools: [probeTool]
+            )
+            if probe.toolCalls?.contains(where: { $0.function.name == "assistant_tool_call_probe" }) == true {
+                statusMessage = "Connection successful. Chat responses and OpenAI-compatible tool calling are both supported."
+            } else {
+                statusMessage = "Chat connection successful, but the provider did not return the requested tool call. Local app/file automation may not work with this model or endpoint."
+            }
         } catch {
             statusMessage = "Connection failed: \(error.localizedDescription)"
         }
