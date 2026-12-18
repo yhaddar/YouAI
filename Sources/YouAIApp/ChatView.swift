@@ -59,6 +59,7 @@ final class ChatViewModel: ObservableObject {
     @Published private(set) var pendingAction: PendingLocalAction?
     @Published private(set) var agentState: AgentState = .idle
     @Published private(set) var mascotState: AssistantState = .idle
+    @Published private(set) var mascotBubbleText: String?
     @Published private(set) var queuedTasks: [QueuedTask] = []
     @Published private(set) var focusedTaskID: UUID?
     @Published private(set) var isTaskPaused = false
@@ -531,6 +532,18 @@ final class ChatViewModel: ObservableObject {
         if active {
             mascotState = .speaking
         } else if mascotState == .speaking {
+            mascotState = stateForAgent()
+        }
+    }
+
+    func setMascotNotifying(_ message: String?) {
+        mascotBubbleText = message
+        mascotState = .notifying
+    }
+
+    func finishMascotNotification() {
+        mascotBubbleText = nil
+        if mascotState == .notifying {
             mascotState = stateForAgent()
         }
     }
