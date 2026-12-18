@@ -44,7 +44,8 @@ See [docs/REQUESTED_FEATURES.md](REQUESTED_FEATURES.md) for the consolidated acc
 - This is not a full repository build: the complete repository checkout/package and all macOS app targets have not been built in this environment.
 - The Info.plist passed `plutil -lint`, and both macOS build/run shell scripts passed `bash -n` in this environment.
 - GitHub Actions is configured to run Swift package build/tests, generate the Xcode project, and build/test the macOS app on a supported macOS 15 runner. The first run on the corrected runner exposed macOS Contacts API incompatibilities; these have been fixed and a clean rerun is pending.
-- GitHub Actions run `50294849955` completed successfully: Swift package build/tests, XcodeGen project generation, macOS app build, and macOS app scheme tests all passed. This is CI verification, not a live runtime test on the user's M1 Mac.
+- GitHub Actions run `50294849955` completed successfully for an earlier code state: Swift package build/tests, XcodeGen project generation, macOS app build, and macOS app scheme tests passed. It predates the latest WhatsApp identity/background, queue persistence, quit-warning and post-action verification changes; it is not verification of this branch.
+- The current `feat/complete-requested-workflows` branch has intentionally not triggered GitHub Actions yet, per the user's instruction to finish implementation first.
 - No live FreeLLMAPI call or macOS runtime behavior has been verified on the user's M1 Mac.
 
 ## Not yet implemented or verified

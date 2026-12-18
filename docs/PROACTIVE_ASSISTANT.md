@@ -35,12 +35,13 @@
 - Users can remove individual queued prompts or clear the queue. Tasks start sequentially only after the current task reaches a terminal state.
 - The active task has pause/resume/cancel controls; queued prompts can be removed individually or cleared. Independent concurrent task execution is not implemented.
 
-## Next implementation steps
+## Remaining implementation and verification steps
 
-1. Add robust duplicate-contact disambiguation using a verifiable phone identity, not just a display name.
-2. Add downstream-enforced idempotency and broader timeout/post-action verification for external integrations.
-3. Add target-M1 integration tests for WhatsApp UI variants, selected-chat detection, composer/caption detection, attachment preview, clipboard restoration, send verification, app activation and uncertain-send recovery.
-4. Add integration tests for notification action targets, lock/unlock, fast user switching and relaunch recovery.
+1. Verify the Contacts-derived phone-suffix disambiguation against actual WhatsApp Desktop accessibility trees on the target M1; fail closed when the suffix is not exposed.
+2. Verify the background-first text-send path while another app is frontmost. Attachment upload still uses foreground clipboard/keystroke staging.
+3. Add target-M1 integration tests for WhatsApp UI variants, composer/caption detection, attachment preview, clipboard restoration, send verification, app activation and uncertain-send recovery.
+4. Add integration tests for notification action targets, lock/unlock, fast user switching, encrypted queue restoration and quit/relaunch recovery.
+5. Improve timeouts and structured recovery for macOS integrations where a reliable cancellation/verification contract exists. Never claim downstream exactly-once delivery for UI-driven external actions.
 
 ## Product safety
 

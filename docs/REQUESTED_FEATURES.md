@@ -37,7 +37,7 @@ This document consolidates the user's explicit follow-up requirements for the de
 - [x] Bind the exact selected file ID, recipient and optional caption to a five-minute, one-use approval; show a local image/PDF thumbnail when supported plus filename/type/size before any clipboard or WhatsApp mutation.
 - [x] After approval, temporarily stage the exact file reference, restore the user's clipboard when unchanged, verify WhatsApp's attachment preview, use one dedicated Send action and verify the filename/caption in the selected conversation. Uncertain outcomes are never retried (code implemented; target-M1 test pending).
 - [x] Attempt a background-first Accessibility path for text messages without activating WhatsApp or posting global keystrokes; fail closed if the app rejects it (runtime proof still pending).
-- [ ] Find a supported background-capable attachment integration. The current attachment flow still activates WhatsApp and uses a dedicated temporary clipboard/keystroke sequence.
+- [ ] Background attachment sending remains unavailable in the current desktop UI workflow; it uses foreground clipboard/keystroke staging. A separate supported integration would be needed.
 
 ### Durable task execution
 - [x] Persist typed resume-safety metadata without secrets, document contents or stale Accessibility element IDs. Legacy records without this metadata are not resumable.
@@ -46,7 +46,11 @@ This document consolidates the user's explicit follow-up requirements for the de
 - [x] Keep the task runner owned by the app-lifetime mascot controller while the logged-in session is active; quitting while work is pending shows an explicit warning. Quitting still stops the active task. Encrypted queued prompts survive relaunch but require an explicit user start.
 - [x] Add pause, resume and cancel controls for the active task. Pause takes effect at safe boundaries and does not interrupt an in-flight OS/provider operation; independent concurrent tasks are not implemented.
 - [x] On relaunch, show interrupted tasks and offer a user-reviewed restart from the beginning only when the task was interrupted before any tool execution or approval; never automatically replay external side effects.
-- [ ] Add downstream-enforced idempotency, broader post-action verification, timeout handling and structured recovery for external integrations.
+- [x] Add stronger visible-evidence checks for WhatsApp sends and verify that a launched app process is returned by macOS.
+- [ ] Downstream-enforced idempotency cannot be guaranteed for UI-driven WhatsApp Desktop actions because WhatsApp's UI does not accept YouAI's local idempotency UUID. Local checkpoints prevent automatic replay, but uncertain sends require manual reconciliation.
+- [ ] Process-independent execution after YouAI is explicitly quit or the user logs out is not implemented. YouAI warns before quitting with pending work; queued prompts persist encrypted, while an active task is marked interrupted and is never replayed automatically.
+- [ ] Independent concurrent task execution is intentionally not implemented; the single sequential runner avoids races across one shared conversation, approval state and Accessibility target.
+- [ ] Broader timeout/recovery behavior and full post-action verification for every macOS integration still need work and target-M1 tests.
 
 ### File search
 - [x] Search Downloads by default without opening a folder picker for ordinary Downloads requests.
