@@ -169,6 +169,7 @@ final class ChatViewModel: ObservableObject {
         draft = ""
         errorMessage = nil
         agentState = .idle
+        mascotState = .idle
         isThinking = false
         mood = .greeting
     }
@@ -976,6 +977,7 @@ final class ChatViewModel: ObservableObject {
         } catch {
             errorMessage = "Internal task-state error: \(error.localizedDescription)"
             agentState = .failed
+            mascotState = .error
             pendingAction = nil
             pendingToolCalls = []
             pendingToolIndex = 0
