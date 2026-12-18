@@ -33,15 +33,17 @@ struct ChatMessage: Identifiable, Codable {
     let id: UUID
     let role: Role
     let text: String
+    let taskID: UUID?
 
     enum Role: String, Codable {
         case user, assistant, error
     }
 
-    init(id: UUID = UUID(), role: Role, text: String) {
+    init(id: UUID = UUID(), role: Role, text: String, taskID: UUID? = nil) {
         self.id = id
         self.role = role
         self.text = text
+        self.taskID = taskID
     }
 }
 
@@ -57,6 +59,7 @@ final class ChatViewModel: ObservableObject {
     @Published private(set) var pendingAction: PendingLocalAction?
     @Published private(set) var agentState: AgentState = .idle
     @Published private(set) var queuedTasks: [QueuedTask] = []
+    @Published private(set) var focusedTaskID: UUID?
 
     private let client = FreeLLMAPIClient()
     private let executor = LocalToolExecutor()
@@ -434,11 +437,16 @@ final class ChatViewModel: ObservableObject {
         handledSideEffectFingerprints.removeAll()
         cancellationRequested = false
         if suppliedText == draft { draft = "" }
-        messages.append(ChatMessage(role: .user, text: text))
+        messages.append(ChatMessage(role: .user, text: text, taskID: taskID))
         conversation.append(ProviderMessage(role: "user", content: text))
         persistConversation()
         mood = .thinking
         activeTask = Task { await requestAssistantTurn() }
+    }
+
+    func focusTask(_ taskID: UUID?) {
+        focusedTaskID = nil
+        focusedTaskID = taskID
     }
 
     func removeQueuedTask(id: UUID) {
@@ -580,13 +588,13 @@ final class ChatViewModel: ObservableObject {
 
             let answer = response.content?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard !answer.isEmpty else { throw ProviderError.emptyResponse }
-            messages.append(ChatMessage(role: .assistant, text: answer))
+            messages.append(ChatMessage(role: .assistant, text: answer, taskID: currentTaskID))
             persistConversation()
             guard transition(to: .succeeded) else {
                 throw AgentStateTransitionError.invalidTransition(from: agentState, to: .succeeded)
             }
             mood = .success
-            TaskCompletionAnnouncer.shared.announce(outcome: .succeeded, summary: answer)
+            TaskCompletionAnnouncer.shared.announce(outcome: .succeeded, summary: answer, taskID: currentTaskID)
         } catch {
             if cancellationRequested || Task.isCancelled || (error as? URLError)?.code == .cancelled {
                 finishCancellation()
@@ -599,11 +607,11 @@ final class ChatViewModel: ObservableObject {
                 userFacingError = "Failed to respond: \(error.localizedDescription)"
             }
             errorMessage = userFacingError
-            messages.append(ChatMessage(role: .error, text: userFacingError))
+            messages.append(ChatMessage(role: .error, text: userFacingError, taskID: currentTaskID))
             persistConversation()
             _ = transition(to: .failed)
             mood = .error
-            TaskCompletionAnnouncer.shared.announce(outcome: .failed, summary: userFacingError)
+            TaskCompletionAnnouncer.shared.announce(outcome: .failed, summary: userFacingError, taskID: currentTaskID)
         }
         isThinking = false
         activeTask = nil
@@ -818,7 +826,7 @@ struct ChatView: View {
                                         .accessibilityLabel("Remove queued task")
                                     }
                                 }
-                                Text("Queue is temporary and is cleared when YouAI quits.")
+                                Text("The temporary queue is cleared when the assistant quits.")
                                     .font(.caption2).foregroundStyle(.secondary)
                             }
                             .padding(12)
@@ -830,16 +838,27 @@ struct ChatView: View {
                 .onAppear {
                     // Reopening the chat does not change the message count, so
                     // explicitly restore the view to the newest message.
-                    if let last = model.messages.last {
+                    let focused = model.focusedTaskID.flatMap { taskID in
+                        model.messages.last(where: { $0.taskID == taskID })
+                    }
+                    if let target = focused ?? model.messages.last {
                         Task { @MainActor in
                             await Task.yield()
-                            proxy.scrollTo(last.id, anchor: .bottom)
+                            proxy.scrollTo(target.id, anchor: focused == nil ? .bottom : .center)
                         }
                     }
                 }
+                .onChange(of: model.focusedTaskID) { _, taskID in
+                    guard let taskID,
+                          let target = model.messages.last(where: { $0.taskID == taskID }) else { return }
+                    withAnimation { proxy.scrollTo(target.id, anchor: .center) }
+                }
                 .onChange(of: model.messages.count) { _, _ in
-                    if let last = model.messages.last {
-                        withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                    let focused = model.focusedTaskID.flatMap { taskID in
+                        model.messages.last(where: { $0.taskID == taskID })
+                    }
+                    if let target = focused ?? model.messages.last {
+                        withAnimation { proxy.scrollTo(target.id, anchor: focused == nil ? .bottom : .center) }
                         if last.role == .user {
                             speechOutput.stop()
                         } else if last.role == .assistant && speakResponses {
@@ -939,7 +958,7 @@ struct ChatView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxHeight: 180)
-            Text("YouAI will not run this action until you approve it.")
+            Text("The assistant will not run this action until you approve it.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack {
@@ -968,7 +987,7 @@ struct ChatView: View {
             .buttonStyle(.plain)
             .disabled(model.pendingAction != nil || model.isThinking || speech.isStarting || speech.isProcessing)
             .help(speech.isRecording ? "Stop recording" : "Push to Talk")
-            TextField(model.isThinking || model.pendingAction != nil ? "Type a task to queue…" : "Type a message to YouAI…", text: $model.draft, axis: .vertical)
+            TextField(model.isThinking || model.pendingAction != nil ? "Type a task to queue…" : "Type a message to the assistant…", text: $model.draft, axis: .vertical)
                 .textFieldStyle(.plain).lineLimit(1...4)
                 .disabled(speech.isStarting || speech.isProcessing)
                 .onSubmit { model.send() }
