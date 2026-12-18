@@ -168,7 +168,7 @@ final class ContactsDirectory {
         preparedCallTargets.removeValue(forKey: approvalID)
     }
 
-    func requestCall(contactID: String, phoneIndex: Int, approvalID: String) async throws -> String {
+    func requestCall(approvalID: String) async throws -> String {
         guard let target = preparedCallTargets.removeValue(forKey: approvalID) else {
             throw ContactsDirectoryError.preparedCallExpired
         }
