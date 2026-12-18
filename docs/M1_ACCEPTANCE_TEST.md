@@ -50,6 +50,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 - [ ] Trigger the same side-effect action twice in one task; verify the duplicate is blocked.
 - [ ] Start a multi-step task and press Stop; verify no later tools run and the UI warns about an action already in progress.
 - [ ] Attempt to quit from the menu bar while a task is active; verify YouAI warns that the task will stop and offers Keep Running vs Quit and Stop Tasks. Choose Keep Running and verify the task continues with the panel hidden; separately choose Quit and verify the task is marked interrupted after relaunch and never replayed automatically.
+- [ ] Trigger macOS logout/shutdown while work is pending; verify the user-initiated Quit warning does not block system logout/shutdown and the active task is marked interrupted on the next login.
 
 ## 5. Contacts and calling
 
