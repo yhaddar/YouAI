@@ -50,11 +50,11 @@ public enum ActionPolicy {
 
 public enum SendControlPolicy {
     private static let indicators = [
-        "send", "resend", "submit", "forward", "share", "publish", "post",
+        "send", "resend", "submit", "forward", "share", "publish", "post", "attach", "attachment", "upload",
         "call", "dial", "buy", "purchase", "checkout", "pay", "order", "book", "reserve", "confirm", "subscribe",
         "envoyer", "transferer", "partager", "publier", "appeler", "telephoner",
-        "acheter", "commander", "payer", "reserver", "confirmer",
-        "إرسال", "ارسال", "مشاركة", "نشر", "اتصال", "اتصل", "حجز", "تأكيد", "شراء", "دفع"
+        "acheter", "commander", "payer", "reserver", "confirmer", "joindre", "televerser", "telecharger",
+        "إرسال", "ارسال", "مشاركة", "نشر", "اتصال", "اتصل", "حجز", "تأكيد", "شراء", "دفع", "إرفاق", "ارفاق", "تحميل"
     ]
 
     /// Generic accessibility clicks must never trigger an external side effect.
