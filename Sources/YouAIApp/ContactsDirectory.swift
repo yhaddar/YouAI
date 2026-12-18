@@ -54,7 +54,6 @@ struct ContactsCallTarget: Sendable {
 
 @MainActor
 final class ContactsDirectory {
-    private let store = CNContactStore()
     private var contactIdentifiersByToken: [String: String] = [:]
     private var preparedCallTargets: [String: ContactsCallTarget] = [:]
 
@@ -190,7 +189,16 @@ final class ContactsDirectory {
         }
         switch status {
         case .notDetermined:
-            let granted = try await store.requestAccess(for: .contacts)
+            let permissionStore = CNContactStore()
+            let granted = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Bool, Error>) in
+                permissionStore.requestAccess(for: .contacts) { granted, error in
+                    if let error {
+                        continuation.resume(throwing: error)
+                    } else {
+                        continuation.resume(returning: granted)
+                    }
+                }
+            }
             guard granted else { throw ContactsDirectoryError.accessDenied }
         case .denied, .restricted:
             throw ContactsDirectoryError.accessDenied
