@@ -72,6 +72,7 @@ public enum SendControlPolicy {
         let normalized = label
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
             .lowercased()
-        return indicators.contains { normalized.contains($0) }
+        let tokens = normalized.split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        return indicators.contains { tokens.contains($0) }
     }
 }
