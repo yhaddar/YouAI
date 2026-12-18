@@ -82,7 +82,7 @@ public enum WhatsAppConversationPolicy {
 
     public static func matchesPhoneSuffix(in visibleText: String, suffix: String) -> Bool {
         guard suffix.range(of: #"^[0-9]{4}$"#, options: .regularExpression) != nil else { return false }
-        return String(visibleText.filter(\.isNumber)).contains(suffix)
+        return String(visibleText.filter(\.isNumber)).hasSuffix(suffix)
     }
 
     public static func hasNewVisibleOccurrence(beforeCount: Int, afterCount: Int) -> Bool {
