@@ -24,7 +24,7 @@ xcodegen generate
 echo "==> Running Swift package tests"
 swift test
 
-echo "==> Building Release app with ad-hoc code signing"
+echo "==> Building Release app with Apple Development code signing"
 xcodebuild \
   -project YouAI.xcodeproj \
   -scheme YouAI \
@@ -32,7 +32,9 @@ xcodebuild \
   -destination 'platform=macOS' \
   -derivedDataPath "$DERIVED_DATA" \
   CODE_SIGNING_ALLOWED=YES \
-  CODE_SIGN_IDENTITY=- \
+  CODE_SIGN_STYLE=Manual \
+  CODE_SIGN_IDENTITY="Apple Development" \
+  DEVELOPMENT_TEAM=SADHCK8Q4B \
   build
 
 if [[ ! -d "$APP_SOURCE" ]]; then
@@ -43,10 +45,10 @@ fi
 mkdir -p "$ROOT_DIR/dist"
 ditto "$APP_SOURCE" "$APP_DEST"
 
-echo "==> Verifying app signature"
-codesign --force --deep --sign - --identifier com.yhaddar.YouAI "$APP_DEST"
+echo "==> Verifying Apple Development signature"
 codesign --verify --deep --strict --verbose=2 "$APP_DEST"
+codesign -dv --verbose=4 "$APP_DEST" 2>&1 | grep -E 'Identifier|Authority|TeamIdentifier|Signature'
 
 echo
 echo "Build complete: $APP_DEST"
-echo "The app is ad-hoc signed for local testing. A Developer ID signature is required for stable distribution and notarization."
+echo "The app is signed with the configured Apple Development identity for local testing."
