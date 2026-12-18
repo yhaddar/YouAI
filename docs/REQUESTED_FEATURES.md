@@ -22,8 +22,8 @@ This document consolidates the user's explicit follow-up requirements for the de
 ## Still required
 
 ### Proactive task completion
-- [ ] Add a task-specific notification action that opens the corresponding result, not merely the generic chat window.
-- [ ] Bind a result action to a verified local file or URL, show the exact target in YouAI, and open/reveal only that exact target when selected.
+- [x] Add a task-specific “Open Result” notification action that opens the assistant and scrolls to the matching task response in chat.
+- [ ] Add a separate typed result action for verified local files or URLs, show the exact target, and open/reveal only that exact target when selected. The notification action currently opens the matching assistant response, not an external file.
 - [ ] Keep notification previews generic; speak the detailed summary only in the active unlocked session.
 - [ ] Verify completion notifications and speech on the target M1 Mac, including lock, unlock, fast user switching and permission-denied cases.
 
