@@ -49,6 +49,7 @@ Run this only on the target Apple Silicon Mac. Do not mark any macOS-only capabi
 
 - [ ] Ask YouAI to search for a designated test contact; verify macOS shows the Contacts permission prompt on first use.
 - [ ] Verify tool output contains the contact name, phone label and only the last four digits, not the full number.
+- [ ] After a call handoff, verify the full number appears only in the local approval card, not in provider tool results, chat history or the audit log.
 - [ ] If multiple contacts or numbers match, verify YouAI asks which exact one is intended.
 - [ ] Ask YouAI to call a test contact; verify the approval card shows the exact contact and full number.
 - [ ] Reject once and verify no call handoff occurs.
