@@ -38,6 +38,14 @@ final class WhatsAppApprovalTests: XCTestCase {
         XCTAssertFalse(WhatsAppConversationPolicy.matchesPhoneSuffix(in: "+212 6 12 34 5678", suffix: "ABCD"))
     }
 
+    func testPostActionVerificationRequiresNewVisibleEvidence() {
+        XCTAssertTrue(WhatsAppConversationPolicy.hasNewVisibleOccurrence(beforeCount: 0, afterCount: 1))
+        XCTAssertTrue(WhatsAppConversationPolicy.hasNewVisibleOccurrence(beforeCount: 2, afterCount: 3))
+        XCTAssertFalse(WhatsAppConversationPolicy.hasNewVisibleOccurrence(beforeCount: 2, afterCount: 2))
+        XCTAssertFalse(WhatsAppConversationPolicy.hasNewVisibleOccurrence(beforeCount: 3, afterCount: 2))
+        XCTAssertFalse(WhatsAppConversationPolicy.hasNewVisibleOccurrence(beforeCount: -1, afterCount: 1))
+    }
+
     func testAttachmentApprovalBindsExactFileAndCaption() {
         let now = Date(timeIntervalSince1970: 1_000)
         var approval = WhatsAppAttachmentApproval(

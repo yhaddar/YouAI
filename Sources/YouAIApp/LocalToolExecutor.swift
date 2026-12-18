@@ -38,6 +38,7 @@ enum LocalToolError: LocalizedError {
     case invalidBundleIdentifier
     case applicationNotFound(String)
     case applicationCouldNotQuit(String)
+    case applicationCouldNotLaunch(String)
     case sendActionRequiresDedicatedFlow
     case invalidURL
     case folderNotSelected
@@ -53,6 +54,7 @@ enum LocalToolError: LocalizedError {
         case .invalidBundleIdentifier: return "The application bundle identifier is invalid."
         case let .applicationNotFound(id): return "No installed application was found for \(id)."
         case let .applicationCouldNotQuit(name): return "Could not request a graceful quit from \(name)."
+        case let .applicationCouldNotLaunch(name): return "macOS did not return a running application for \(name); launch success could not be verified."
         case .sendActionRequiresDedicatedFlow: return "This control may trigger an external side effect. YouAI blocks generic clicks on send, share, publish, forward, attach, upload, call, pay, purchase, book, reserve, confirm, subscribe and submit controls. Paste controls in WhatsApp are also blocked until a dedicated attachment workflow can show the exact recipient, message and file for final approval."
         case .invalidURL: return "Only valid HTTP and HTTPS URLs can be opened."
         case .folderNotSelected: return "The Downloads folder is unavailable. Grant this app access to Downloads in macOS Privacy & Security, or choose another folder."
@@ -644,8 +646,10 @@ final class LocalToolExecutor {
                 NSWorkspace.shared.openApplication(at: appURL, configuration: configuration) { app, error in
                     if let error {
                         continuation.resume(throwing: error)
+                    } else if let app, !app.isTerminated {
+                        continuation.resume(returning: "macOS returned the running application \(app.localizedName ?? args.bundle_identifier) (PID \(app.processIdentifier)). It was launched without intentionally bringing its window to the foreground.")
                     } else {
-                        continuation.resume(returning: "Launched \(app?.localizedName ?? args.bundle_identifier) without intentionally bringing it to the foreground.")
+                        continuation.resume(throwing: LocalToolError.applicationCouldNotLaunch(args.bundle_identifier))
                     }
                 }
             }

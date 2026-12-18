@@ -337,6 +337,9 @@ final class MacAccessibilityService {
         guard stringAttribute(composer, kAXValueAttribute as CFString) == prepared.message else {
             throw AccessibilityServiceError.whatsappApprovalExpired
         }
+        let baselineMessageCount = allVisibleStrings(in: windows).filter {
+            Self.normalizedVisibleText($0) == Self.normalizedVisibleText(prepared.message)
+        }.count - 1 // Exclude the exact staged composer value.
         let sendButton = try whatsAppSendButton(in: windows)
         let status = AXUIElementPerformAction(sendButton, kAXPressAction as CFString)
         guard status == .success else { throw AccessibilityServiceError.actionFailed(status) }
@@ -346,8 +349,13 @@ final class MacAccessibilityService {
         guard selectedConversationMatches(afterWindows, recipient: prepared.recipient, phoneSuffix: prepared.phoneSuffix) else {
             throw AccessibilityServiceError.whatsappSendUncertain
         }
-        let messageVisible = allVisibleStrings(in: afterWindows)
-            .contains { Self.normalizedVisibleText($0) == Self.normalizedVisibleText(prepared.message) }
+        let afterMessageCount = allVisibleStrings(in: afterWindows).filter {
+            Self.normalizedVisibleText($0) == Self.normalizedVisibleText(prepared.message)
+        }.count
+        let messageVisible = WhatsAppConversationPolicy.hasNewVisibleOccurrence(
+            beforeCount: baselineMessageCount,
+            afterCount: afterMessageCount
+        )
         let composerCleared: Bool
         if let composer = try? whatsAppComposer(in: afterWindows) {
             composerCleared = (stringAttribute(composer, kAXValueAttribute as CFString) ?? "").isEmpty
@@ -400,6 +408,12 @@ final class MacAccessibilityService {
         guard selectedConversationMatches(windows, recipient: recipient, phoneSuffix: phoneSuffix) else {
             throw AccessibilityServiceError.whatsappConversationNotVerified
         }
+        let baselineFileCount = allVisibleStrings(in: windows).filter {
+            $0.localizedCaseInsensitiveContains(fileURL.lastPathComponent)
+        }.count
+        let baselineCaptionCount = caption.isEmpty ? 0 : allVisibleStrings(in: windows).filter {
+            Self.normalizedVisibleText($0) == Self.normalizedVisibleText(caption)
+        }.count
         let initialComposer = try whatsAppComposer(in: windows)
         let existingDraft = stringAttribute(initialComposer, kAXValueAttribute as CFString) ?? ""
         guard existingDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -441,10 +455,18 @@ final class MacAccessibilityService {
             throw AccessibilityServiceError.whatsappAttachmentSendUncertain
         }
         let afterStrings = allVisibleStrings(in: afterWindows)
-        let fileVisible = afterStrings.contains { $0.localizedCaseInsensitiveContains(fileURL.lastPathComponent) }
-        let captionVisible = caption.isEmpty || afterStrings.contains {
+        let afterFileCount = afterStrings.filter { $0.localizedCaseInsensitiveContains(fileURL.lastPathComponent) }.count
+        let afterCaptionCount = caption.isEmpty ? baselineCaptionCount : afterStrings.filter {
             Self.normalizedVisibleText($0) == Self.normalizedVisibleText(caption)
-        }
+        }.count
+        let fileVisible = WhatsAppConversationPolicy.hasNewVisibleOccurrence(
+            beforeCount: baselineFileCount,
+            afterCount: afterFileCount
+        )
+        let captionVisible = caption.isEmpty || WhatsAppConversationPolicy.hasNewVisibleOccurrence(
+            beforeCount: baselineCaptionCount,
+            afterCount: afterCaptionCount
+        )
         let composerCleared: Bool
         if let composer = try? whatsAppComposer(in: afterWindows) {
             composerCleared = (stringAttribute(composer, kAXValueAttribute as CFString) ?? "").isEmpty
